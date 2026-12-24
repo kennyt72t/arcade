@@ -1,16 +1,35 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nocturnal's Arcade | Retro Game Collection</title><style>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Nocturnal_Ken's 80's Retro Arcade | Retro Game Collection</title><style>
 @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Press+Start+2P&display=swap');
 :root{--pink:#ff3bbd;--cyan:#26eaff;--purple:#a86bff;--gold:#ffe46b;--bg:#09051b}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:white;font-family:Orbitron,Arial,sans-serif;overflow-x:hidden;min-height:100vh}body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:20;background:repeating-linear-gradient(to bottom,transparent 0px,transparent 3px,#0002 4px);opacity:.45}.sky{position:absolute;top:0;left:0;width:100%;height:580px;overflow:hidden;z-index:-1;background:radial-gradient(ellipse at 50% 70%,#4b1d7b 0%,#180a3d 40%,#08051b 80%)}.stars{position:absolute;inset:0;background-image:radial-gradient(white 1px,transparent 1px),radial-gradient(#73deff 1px,transparent 1px);background-size:97px 103px,151px 127px;background-position:12px 30px,80px 14px;opacity:.5}.sun{position:absolute;left:50%;top:145px;transform:translateX(-50%);width:340px;height:340px;border-radius:50%;background:linear-gradient(#fff0a0 0%,#ffb04c 40%,#fc387f 85%);box-shadow:0 0 90px #f735a988;clip-path:polygon(0 0,100% 0,100% 55%,0 55%,0 59%,100% 59%,100% 65%,0 65%,0 70%,100% 70%,100% 77%,0 77%,0 84%,100% 84%,100% 93%,0 93%,0 100%,100% 100%)}.gridfloor{position:absolute;top:400px;left:-50%;width:200%;height:360px;transform:perspective(250px) rotateX(64deg);transform-origin:top center;background:linear-gradient(#f639bb88 1px,transparent 1px),linear-gradient(90deg,#f639bb88 1px,transparent 1px);background-size:55px 55px;mask-image:linear-gradient(transparent,#000 35%);animation:floor 5s linear infinite}@keyframes floor{to{background-position:0 55px,0 0}}.wrap{max-width:1200px;margin:auto;padding:28px 22px 80px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}.logo{font-family:'Press Start 2P',monospace;font-size:12px;color:var(--cyan);text-shadow:0 0 12px var(--cyan)}.github{font-size:11px;color:white;text-decoration:none;border:1px solid #ffffff70;padding:11px 15px;border-radius:5px;background:#100b2aaf}.github:hover{border-color:var(--cyan);color:var(--cyan)}header{text-align:center;padding:83px 0 105px}.eyebrow{font-size:12px;letter-spacing:7px;color:var(--gold);text-shadow:0 0 15px #ff9d4b}h1{font-size:clamp(37px,7vw,86px);line-height:1.1;margin:20px 0 14px;font-weight:900;font-style:italic;letter-spacing:2px;color:#fff;text-shadow:4px 4px 0 #ff3bbd,8px 8px 0 #7427ad,0 0 35px #ff3bbd}.subtitle{color:#bfefff;letter-spacing:4px;font-size:clamp(11px,1.5vw,16px);text-shadow:0 0 13px var(--cyan)}.blink{display:inline-block;animation:blink 1.3s steps(2) infinite;color:var(--gold);margin-top:30px;font-family:'Press Start 2P';font-size:10px}@keyframes blink{50%{opacity:.15}}.sectiontitle{display:flex;align-items:center;gap:16px;margin:0 0 22px;font-size:19px;color:#fff}.sectiontitle:after{content:"";height:2px;flex:1;background:linear-gradient(90deg,var(--pink),transparent)}.tools{display:flex;gap:12px;margin-bottom:25px;flex-wrap:wrap}.search{background:#130e31;border:1px solid #7650b6;color:white;padding:14px 16px;border-radius:7px;font:12px Orbitron;flex:1;min-width:200px;outline:none}.search:focus{border-color:var(--cyan);box-shadow:0 0 12px #26eaff44}.count{color:var(--cyan);align-self:center;font-size:11px}.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:22px}.game{position:relative;background:linear-gradient(145deg,#201443ee,#100b2bed);border:1px solid #6c438c;border-radius:13px;overflow:hidden;transition:transform .25s,border-color .25s,box-shadow .25s;box-shadow:0 15px 30px #0005}.game:hover{transform:translateY(-7px);border-color:var(--cyan);box-shadow:0 0 30px #26eaff40}.art{height:174px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 60%,var(--shade),#100827 80%)}.art:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,#ffffff08 0 2px,transparent 2px 8px)}.art .emoji{font-size:80px;filter:drop-shadow(0 0 18px var(--shade));animation:float 3.5s ease-in-out infinite}@keyframes float{50%{transform:translateY(-9px)}}.number{position:absolute;top:14px;left:15px;color:#ffffffaa;font-size:11px}.tag{position:absolute;top:12px;right:12px;background:#0b0625d9;border:1px solid #ffffff55;border-radius:3px;padding:6px 8px;font-size:9px;color:var(--gold)}.info{padding:22px}.info h3{font-size:18px;margin:0 0 11px;color:white}.info p{font:13px/1.6 Arial,sans-serif;color:#b9b3d3;min-height:42px;margin:0 0 20px}.actions{display:flex;gap:9px;flex-wrap:wrap}.btn{border:1px solid var(--pink);background:linear-gradient(120deg,#ff3bbd,#b62ae6);border-radius:5px;padding:12px 15px;text-decoration:none;color:white;font:700 11px Orbitron;box-shadow:0 0 12px #ff3bbd50;cursor:pointer;transition:.2s}.btn:hover{filter:brightness(1.2);box-shadow:0 0 24px #ff3bbd99}.btn.secondary{background:transparent;border-color:#765da4;box-shadow:none;color:#d6cbfa}.btn.secondary:hover{border-color:var(--cyan);color:var(--cyan)}.empty{display:none;text-align:center;color:#bbb;padding:35px}.footer{text-align:center;margin-top:80px;border-top:1px solid #63357d;padding-top:25px;font-size:10px;line-height:2.2;color:#9d8db9;letter-spacing:2px}.footer strong{color:var(--pink)}@media(max-width:600px){header{padding:65px 0 85px}.eyebrow{letter-spacing:3px}.sun{width:260px;height:260px;top:160px}.games{grid-template-columns:1fr}.wrap{padding-left:16px;padding-right:16px}.subtitle{letter-spacing:1px}.logo{font-size:9px}}
 </style>
 <style>
 /* Lightning stays behind the arcade buttons and cards. */
-#lightning-sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
-.wrap{position:relative;z-index:1}
+#lightning-sky{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;pointer-events:none!important;z-index:2147483647!important;display:block!important;opacity:1!important}
+.wrap{position:relative;z-index:6}
 .sky{position:fixed;z-index:0;height:100vh}
-@media(prefers-reduced-motion:reduce){#lightning-sky{display:none}}
+@media(prefers-reduced-motion:reduce){#lightning-sky{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;pointer-events:none!important;z-index:2147483647!important;display:block!important;opacity:1!important}}
 </style>
-</head><body><canvas id="lightning-sky" aria-hidden="true"></canvas><div class="sky"><div class="stars"></div><div class="sun"></div><div class="gridfloor"></div></div><div class="wrap"><div class="topbar"><div class="logo">★ NOCTURNAL_ KEN ★</div><a class="github" href="https://github.com/kennyt72t" target="_blank" rel="noopener">VIEW MY GITHUB ↗</a></div><header><div class="eyebrow">WELCOME TO THE FUTURE OF THE PAST</div><h1>NOCTURNAL'S<br>ARCADE</h1><div class="subtitle">THE ULTIMATE RETRO GAME COLLECTION</div><div class="blink">▼ SELECT YOUR GAME ▼</div></header><h2 class="sectiontitle">🕹️ GAME LIBRARY</h2><div class="tools"><input id="search" class="search" placeholder="SEARCH GAMES..." aria-label="Search games"><span class="count" id="count">7 GAMES</span></div><main class="games" id="games"></main><div class="empty" id="empty">NO GAMES FOUND — TRY ANOTHER SEARCH</div><div class="footer">© 2026 <strong>NOCTURNAL_KEN</strong> • INSERT COIN • PRESS START<br>POWERED BY RETRO DREAMS &amp; RENDER</div></div><script>
+<style>
+#thunder-toggle{position:fixed;right:16px;bottom:16px;z-index:2147483647;border:2px solid #4feaff;border-radius:12px;padding:13px 17px;background:#120d36;color:#fff;font:bold 13px Orbitron,Arial,sans-serif;box-shadow:0 0 20px #23dfff77;cursor:pointer}
+#thunder-toggle:hover{background:#302063}
+</style><style>
+/* Responsive and touch-friendly layout for iPhone, iPad, Android and desktop. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{width:100%;max-width:100%;overflow-x:hidden}
+.wrap{width:100%;min-width:0;padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+.topbar>*{min-width:0}
+.logo{overflow-wrap:anywhere}
+.game,.info,.actions{min-width:0}
+.btn,.github,#thunder-toggle{touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.btn:focus-visible,.github:focus-visible,#thunder-toggle:focus-visible,.search:focus-visible{outline:3px solid #26eaff;outline-offset:3px}
+.search{font-size:16px;min-height:48px;width:100%}
+#thunder-toggle{right:max(12px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));max-width:calc(100vw - 24px);font-size:12px;padding:10px 13px}
+@media(max-width:720px){.wrap{padding:18px 14px 95px}.topbar{gap:12px}.logo{font-size:9px;line-height:1.7}.github{font-size:10px;padding:10px}header{padding:55px 0 65px}h1{font-size:clamp(27px,8.1vw,54px);letter-spacing:0;overflow-wrap:anywhere}.eyebrow{font-size:10px;letter-spacing:2px}.subtitle{font-size:11px;line-height:1.7;letter-spacing:1px}.blink{font-size:9px;line-height:1.8}.games{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}.art{height:150px}.info{padding:18px}.info h3{font-size:16px}.actions{display:grid;grid-template-columns:1fr 1fr}.btn{padding:12px 8px;font-size:10px}.tools{gap:8px}.sectiontitle{font-size:16px}.footer{margin-top:50px;line-height:2}}
+@media(max-width:380px){.actions{grid-template-columns:1fr}.topbar{flex-direction:column;align-items:flex-start}h1{font-size:clamp(25px,8vw,32px)}}
+@media(hover:none){.game:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.art .emoji,.blink,.gridfloor{animation:none}}
+</style></head><body><button id="thunder-toggle" type="button" aria-pressed="true">🔊 THUNDER ON</button><canvas id="lightning-sky" aria-hidden="true"></canvas><div class="sky"><div class="stars"></div><div class="sun"></div><div class="gridfloor"></div></div><div class="wrap"><div class="topbar"><div class="logo">★ NOCTURNAL_ KEN ★</div><a class="github" href="https://github.com/kennyt72t" target="_blank" rel="noopener">VIEW MY GITHUB ↗</a></div><header><div class="eyebrow">WELCOME TO THE FUTURE OF THE PAST</div><h1>NOCTURNAL_KEN'S<br>80'S RETRO ARCADE</h1><div class="subtitle">THE ULTIMATE RETRO GAME COLLECTION</div><div class="blink">▼ SELECT YOUR GAME ▼</div></header><h2 class="sectiontitle">🕹️ GAME LIBRARY</h2><div class="tools"><input id="search" class="search" placeholder="SEARCH GAMES..." aria-label="Search games"><span class="count" id="count">7 GAMES</span></div><main class="games" id="games"></main><div class="empty" id="empty">NO GAMES FOUND — TRY ANOTHER SEARCH</div><div class="footer">© 2026 <strong>NOCTURNAL_KEN</strong> • INSERT COIN • PRESS START<br>POWERED BY RETRO DREAMS &amp; RENDER</div></div><script>
 const owner='kennyt72t';
 // Add a verified live URL to the 'play' field for games hosted outside GitHub Pages.
 const games=[
@@ -29,8 +48,50 @@ function render(){const q=input.value.trim().toLowerCase();const shown=games.fil
 /* Random neon lightning strikes, with a soft flash and smaller branches. */
 (()=>{
  const canvas=document.getElementById('lightning-sky'),ctx=canvas.getContext('2d');
- if(!ctx || window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ if(!ctx)return;
  let w,h,flash=0,bolts=[],next=0;
+ let audio=null,thunderOn=true;
+ // Start enabled. Browsers may require the first tap/key press before audio is audible.
+ function unlockAudio(){
+   if(!thunderOn)return;
+   try{
+     if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();
+     if(audio.state!=='running')audio.resume().catch(()=>{});
+   }catch(e){}
+ }
+ unlockAudio();
+ for(const evt of ['pointerdown','keydown','touchstart','click'])
+   document.addEventListener(evt,unlockAudio,{passive:true});
+ const toggle=document.getElementById('thunder-toggle');
+ toggle.addEventListener('click',async()=>{
+   try{
+     thunderOn=!thunderOn;
+     if(thunderOn){unlockAudio();if(audio)await audio.resume();}
+     toggle.textContent=thunderOn?'🔊 THUNDER ON':'🔇 ENABLE THUNDER';
+     toggle.setAttribute('aria-pressed',String(thunderOn));
+
+   }catch(e){toggle.textContent='🔇 SOUND UNAVAILABLE'}
+ });
+ function playThunder(){
+   if(!audio||!thunderOn||audio.state!=='running')return;
+   const now=audio.currentTime,sr=audio.sampleRate,duration=2.8;
+   const buffer=audio.createBuffer(1,Math.floor(sr*duration),sr),data=buffer.getChannelData(0);
+   let brown=0;
+   for(let i=0;i<data.length;i++){
+     brown=(brown+0.07*(Math.random()*2-1))/1.035;
+     const t=i/sr;
+     const rumble=Math.sin(2*Math.PI*(34*t+7*t*t))*.16;
+     data[i]=Math.max(-1,Math.min(1,brown*3+rumble));
+   }
+   const source=audio.createBufferSource();source.buffer=buffer;
+   const low=audio.createBiquadFilter();low.type='lowpass';low.frequency.value=240;
+   const gain=audio.createGain();gain.gain.setValueAtTime(.0001,now);
+   gain.gain.exponentialRampToValueAtTime(.36,now+.055);
+   gain.gain.exponentialRampToValueAtTime(.12,now+.45);
+   gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+   source.connect(low);low.connect(gain);gain.connect(audio.destination);
+   source.start(now);source.stop(now+duration);
+ }
  const rnd=(a,b)=>a+Math.random()*(b-a);
  function resize(){
    w=innerWidth;h=innerHeight;
@@ -58,6 +119,7 @@ function render(){const q=input.value.trim().toLowerCase();const shown=games.fil
    }
    bolts=[{pts,branches,born:performance.now()}];
    flash=.12;
+   if(thunderOn)playThunder();
  }
  function path(pts){
    ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
@@ -65,18 +127,18 @@ function render(){const q=input.value.trim().toLowerCase();const shown=games.fil
  }
  function frame(now){
    ctx.clearRect(0,0,w,h);
-   if(now>next){strike();next=now+rnd(1700,4200)}
+   if(now>next){strike();next=now+rnd(1100,2400)}
    if(flash>.005){
      ctx.fillStyle='rgba(130,125,255,'+flash+')';
      ctx.fillRect(0,0,w,h);flash*=.72;
    }
    for(const bolt of bolts){
      const age=now-bolt.born;
-     if(age>360)continue;
-     const opacity=age<90?1:age<150?.25:age<230?.85:.85*(360-age)/130;
+     if(age>650)continue;
+     const opacity=age<180?1:age<270?.4:age<460?.9:.9*(650-age)/190;
      ctx.save();ctx.globalAlpha=Math.max(0,opacity);
      ctx.lineJoin='round';ctx.lineCap='round';
-     for(const [width,color,blur] of [[14,'#6b44ff',30],[6,'#3eeaff',15],[2.2,'#ffffff',3]]){
+     for(const [width,color,blur] of [[24,'#6b44ff',45],[10,'#3eeaff',25],[3.5,'#ffffff',8]]){
        ctx.strokeStyle=color;ctx.lineWidth=width;ctx.shadowColor=color;ctx.shadowBlur=blur;
        path(bolt.pts);ctx.stroke();
        ctx.lineWidth=width*.38;
@@ -87,7 +149,7 @@ function render(){const q=input.value.trim().toLowerCase();const shown=games.fil
    requestAnimationFrame(frame);
  }
  addEventListener('resize',resize,{passive:true});
- resize();next=performance.now()+600;requestAnimationFrame(frame);
+ resize();next=performance.now()+150;requestAnimationFrame(frame);
 })();
 </script>
 </body></html>
