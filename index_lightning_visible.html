@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nocturnal's Arcade | Retro Game Collection</title><style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Press+Start+2P&display=swap');
+:root{--pink:#ff3bbd;--cyan:#26eaff;--purple:#a86bff;--gold:#ffe46b;--bg:#09051b}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:white;font-family:Orbitron,Arial,sans-serif;overflow-x:hidden;min-height:100vh}body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:20;background:repeating-linear-gradient(to bottom,transparent 0px,transparent 3px,#0002 4px);opacity:.45}.sky{position:absolute;top:0;left:0;width:100%;height:580px;overflow:hidden;z-index:-1;background:radial-gradient(ellipse at 50% 70%,#4b1d7b 0%,#180a3d 40%,#08051b 80%)}.stars{position:absolute;inset:0;background-image:radial-gradient(white 1px,transparent 1px),radial-gradient(#73deff 1px,transparent 1px);background-size:97px 103px,151px 127px;background-position:12px 30px,80px 14px;opacity:.5}.sun{position:absolute;left:50%;top:145px;transform:translateX(-50%);width:340px;height:340px;border-radius:50%;background:linear-gradient(#fff0a0 0%,#ffb04c 40%,#fc387f 85%);box-shadow:0 0 90px #f735a988;clip-path:polygon(0 0,100% 0,100% 55%,0 55%,0 59%,100% 59%,100% 65%,0 65%,0 70%,100% 70%,100% 77%,0 77%,0 84%,100% 84%,100% 93%,0 93%,0 100%,100% 100%)}.gridfloor{position:absolute;top:400px;left:-50%;width:200%;height:360px;transform:perspective(250px) rotateX(64deg);transform-origin:top center;background:linear-gradient(#f639bb88 1px,transparent 1px),linear-gradient(90deg,#f639bb88 1px,transparent 1px);background-size:55px 55px;mask-image:linear-gradient(transparent,#000 35%);animation:floor 5s linear infinite}@keyframes floor{to{background-position:0 55px,0 0}}.wrap{max-width:1200px;margin:auto;padding:28px 22px 80px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}.logo{font-family:'Press Start 2P',monospace;font-size:12px;color:var(--cyan);text-shadow:0 0 12px var(--cyan)}.github{font-size:11px;color:white;text-decoration:none;border:1px solid #ffffff70;padding:11px 15px;border-radius:5px;background:#100b2aaf}.github:hover{border-color:var(--cyan);color:var(--cyan)}header{text-align:center;padding:83px 0 105px}.eyebrow{font-size:12px;letter-spacing:7px;color:var(--gold);text-shadow:0 0 15px #ff9d4b}h1{font-size:clamp(37px,7vw,86px);line-height:1.1;margin:20px 0 14px;font-weight:900;font-style:italic;letter-spacing:2px;color:#fff;text-shadow:4px 4px 0 #ff3bbd,8px 8px 0 #7427ad,0 0 35px #ff3bbd}.subtitle{color:#bfefff;letter-spacing:4px;font-size:clamp(11px,1.5vw,16px);text-shadow:0 0 13px var(--cyan)}.blink{display:inline-block;animation:blink 1.3s steps(2) infinite;color:var(--gold);margin-top:30px;font-family:'Press Start 2P';font-size:10px}@keyframes blink{50%{opacity:.15}}.sectiontitle{display:flex;align-items:center;gap:16px;margin:0 0 22px;font-size:19px;color:#fff}.sectiontitle:after{content:"";height:2px;flex:1;background:linear-gradient(90deg,var(--pink),transparent)}.tools{display:flex;gap:12px;margin-bottom:25px;flex-wrap:wrap}.search{background:#130e31;border:1px solid #7650b6;color:white;padding:14px 16px;border-radius:7px;font:12px Orbitron;flex:1;min-width:200px;outline:none}.search:focus{border-color:var(--cyan);box-shadow:0 0 12px #26eaff44}.count{color:var(--cyan);align-self:center;font-size:11px}.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:22px}.game{position:relative;background:linear-gradient(145deg,#201443ee,#100b2bed);border:1px solid #6c438c;border-radius:13px;overflow:hidden;transition:transform .25s,border-color .25s,box-shadow .25s;box-shadow:0 15px 30px #0005}.game:hover{transform:translateY(-7px);border-color:var(--cyan);box-shadow:0 0 30px #26eaff40}.art{height:174px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 60%,var(--shade),#100827 80%)}.art:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,#ffffff08 0 2px,transparent 2px 8px)}.art .emoji{font-size:80px;filter:drop-shadow(0 0 18px var(--shade));animation:float 3.5s ease-in-out infinite}@keyframes float{50%{transform:translateY(-9px)}}.number{position:absolute;top:14px;left:15px;color:#ffffffaa;font-size:11px}.tag{position:absolute;top:12px;right:12px;background:#0b0625d9;border:1px solid #ffffff55;border-radius:3px;padding:6px 8px;font-size:9px;color:var(--gold)}.info{padding:22px}.info h3{font-size:18px;margin:0 0 11px;color:white}.info p{font:13px/1.6 Arial,sans-serif;color:#b9b3d3;min-height:42px;margin:0 0 20px}.actions{display:flex;gap:9px;flex-wrap:wrap}.btn{border:1px solid var(--pink);background:linear-gradient(120deg,#ff3bbd,#b62ae6);border-radius:5px;padding:12px 15px;text-decoration:none;color:white;font:700 11px Orbitron;box-shadow:0 0 12px #ff3bbd50;cursor:pointer;transition:.2s}.btn:hover{filter:brightness(1.2);box-shadow:0 0 24px #ff3bbd99}.btn.secondary{background:transparent;border-color:#765da4;box-shadow:none;color:#d6cbfa}.btn.secondary:hover{border-color:var(--cyan);color:var(--cyan)}.empty{display:none;text-align:center;color:#bbb;padding:35px}.footer{text-align:center;margin-top:80px;border-top:1px solid #63357d;padding-top:25px;font-size:10px;line-height:2.2;color:#9d8db9;letter-spacing:2px}.footer strong{color:var(--pink)}@media(max-width:600px){header{padding:65px 0 85px}.eyebrow{letter-spacing:3px}.sun{width:260px;height:260px;top:160px}.games{grid-template-columns:1fr}.wrap{padding-left:16px;padding-right:16px}.subtitle{letter-spacing:1px}.logo{font-size:9px}}
+</style>
+<style>
+/* Lightning stays behind the arcade buttons and cards. */
+#lightning-sky{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;pointer-events:none!important;z-index:2147483647!important;display:block!important;opacity:1!important}
+.wrap{position:relative;z-index:6}
+.sky{position:fixed;z-index:0;height:100vh}
+@media(prefers-reduced-motion:reduce){#lightning-sky{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;pointer-events:none!important;z-index:2147483647!important;display:block!important;opacity:1!important}}
+</style>
+</head><body><canvas id="lightning-sky" aria-hidden="true"></canvas><div class="sky"><div class="stars"></div><div class="sun"></div><div class="gridfloor"></div></div><div class="wrap"><div class="topbar"><div class="logo">★ NOCTURNAL_ KEN ★</div><a class="github" href="https://github.com/kennyt72t" target="_blank" rel="noopener">VIEW MY GITHUB ↗</a></div><header><div class="eyebrow">WELCOME TO THE FUTURE OF THE PAST</div><h1>NOCTURNAL'S<br>ARCADE</h1><div class="subtitle">THE ULTIMATE RETRO GAME COLLECTION</div><div class="blink">▼ SELECT YOUR GAME ▼</div></header><h2 class="sectiontitle">🕹️ GAME LIBRARY</h2><div class="tools"><input id="search" class="search" placeholder="SEARCH GAMES..." aria-label="Search games"><span class="count" id="count">7 GAMES</span></div><main class="games" id="games"></main><div class="empty" id="empty">NO GAMES FOUND — TRY ANOTHER SEARCH</div><div class="footer">© 2026 <strong>NOCTURNAL_KEN</strong> • INSERT COIN • PRESS START<br>POWERED BY RETRO DREAMS &amp; RENDER</div></div><script>
+const owner='kennyt72t';
+// Add a verified live URL to the 'play' field for games hosted outside GitHub Pages.
+const games=[
+{name:'Shanghai Rummy',repo:'shanghai-rummy',emoji:'🃏',shade:'#b521aa',desc:'Play cards, build sets, and challenge your friends online.',play:'https://shanghai-rummy-yo8z.onrender.com/',type:'CARD GAME'},
+{name:'KENLINGO Solo',repo:'kenlingo',emoji:'🎰',shade:'#a53cff',desc:'Spin the wheels and chase the perfect blackout.',play:'https://kenlingo.onrender.com/',type:'ARCADE'},
+{name:'KENLINGO Multiplayer',repo:'kenlingo',emoji:'🎲',shade:'#9c45e9',desc:'Play KENLINGO online with friends.',play:'https://kenlingo-multiplayer.onrender.com/',type:'MULTIPLAYER'},
+{name:'Drag Racing',repo:'Drag-racing',emoji:'🏎️',shade:'#ff3569',desc:'Burn rubber in a 3D quarter-mile drag racing showdown.',play:'https://nocturnal-drag-racing.onrender.com/',type:'RACING'},
+{name:'Neon-86',repo:'neon-86',emoji:'🌴',shade:'#f66b37',desc:'Race into an electric neon 1980s world.',play:'https://neon-86.onrender.com/',type:'RETRO RACING'},
+{name:'Zombie Shooter',repo:'',emoji:'🧟',shade:'#65e04e',desc:'Survive the undead in 3D! Xbox A starts, Y reloads, and your ammo counter keeps you ready.',play:'zombie_shooter.html',type:'ZOMBIE ACTION'},
+{name:'Pixel Adventure',repo:'pixel-adventure',emoji:'👾',shade:'#28baf7',desc:'Five editions of Ken’s Pixel Adventure, from 8-bit to 3D.',play:'https://pixel-adventure-yqp1.onrender.com/',type:'ADVENTURE'},
+];
+const root=document.getElementById('games'),input=document.getElementById('search'),count=document.getElementById('count'),empty=document.getElementById('empty');
+function render(){const q=input.value.trim().toLowerCase();const shown=games.filter(g=>(g.name+' '+g.desc+' '+g.type).toLowerCase().includes(q));root.innerHTML=shown.map((g,i)=>{const repo=g.repo?`https://github.com/${owner}/${encodeURIComponent(g.repo)}`:null;return `<article class="game"><div class="art" style="--shade:${g.shade}"><span class="number">#${String(games.indexOf(g)+1).padStart(2,'0')}</span><span class="tag">${g.type}</span><span class="emoji">${g.emoji}</span></div><div class="info"><h3>${g.name}</h3><p>${g.desc}</p><div class="actions">${g.play?`<a class="btn" href="${g.play}" target="_blank" rel="noopener">▶ PLAY GAME</a>`:''}${repo?`<a class="btn ${g.play?'secondary':''}" href="${repo}" target="_blank" rel="noopener">${g.play?'GITHUB ↗':'VIEW GAME ↗'}</a>`:''}</div></div></article>`}).join('');count.textContent=`${shown.length} GAME${shown.length===1?'':'S'}`;empty.style.display=shown.length?'none':'block'}input.addEventListener('input',render);render();
+</script>
+<script>
+/* Random neon lightning strikes, with a soft flash and smaller branches. */
+(()=>{
+ const canvas=document.getElementById('lightning-sky'),ctx=canvas.getContext('2d');
+ if(!ctx)return;
+ let w,h,flash=0,bolts=[],next=0;
+ const rnd=(a,b)=>a+Math.random()*(b-a);
+ function resize(){
+   w=innerWidth;h=innerHeight;
+   const d=Math.min(devicePixelRatio||1,2);
+   canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);
+   ctx.setTransform(d,0,0,d,0,0);
+ }
+ function strike(){
+   const startX=rnd(w*.08,w*.92),endY=rnd(h*.35,h*.9);
+   const pts=[{x:startX,y:-20}];
+   let x=startX,y=-20;
+   while(y<endY){
+     y+=rnd(14,38);x+=rnd(-38,38);
+     pts.push({x,y});
+   }
+   const branches=[];
+   for(let i=3;i<pts.length-2;i+=Math.floor(rnd(3,7))){
+     if(Math.random()>.7)continue;
+     const base=pts[i],p=[base];let bx=base.x,by=base.y;
+     for(let j=0;j<Math.floor(rnd(3,8));j++){
+       bx+=rnd(-34,34)+(base.x<w/2?-8:8);
+       by+=rnd(10,29);p.push({x:bx,y:by});
+     }
+     branches.push(p);
+   }
+   bolts=[{pts,branches,born:performance.now()}];
+   flash=.12;
+ }
+ function path(pts){
+   ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
+   for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);
+ }
+ function frame(now){
+   ctx.clearRect(0,0,w,h);
+   if(now>next){strike();next=now+rnd(550,1200)}
+   if(flash>.005){
+     ctx.fillStyle='rgba(130,125,255,'+flash+')';
+     ctx.fillRect(0,0,w,h);flash*=.72;
+   }
+   for(const bolt of bolts){
+     const age=now-bolt.born;
+     if(age>650)continue;
+     const opacity=age<180?1:age<270?.4:age<460?.9:.9*(650-age)/190;
+     ctx.save();ctx.globalAlpha=Math.max(0,opacity);
+     ctx.lineJoin='round';ctx.lineCap='round';
+     for(const [width,color,blur] of [[24,'#6b44ff',45],[10,'#3eeaff',25],[3.5,'#ffffff',8]]){
+       ctx.strokeStyle=color;ctx.lineWidth=width;ctx.shadowColor=color;ctx.shadowBlur=blur;
+       path(bolt.pts);ctx.stroke();
+       ctx.lineWidth=width*.38;
+       bolt.branches.forEach(b=>{path(b);ctx.stroke()});
+     }
+     ctx.restore();
+   }
+   requestAnimationFrame(frame);
+ }
+ addEventListener('resize',resize,{passive:true});
+ resize();next=performance.now()+150;requestAnimationFrame(frame);
+})();
+</script>
+</body></html>
