@@ -183,22 +183,31 @@ function render(){const q=input.value.trim().toLowerCase();const shown=games.fil
 <script>
 (()=>{const book=document.getElementById('guestbook'),stage=document.getElementById('tk-stage'),toggle=document.getElementById('tk-toggle');let busy=false;function flip(){if(busy)return;busy=true;const opened=book.classList.toggle('open');stage.classList.toggle('open',opened);stage.setAttribute('aria-expanded',String(opened));toggle.textContent=opened?'📕 CLOSE TRAPPER KEEPER':'📖 OPEN TRAPPER KEEPER';setTimeout(()=>{busy=false},3000)}toggle.addEventListener('click',flip);stage.addEventListener('click',e=>{if(e.target.closest('form')||e.target.closest('input,textarea,button,label'))return;flip()});stage.addEventListener('keydown',e=>{if(e.target===stage&&(e.key==='Enter'||e.key===' ')){e.preventDefault();flip()}})})();
 </script><script>
-/* Shared counter: one count per browser session, not every refresh. */
+/* Shared counter using a currently documented key-free service. */
 (async()=>{
  const display=document.getElementById('arcade-visit-count');
  const status=document.getElementById('arcade-visit-status');
- const base='https://api.counterapi.dev/v1/nocturnal-ken-retro-arcade/visits/';
+ const key='nocturnal_ken_arcade_2026_visits';
  let counted=false;
- try{counted=sessionStorage.getItem('nocturnal-arcade-visit-counted')==='yes';}catch(e){}
- try{
-  const response=await fetch(base+(counted?'':'up'),{cache:'no-store'});
-  if(!response.ok)throw new Error('Counter service unavailable');
-  const data=await response.json();
-  const value=Number(data.count);
-  if(!Number.isFinite(value)||value<0)throw new Error('Invalid count');
-  display.textContent=String(Math.floor(value)).padStart(6,'0');
-  status.textContent='Shared visitor counter';
-  if(!counted)try{sessionStorage.setItem('nocturnal-arcade-visit-counted','yes')}catch(e){}
- }catch(e){display.textContent='------';status.textContent='Visitor count temporarily unavailable';}
+ try{counted=sessionStorage.getItem('nocturnal-arcade-visit-counted')==='yes'}catch(e){}
+ const services=[
+  {url:'https://countapi.mileshilliard.com/api/v1/'+(counted?'get/':'hit/')+key,field:'value'},
+  {url:'https://tallywire.cronpulse.workers.dev/'+(counted?'get/':'hit/')+'nocturnal-ken-retro-arcade/visits',field:'value'}
+ ];
+ for(const service of services){
+  try{
+   const response=await fetch(service.url,{cache:'no-store'});
+   if(!response.ok)throw new Error('Counter unavailable');
+   const data=await response.json();
+   const value=Number(data[service.field]);
+   if(!Number.isFinite(value)||value<0)throw new Error('Invalid count');
+   display.textContent=String(Math.floor(value)).padStart(6,'0');
+   status.textContent='Shared visitor counter';
+   if(!counted)try{sessionStorage.setItem('nocturnal-arcade-visit-counted','yes')}catch(e){}
+   return;
+  }catch(e){console.warn('Visitor counter provider unavailable',e)}
+ }
+ display.textContent='------';
+ status.textContent='Visitor count temporarily unavailable';
 })();
 </script></body></html>
