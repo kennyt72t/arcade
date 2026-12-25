@@ -1,0 +1,16 @@
+'use strict';const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),{WebSocketServer,WebSocket}=require('ws'),P=require('./engine');
+const html=fs.readFileSync(path.join(__dirname,'index.html')),hands=fs.readFileSync(path.join(__dirname,'hands.png')),rooms=new Map(),server=http.createServer((req,res)=>{let p=new URL(req.url,'http://localhost').pathname;if(p==='/healthz'){res.writeHead(200);return res.end('OK')}if(p==='/'||p==='/index.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(html)}if(p==='/hands.png'){res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'public,max-age=3600'});return res.end(hands)}res.writeHead(404);res.end('Not found')});
+const wss=new WebSocketServer({server,maxPayload:8192});
+const send=(ws,o)=>{if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify(o))},error=(ws,message)=>send(ws,{type:'error',message});
+function clean(s){return String(s||'Player').trim().slice(0,24)||'Player'}
+function code(){let c;do{c=crypto.randomBytes(3).toString('hex').toUpperCase()}while(rooms.has(c));return c}
+function publish(room){room.sockets.forEach((ws,i)=>send(ws,{type:'state',code:room.code,you:i,host:i===0,state:P.view(room.game,i)}))}
+function join(ws,room,name){ws.room=room;room.sockets.push(ws);room.names.push(clean(name));room.game=P.make(room.names.map(name=>({name})));publish(room)}
+wss.on('connection',ws=>{ws.alive=true;ws.on('pong',()=>ws.alive=true);ws.on('error',()=>{});ws.on('message',raw=>{let d;try{d=JSON.parse(raw)}catch{return}if(!d||typeof d!=='object')return;
+ if(d.type==='create'||d.type==='join'){if(ws.room)return error(ws,'Already in a room.');if(d.type==='create'){if(rooms.size>=1000)return error(ws,'Server busy. Try again later.');let room={code:code(),sockets:[],names:[],game:null};rooms.set(room.code,room);return join(ws,room,d.name)}let room=rooms.get(String(d.code||'').trim().toUpperCase());if(!room)return error(ws,'Room not found.');if(room.sockets.length>=4)return error(ws,'Room is full.');if(room.game.phase!=='lobby')return error(ws,'This game already started. Ask the host to create a new room.');return join(ws,room,d.name)}
+ let r=ws.room;if(!r||rooms.get(r.code)!==r)return error(ws,'Create or join a room.');let i=r.sockets.indexOf(ws);if(i<0)return;
+ if(d.type==='deal'){if(i!==0)return error(ws,'Only the host can deal.');if(r.sockets.length<2)return error(ws,'At least two players are needed.');if(!P.start(r.game,()=>crypto.randomInt(0,0x100000000)/0x100000000))return error(ws,'A hand is already running.');return publish(r)}
+ if(d.type==='action'){const msg=P.act(r.game,i,d.action);if(msg)return error(ws,msg);return publish(r)}
+ });ws.on('close',()=>{const r=ws.room;if(!r||rooms.get(r.code)!==r)return;rooms.delete(r.code);for(const s of r.sockets)if(s!==ws){s.room=null;error(s,'A player disconnected. Create a new room to play again.');s.close()}})});
+const timer=setInterval(()=>{for(const ws of wss.clients){if(!ws.alive){ws.terminate();continue}ws.alive=false;ws.ping()}},30000);timer.unref();wss.on('close',()=>clearInterval(timer));
+server.listen(process.env.PORT||3000,'0.0.0.0',()=>console.log('Nocturnal Poker server running'));
