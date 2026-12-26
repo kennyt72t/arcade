@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nocturnal_Ken’s Video Poker ’86</title>
+<style>
+:root{color-scheme:dark;--gold:#ffd889;--cyan:#57f3ed;--ink:#070d18;--muted:#9daec4;--pink:#ef5eb0;font-family:system-ui,-apple-system,Segoe UI,sans-serif}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#273044 0,#101421 44%,#070911 85%);color:#f8f4e9;padding:18px clamp(10px,3vw,36px) 28px}button,a{font:inherit;-webkit-tap-highlight-color:transparent}button{cursor:pointer;color:inherit}button:disabled{cursor:default;opacity:.45}button:focus-visible,a:focus-visible{outline:3px solid white;outline-offset:4px}a{color:var(--cyan);text-decoration:none}.shell{max-width:1080px;margin:auto}.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}.smallbtn{border:1px solid #536079;border-radius:7px;background:#171e2d;padding:9px 12px;font-size:12px;font-weight:800;letter-spacing:.6px}.cabinet{border:2px solid #a08353;border-radius:24px;background:linear-gradient(105deg,#333341,#181b25 12%,#11151d 88%,#34303a);padding:clamp(10px,2.5vw,25px);box-shadow:0 26px 70px #0009,inset 0 0 0 5px #0d0f17,inset 0 0 0 7px #66533d}.marquee{text-align:center;padding:10px 8px 20px;background:radial-gradient(ellipse,#38213d66,transparent 72%)}.owner{font:700 clamp(10px,1.5vw,15px) system-ui;letter-spacing:.3em;color:var(--gold);text-transform:uppercase}.marquee h1{font:900 italic clamp(26px,6vw,64px)/1 Georgia,serif;letter-spacing:-.045em;margin:7px 0;color:#fff8e8;text-shadow:0 0 5px #fff,0 0 16px #ee4aa3,0 3px #c63572,0 0 40px #ee4aa355}.variant{font-size:12px;font-weight:800;letter-spacing:.26em;color:#b8d8d9;text-transform:uppercase}.screen{background:radial-gradient(ellipse at 45% 65%,#124844,#082c2e 60%,#071c22);border:5px solid #070a0e;border-radius:16px;padding:clamp(10px,2.5vw,24px);box-shadow:inset 0 0 28px #0009,0 0 0 2px #5e625e;position:relative;overflow:hidden}.screen:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,#0000000c 4px 5px)}.screen>*{position:relative}.paytable{width:100%;border-collapse:collapse;font-size:clamp(10px,1.55vw,14px);font-variant-numeric:tabular-nums;line-height:1.13}.paytable th,.paytable td{padding:4px 6px;text-align:right;border-bottom:1px solid #8bb9ab26}.paytable th:first-child,.paytable td:first-child{text-align:left;font-weight:700}.paytable thead{color:#9bbfbb;font-size:10px;text-transform:uppercase;letter-spacing:.08em}.paytable tbody tr:first-child{color:var(--gold)}.paytable .betcol{background:#e8c26525;color:#fff3bd;font-weight:900}.paytable tr.winning{background:#e6bd54;color:#0a2425;animation:shine .65s alternate 4}.paytable tr.winning .betcol{color:#102325;background:transparent}.message{text-align:center;min-height:55px;display:grid;place-items:center;margin:12px 0 4px;font-size:clamp(15px,2.5vw,23px);font-weight:900;letter-spacing:.07em;color:#c8ffef;text-shadow:0 0 12px #34eeaa66}.message.win{color:#ffe79b;text-shadow:0 0 12px #ffb238}.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(4px,1.5vw,15px)}.slot{min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:8px}.card{width:100%;aspect-ratio:0.72;border:2px solid #e1dfd3;border-radius:clamp(6px,1.2vw,13px);background:linear-gradient(145deg,#fffef7,#e8e5d9);color:#191a23;position:relative;padding:0;box-shadow:0 7px 9px #0007;transition:transform .15s,box-shadow .15s;overflow:hidden}.card:disabled{opacity:1}.card.red{color:#a71935}.card.back{background:repeating-linear-gradient(45deg,#ad325b 0 3px,#693451 3px 6px);border:5px solid #f1e4ca}.back:after{content:"";position:absolute;inset:7%;border:2px solid #ffdca6;border-radius:6px;background:radial-gradient(ellipse,#a62d68 0 16%,transparent 17%),repeating-linear-gradient(135deg,transparent 0 7px,#ffffff22 8px 9px,transparent 10px 14px)}.back .backmark{position:absolute;inset:0;z-index:1;display:grid;place-items:center;color:#fff1d1;font:bold clamp(15px,4vw,40px) Georgia;text-shadow:0 2px 5px #000}.corner{position:absolute;top:5%;left:7%;display:grid;justify-items:center;line-height:.96;font:bold clamp(13px,3.5vw,35px) Georgia,serif}.corner span:last-child{font-size:.72em}.corner.bottom{top:auto;left:auto;right:7%;bottom:5%;transform:rotate(180deg)}.pips{position:absolute;inset:16% 20%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(5,1fr);place-items:center;font-size:clamp(12px,3vw,34px);line-height:1}.pip{line-height:1}.face{position:absolute;inset:16% 22%;border:1px solid currentColor;border-radius:4px;background:linear-gradient(145deg,#e9bc61,#f6e8ae 42%,#ad8151 43%,#39414d 44%,#172638 56%,#f6e8ae 57%,#e9bc61);display:flex;align-items:center;justify-content:center;flex-direction:column;color:#692837;font:900 clamp(18px,5.1vw,54px)/.85 Georgia;text-shadow:1px 1px #ffe6a0}.face span:last-child{font-size:.55em}.ace{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(32px,9vw,97px)}.slot.held .card{box-shadow:0 0 0 3px #ffda77,0 0 20px #ffda7780;transform:translateY(-4px)}.hold{border:1px solid #42656b;border-radius:6px;background:#092f34;color:#8cb7b9;padding:9px 0;font-size:clamp(10px,1.4vw,14px);font-weight:900;letter-spacing:.06em}.slot.held .hold{background:#f5ca67;color:#222214;border-color:#ffea9b;opacity:1}.slot.selected .hold{outline:2px solid #62f4f0;outline-offset:3px}.hint{text-align:center;color:#9ebebf;font-size:11px;margin:14px 0 0}.meters{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:19px 0 12px}.meter{text-align:center;border:1px solid #434245;border-radius:9px;background:#0c121b;padding:9px 3px;box-shadow:inset 0 1px 9px #0006}.meter-label{font-size:clamp(9px,1.1vw,12px);color:#a4a9ab;font-weight:800;letter-spacing:.12em}.meter strong{display:block;font:800 clamp(17px,3.2vw,34px)/1.35 ui-monospace,monospace;color:#82f5cc;text-shadow:0 0 9px #38f2af33;letter-spacing:-.07em}.meter:nth-child(2) strong{color:#ffde83}.meter:nth-child(3) strong{color:#ffe8a4}.controls{display:grid;grid-template-columns:1fr 1fr 1fr 1.65fr;gap:10px}.control{min-height:60px;border-radius:9px;background:linear-gradient(#566174,#2c3545);border:1px solid #9cabb9;border-bottom:5px solid #141927;font-weight:900;font-size:clamp(11px,1.9vw,19px);letter-spacing:.05em;touch-action:manipulation}.control:active:not(:disabled){transform:translateY(2px);border-bottom-width:3px}.control span{display:block;font-size:9px;letter-spacing:.1em;opacity:.75;margin-top:2px}.control.max{background:linear-gradient(#927544,#58452d);border-color:#bba66a;border-bottom-color:#31271b}.control.deal{background:linear-gradient(#57f1d4,#21a8a0);border-color:#b9ffec;border-bottom-color:#1b5555;color:#092b33}.footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;color:#a5a9b3;font-size:11px;padding:15px 3px 0}.footer button{font-size:11px}.jackpot{animation:jack 0.5s alternate 12}.dealcard{animation:dealin .24s ease-out both}.help{margin-top:14px;border:1px solid #30394a;border-radius:9px;padding:12px 15px;color:#b7c3d6;font-size:13px}.help summary{cursor:pointer;font-weight:800;color:#d9e4f3}.help p{margin:8px 0}.help kbd{color:#e8ffeb;background:#263141;border-radius:3px;padding:2px 4px}.live{color:#8bdcd1}@keyframes shine{to{background:#fff2b0}}@keyframes jack{to{box-shadow:0 0 45px #ffdf86,inset 0 0 25px #ffd86f55}}@keyframes dealin{from{opacity:.2;transform:translateY(-12px) scale(.92)}to{opacity:1;transform:none}}@media(max-width:520px){body{padding:9px 7px 15px}.top{margin:0 0 9px}.smallbtn{font-size:10px;padding:8px}.marquee{padding-bottom:13px}.screen{padding:8px;border-width:4px}.paytable th,.paytable td{padding:4px 3px}.message{min-height:38px;margin:6px 0}.controls{gap:5px}.control{min-height:50px}.meter-label{letter-spacing:0}.meters{margin-top:13px}.cards{gap:5px}.hold{padding:7px 0}.hint{font-size:9px}.cabinet{border-radius:16px;padding:10px}.face{inset:20% 19%}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.cards{position:relative}
+.shuffle-stage{position:absolute;inset:0 0 24px;display:none;pointer-events:none;z-index:4;overflow:hidden}
+.cards.shuffling .slot .card{visibility:hidden}
+.cards.shuffling .shuffle-stage{display:block}
+.shuffle-card{position:absolute;top:48%;left:50%;width:18%;height:auto;aspect-ratio:.72;border:4px solid #f1e4ca;border-radius:clamp(5px,1.2vw,12px);background:repeating-linear-gradient(45deg,#ad325b 0 3px,#693451 3px 6px);box-shadow:0 4px 8px #0009;animation:riffle 1000ms cubic-bezier(.35,.15,.4,1) both;animation-delay:var(--delay)}
+.shuffle-card::after{content:"NK";position:absolute;inset:8%;display:grid;place-items:center;border:1px solid #ffdca6;border-radius:5px;font:bold clamp(12px,3vw,34px) Georgia;color:#fff1d1;text-shadow:0 2px 5px #000}
+@keyframes riffle{
+ 0%{transform:translate(-50%,-50%) translateX(var(--spread)) translateY(var(--depth)) rotate(var(--tilt))}
+ 18%{transform:translate(-50%,-50%) translateX(var(--wide)) translateY(var(--depth)) rotate(var(--tilt))}
+ 43%,49%{transform:translate(-50%,-50%) translateY(var(--stack)) rotate(0deg)}
+ 64%{transform:translate(-50%,-50%) translateX(var(--spread)) translateY(var(--depth)) rotate(var(--tilt))}
+ 88%,100%{transform:translate(-50%,-50%) translateY(var(--stack)) rotate(0deg)}
+}
+@media(prefers-reduced-motion:reduce){.shuffle-card{transform:translate(-50%,-50%) translateY(var(--stack));animation:none!important}}
+
+.play-again-overlay{position:absolute;z-index:5;top:calc((100% - 38px)/2);left:50%;transform:translate(-50%,-50%);display:none;width:max-content;max-width:90%;padding:clamp(15px,3vw,28px) clamp(23px,5vw,55px);border:3px solid #fff1a5;border-radius:12px;background:#ffda61;color:#181306;font:900 clamp(25px,5vw,52px)/1.1 Georgia,serif;box-shadow:0 8px 26px #000b,0 0 20px #ffdb6380;white-space:nowrap;text-align:center;cursor:pointer}
+.play-again-overlay.visible{display:block}
+.play-again-overlay:hover{background:#ffe785}
+.play-again-overlay:active{transform:translate(-50%,-50%) scale(.98)}
+@media(max-width:520px){.play-again-overlay{top:calc((100% - 29px)/2);border-width:2px;border-radius:8px}}
+</style>
+</head>
+<body><main class="shell">
+<div class="top"><a class="smallbtn" href="https://arcade-gtvq.onrender.com/">← RETURN TO ARCADE</a><button id="sound" class="smallbtn" aria-pressed="true">♪ SOUND ON</button></div>
+<section class="cabinet" aria-label="Video poker machine">
+<header class="marquee"><div class="owner">Nocturnal_Ken’s</div><h1>VIDEO POKER ’86</h1><div class="variant">Five-card draw · Jacks or Better</div></header>
+<div class="screen" id="screen">
+<table class="paytable" aria-label="Payouts by number of credits wagered"><thead><tr id="payhead"><th>WINNING HAND</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody id="paytable"></tbody></table>
+<div id="message" class="message" role="status" aria-live="polite">PLACE YOUR BET &amp; DEAL</div>
+<div class="cards" id="cards" aria-label="Your five playing cards"></div>
+<div class="hint" id="hint">Choose your bet, then press DEAL. Virtual credits only.</div>
+</div>
+<div class="meters"><div class="meter"><div class="meter-label">CREDITS</div><strong id="credits">1000</strong></div><div class="meter"><div class="meter-label">BET</div><strong id="bet">1</strong></div><div class="meter"><div class="meter-label">LAST WIN</div><strong id="win">0</strong></div><div class="meter"><div class="meter-label">HIGH SCORE</div><strong id="high">1000</strong></div></div>
+<div class="controls"><button class="control" id="less">BET −<span>LB / −</span></button><button class="control" id="more">BET +<span>RB / +</span></button><button class="control max" id="max">MAX BET<span>Y / M</span></button><button class="control deal" id="deal">DEAL<span> A / SPACE</span></button></div>
+<footer class="footer"><span id="controller" class="live">Keyboard · Mouse · Touch · Xbox ready</span><span>Play credits have no cash value.</span><button id="reset" class="smallbtn">NEW SESSION</button></footer>
+</section>
+<details class="help"><summary>How to play &amp; controls</summary><p>Start with 1,000 virtual credits. Press SHUFFLE or PLAY AGAIN, wait for the shuffle to clear your bet, select a new bet of 1–10 credits, then press DEAL to lay down five cards. Select any cards to HOLD, then DRAW to replace the unheld cards. You have two draws per play; you may change your holds before each draw. Your wager is charged only once, and the final hand after the second draw determines the payout. Holding all five cards uses a draw without replacing any. After two draws, choose Play again to start the next hand. Three hands make a set. A pair of jacks or better wins according to the paytable. A royal flush pays 800 credits per credit bet when wagering five or more, up to 8,000 with a ten-credit bet. The paytable displays the five wager columns for the currently selected bet.</p><p><b>Keyboard:</b> <kbd>1</kbd>–<kbd>5</kbd> hold cards, <kbd>←</kbd>/<kbd>→</kbd> select, <kbd>H</kbd> toggle hold, <kbd>Space</kbd> or <kbd>Enter</kbd> deal/draw, <kbd>−</kbd>/<kbd>+</kbd> adjust bet, <kbd>M</kbd> max bet.</p><p><b>Xbox:</b> D-pad or left stick select a card, X toggle hold, A deal/draw, LB/RB adjust bet, Y max bet. Mouse and touch: select cards or their HOLD buttons.</p><p>High score is the highest credit balance reached on this browser when local storage is available. New Session restores 1,000 credits without clearing the high score.</p></details>
+</main>
+<script>
+'use strict';
+const PAY=[['Royal Flush',250],['Straight Flush',50],['Four of a Kind',25],['Full House',9],['Flush',6],['Straight',4],['Three of a Kind',3],['Two Pair',2],['Jacks or Better',1]];
+const SUITS=['♠','♥','♣','♦'], SUIT_NAMES=['spades','hearts','clubs','diamonds'], RANKS={11:'J',12:'Q',13:'K',14:'A'}, RANK_NAMES={11:'Jack',12:'Queen',13:'King',14:'Ace'};
+const $=id=>document.getElementById(id);
+const payout=(name,b)=>name==='Royal Flush'&&b>=5?800*b:(PAY.find(x=>x[0]===name)?.[1]||0)*b;
+function evaluate(hand){
+ const values=hand.map(c=>c.r).sort((a,b)=>a-b), counts=new Map();
+ values.forEach(v=>counts.set(v,(counts.get(v)||0)+1));
+ const groups=[...counts.entries()].sort((a,b)=>b[1]-a[1]||b[0]-a[0]);
+ const flush=hand.every(c=>c.s===hand[0].s);
+ const straight=counts.size===5&&(values[4]-values[0]===4||values.join(',')==='2,3,4,5,14');
+ if(flush&&straight&&values[0]===10)return 'Royal Flush';
+ if(flush&&straight)return 'Straight Flush';
+ if(groups[0][1]===4)return 'Four of a Kind';
+ if(groups[0][1]===3&&groups[1][1]===2)return 'Full House';
+ if(flush)return 'Flush';if(straight)return 'Straight';
+ if(groups[0][1]===3)return 'Three of a Kind';
+ if(groups[0][1]===2&&groups[1][1]===2)return 'Two Pair';
+ if(groups[0][1]===2&&groups[0][0]>=11)return 'Jacks or Better';
+ return 'No Win';
+}
+function shuffle(){
+ const d=[];for(let s=0;s<4;s++)for(let r=2;r<=14;r++)d.push({s,r});
+ for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d;
+}
+function saved(){try{return Math.max(1000,Number(localStorage.getItem('nkPoker86High'))||0)}catch{return 1000}}
+let credits=1000,bet=0,win=0,high=saved(),hand=[],deck=[],held=Array(5).fill(false),phase='ready',selected=0,showSelection=false,muted=false,result='';
+let ctx,shuffleTimer;
+const SHUFFLE_MS=1200, CARD_MS=320, MAX_DRAWS=2;
+let draws=0,plays=0;
+const MAX_PLAYS=3, MAX_BET=10;
+const isBusy=()=>['shuffle','dealing','drawing'].includes(phase);
+function sound(kind){
+ if(muted)return;
+ try{
+ ctx ||= new (window.AudioContext||window.webkitAudioContext)();
+ if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+ const now=ctx.currentTime;
+ const tone=(freq,start,dur,vol,type='triangle')=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(freq,start);g.gain.setValueAtTime(vol,start);g.gain.exponentialRampToValueAtTime(.001,start+dur);o.connect(g);g.connect(ctx.destination);o.start(start);o.stop(start+dur)};
+ if(kind==='shuffle'){
+ // Short filtered noise bursts emulate paper cards riffled twice, then squared.
+ const noise=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.065),ctx.sampleRate);
+ const data=noise.getChannelData(0);
+ for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+ const rustle=(start,level,frequency,duration)=>{const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),g=ctx.createGain();src.buffer=noise;filter.type='bandpass';filter.frequency.value=frequency;filter.Q.value=.65;g.gain.setValueAtTime(.001,start);g.gain.linearRampToValueAtTime(level,start+.005);g.gain.exponentialRampToValueAtTime(.001,start+duration);src.connect(filter);filter.connect(g);g.connect(ctx.destination);src.start(start);src.stop(start+duration+.002)};
+ for(let pass=0;pass<2;pass++){
+ for(let i=0;i<14;i++){const t=now+pass*.54+.07+i*.024;rustle(t,.10+Math.random()*.045,1700+Math.random()*1400,.032+Math.random()*.014)}
+ rustle(now+pass*.54+.43,.16,640,.055);
+ }
+ }else if(kind==='card'){tone(440,now,.065,.055,'triangle');tone(740,now+.075,.095,.055,'triangle')}
+ else if(kind==='hold')tone(600,now,.06,.025,'sine');
+ else if(kind==='win'){tone(850,now,.16,.05,'sine');tone(1100,now+.15,.22,.045,'sine')}
+ else tone(230,now,.05,.022,'sine');
+ }catch{}
+}
+const pipPositions={
+2:[[1,2],[5,2]],3:[[1,2],[3,2],[5,2]],4:[[1,1],[1,3],[5,1],[5,3]],5:[[1,1],[1,3],[3,2],[5,1],[5,3]],6:[[1,1],[1,3],[3,1],[3,3],[5,1],[5,3]],7:[[1,1],[1,3],[2,2],[3,1],[3,3],[5,1],[5,3]],8:[[1,1],[1,3],[2,2],[3,1],[3,3],[4,2],[5,1],[5,3]],9:[[1,1],[1,3],[2,1],[2,3],[3,2],[4,1],[4,3],[5,1],[5,3]],10:[[1,1],[1,3],[2,1],[2,3],[2,2],[4,2],[4,1],[4,3],[5,1],[5,3]]};
+function cardMarkup(c){
+ if(!c)return '<div class="backmark">NK</div>';
+ const rank=RANKS[c.r]||c.r,s=SUITS[c.s],corner='<span>'+rank+'</span><span>'+s+'</span>';
+ const mid=c.r===14?'<div class="ace">'+s+'</div>':c.r>10?'<div class="face"><span>'+rank+'</span><span>'+s+'</span></div>':'<div class="pips">'+pipPositions[c.r].map(([row,col])=>'<span class="pip" style="grid-row:'+row+';grid-column:'+col+'">'+s+'</span>').join('')+'</div>';
+ return '<div class="corner">'+corner+'</div>'+mid+'<div class="corner bottom">'+corner+'</div>';
+}
+const slots=[];
+for(let i=0;i<5;i++){
+ const slot=document.createElement('div');slot.className='slot';
+ slot.innerHTML='<button class="card back" type="button"></button><button class="hold" type="button">HOLD '+(i+1)+'</button>';
+ const [card,h]=slot.children;
+ card.addEventListener('click',()=>toggle(i));h.addEventListener('click',()=>toggle(i));
+ $('cards').append(slot);slots.push({slot,card,h});
+}
+const shuffleStage=document.createElement('div');
+shuffleStage.className='shuffle-stage';
+shuffleStage.setAttribute('aria-hidden','true');
+shuffleStage.innerHTML=Array.from({length:12},(_,i)=>{
+ const side=i%2===0?-1:1,depth=Math.floor(i/2);
+ return '<div class="shuffle-card" style="--delay:'+(depth*22)+'ms;--spread:'+(side*108)+'%;--wide:'+(side*155)+'%;--depth:'+(-depth*3)+'px;--stack:'+(-i*1.1)+'px;--tilt:'+(side*13)+'deg"></div>';
+}).join('');
+$('cards').append(shuffleStage);
+const playAgain=document.createElement('button');
+playAgain.type='button';
+playAgain.className='play-again-overlay';
+playAgain.textContent='Play again?';
+playAgain.setAttribute('aria-label','Play again');
+playAgain.onclick=()=>{if(phase==='result'){if(credits>0)action();else $('reset').click()}};
+$('cards').append(playAgain);
+function render(animate=[]){
+ const shuffling=phase==='shuffle';
+ $('cards').classList.toggle('shuffling',shuffling);
+ $('cards').setAttribute('aria-busy',String(isBusy()));
+ $('credits').textContent=credits.toLocaleString('en-US');$('bet').textContent=bet;$('win').textContent=win.toLocaleString('en-US');$('high').textContent=high.toLocaleString('en-US');
+ const columns=bet>5?[6,7,8,9,10]:[1,2,3,4,5];
+ $('payhead').innerHTML='<th>WINNING HAND</th>'+columns.map(b=>'<th class="'+(b===bet?'betcol':'')+'">'+b+'</th>').join('');
+ $('paytable').innerHTML=PAY.map(([name])=>'<tr class="'+(result===name?'winning':'')+'"><td>'+name+'</td>'+columns.map(b=>'<td class="'+(b===bet?'betcol':'')+'">'+payout(name,b).toLocaleString('en-US')+'</td>').join('')+'</tr>').join('');
+ slots.forEach(({slot,card,h},i)=>{
+ const c=hand[i];const active=phase==='hold';
+ slot.classList.toggle('held',held[i]);slot.classList.toggle('selected',active&&showSelection&&selected===i);
+ card.className='card'+(!c?' back':(c.s===1||c.s===3?' red':''));card.innerHTML=cardMarkup(c);
+ card.disabled=!active;h.disabled=!active;
+ const label=c?(RANK_NAMES[c.r]||c.r)+' of '+SUIT_NAMES[c.s]:'Face down card '+(i+1);
+ card.setAttribute('aria-label',label+(held[i]?', held':''));card.setAttribute('aria-pressed',String(held[i]));h.setAttribute('aria-label',(held[i]?'Release ':'Hold ')+label);h.setAttribute('aria-pressed',String(held[i]));h.textContent=held[i]?'HELD':'HOLD '+(i+1);
+ if(animate.includes(i)){card.classList.add('dealcard');card.style.animationDelay='0ms'}else card.style.animationDelay='';
+ });
+ const busy=isBusy(),locked=phase==='hold'||busy,canBet=phase==='betting'&&credits>0,completedSet=phase==='result'&&plays>=MAX_PLAYS;playAgain.classList.toggle('visible',phase==='result');playAgain.disabled=phase!=='result';$('less').disabled=!canBet||bet<=0;$('more').disabled=!canBet||bet>=MAX_BET||bet>=credits;$('max').disabled=!canBet||bet>=Math.min(MAX_BET,credits);
+ $('deal').disabled=busy||(!locked&&credits===0)||(phase==='betting'&&bet===0);$('reset').disabled=busy;$('deal').innerHTML=(shuffling?'SHUFFLE…':phase==='dealing'?'DEALING…':phase==='drawing'?'DRAWING '+(draws+1)+'/'+MAX_DRAWS+'…':phase==='hold'?'DRAW '+(draws+1)+'/'+MAX_DRAWS:phase==='result'?'PLAY AGAIN?':phase==='betting'?'DEAL':'SHUFFLE')+'<span>A / SPACE</span>';
+ $('hint').textContent=shuffling?'Shuffling a fresh deck…':busy?'Revealing cards one at a time…':locked?'Play '+(plays+1)+' of 3 · '+(MAX_DRAWS-draws)+' '+(MAX_DRAWS-draws===1?'draw':'draws')+' remaining. Choose cards to hold.':credits===0?'Out of credits — choose NEW SESSION to play again.':completedSet?'Three plays completed. Press PLAY AGAIN to shuffle.':phase==='result'?'Play '+plays+' of 3 complete. Press PLAY AGAIN to shuffle.':phase==='betting'?'Play '+(plays+1)+' of 3 · '+(bet===0?'Choose BET + or MAX BET to place a wager.':'Adjust your bet, then press DEAL.'):'Play 1 of 3 · Press SHUFFLE to begin.';
+ $('message').classList.toggle('win',win>0&&phase==='result');$('screen').classList.toggle('jackpot',result==='Royal Flush'&&phase==='result');
+ $('message').textContent=shuffling?'SHUFFLING CARDS…':phase==='dealing'?'DEALING CARDS…':phase==='drawing'?'DRAW '+(draws+1)+' OF '+MAX_DRAWS+'…':locked?'SELECT CARDS TO HOLD — DRAW '+(draws+1)+' OF '+MAX_DRAWS:phase==='result'?((win>0?result.toUpperCase()+' • +'+win.toLocaleString()+' CREDITS':'NO WIN')+' • PLAY '+plays+' COMPLETE'):phase==='betting'?(bet===0?'PLACE YOUR BET':'PLACE YOUR BET & DEAL'):'PRESS SHUFFLE TO START';
+ if(credits===0&&!locked&&phase==='result')$('message').textContent='OUT OF CREDITS — Play again?';
+}
+function toggle(i){if(phase!=='hold')return;held[i]=!held[i];selected=i;sound('hold');render()}
+function move(dir){if(phase!=='hold')return;selected=(selected+dir+5)%5;showSelection=true;render()}
+function adjust(b){if(phase!=='betting'||credits<=0)return;bet=Math.min(MAX_BET,credits,Math.max(0,b));sound('click');render()}
+function revealCards(indices,done){
+ let next=0;
+ function reveal(){
+  if(next>=indices.length){done();return}
+  const i=indices[next++];hand[i]=deck.pop();sound('card');render([i]);
+  setTimeout(reveal,CARD_MS);
+ }
+ reveal();
+}
+function finishDraw(){
+ draws++;
+ if(draws<MAX_DRAWS){phase='hold';render();return}
+ result=evaluate(hand);win=payout(result,bet);credits+=win;plays++;phase='result';
+ if(credits>high){high=credits;try{localStorage.setItem('nkPoker86High',String(high))}catch{}}
+ if(win>0)sound('win');render();
+}
+function action(){
+ if(isBusy())return;
+ if(phase==='hold'){
+ const replaced=[];for(let i=0;i<5;i++)if(!held[i]){hand[i]=null;replaced.push(i)}
+ phase='drawing';render();revealCards(replaced,finishDraw);
+ }else if(phase==='betting'&&credits>0&&bet>0){
+ bet=Math.min(bet,credits);credits-=bet;phase='dealing';render();revealCards([0,1,2,3,4],()=>{phase='hold';render()});
+ }else if((phase==='ready'||phase==='result')&&credits>0){
+ if(plays>=MAX_PLAYS)plays=0;bet=Math.min(bet,credits);win=0;result='';draws=0;deck=shuffle();hand=Array(5).fill(null);held.fill(false);phase='shuffle';selected=0;sound('shuffle');render();
+ shuffleTimer=setTimeout(()=>{shuffleTimer=undefined;if(phase!=='shuffle')return;bet=0;phase='betting';render();},SHUFFLE_MS);
+ }
+}
+$('less').onclick=()=>adjust(bet-1);$('more').onclick=()=>adjust(bet+1);$('max').onclick=()=>adjust(MAX_BET);$('deal').onclick=action;
+$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'♪ SOUND OFF':'♪ SOUND ON';$('sound').setAttribute('aria-pressed',String(!muted));if(!muted)sound('click')};
+$('reset').onclick=()=>{if(isBusy())return;if(phase==='hold'&&!confirm('End this hand and start a new session?'))return;credits=1000;bet=0;win=0;draws=0;plays=0;hand=[];deck=[];held.fill(false);phase='ready';result='';render()};
+window.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
+ const k=e.key.toLowerCase();
+ if(k==='enter'&&(e.target.tagName==='BUTTON'||e.target.tagName==='A'||e.target.tagName==='SUMMARY'))return;
+ if(/^[1-5]$/.test(k)){e.preventDefault();toggle(Number(k)-1)}
+ else if(k==='arrowleft'||k==='arrowright'){e.preventDefault();move(k==='arrowleft'?-1:1)}
+ else if(k==='h'){toggle(selected)}
+ else if(k===' '||k==='enter'){e.preventDefault();action()}
+ else if(k==='-'||k==='_'){adjust(bet-1)}
+ else if(k==='+'||k==='='){adjust(bet+1)}
+ else if(k==='m'){adjust(MAX_BET)}
+});
+let prev={},controllerIndex=null;
+function poll(){
+ const pads=Array.from(navigator.getGamepads?.()||[]).filter(Boolean);const p=pads.find(x=>x.mapping==='standard')||pads[0];
+ if(p){
+ if(controllerIndex!==p.index){prev={};controllerIndex=p.index}
+ $('controller').textContent='Xbox controller connected';
+ const down=i=>!!p.buttons[i]?.pressed, edge=(k,v,fn)=>{if(v&&!prev[k])fn();prev[k]=v};
+ edge('left',down(14)||p.axes[0]<-.6,()=>move(-1));
+ edge('right',down(15)||p.axes[0]>.6,()=>move(1));
+ edge('x',down(2),()=>toggle(selected));edge('a',down(0),action);
+ edge('lb',down(4),()=>adjust(bet-1));edge('rb',down(5),()=>adjust(bet+1));edge('y',down(3),()=>adjust(MAX_BET));
+ }else{if(controllerIndex!==null){controllerIndex=null;prev={}}$('controller').textContent='Keyboard · Mouse · Touch · Xbox ready'}
+ requestAnimationFrame(poll);
+}
+render();requestAnimationFrame(poll);
+</script></body></html>
