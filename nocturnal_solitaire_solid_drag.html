@@ -16,8 +16,8 @@
   .stats{margin:10px 0;font-size:13px}
   #msg{padding:0 6px;font-size:14px}
 }
-</style><h1>Nocturnal_Ken’s Solitaire</h1><header><button onclick="newGame()">New game</button><select id="mode" onchange="newGame()"><option value="1">Draw 1</option><option value="3">Draw 3</option></select><button onclick="undo()">Undo</button><button onclick="hint()">Hint</button><button onclick="auto()">Auto finish</button></header><div class=stats id=stats></div><div id=msg></div><div id=board></div><script>
-const suits=['♠','♥','♣','♦'], ranks=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];let g,history=[],sel=null,start=Date.now(),won=false;const $=id=>document.getElementById(id);function newGame(){let d=suits.flatMap((s,i)=>Array.from({length:13},(_,j)=>({s:i,r:j+1,up:false})));for(let i=d.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}g={t:Array.from({length:7},(_,i)=>{let p=d.splice(0,i+1);p[i].up=true;return p}),f:[[],[],[],[]],s:d,w:[],moves:0,score:0};history=[];sel=null;won=false;start=Date.now();$('msg').textContent='Build foundations from Ace to King. Drag cards or double-tap to move.';render()}function save(){history.push(JSON.stringify(g));g.moves++}function undo(){if(history.length){g=JSON.parse(history.pop());sel=null;won=false;render()}}function pile(k,i){return k==='t'||k==='f'?g[k][i]:g[k]}function draw(){if(!g.s.length&&!g.w.length)return;save();if(!g.s.length){g.s=g.w.reverse().map(c=>({...c,up:false}));g.w=[]}else for(let i=0;i<+$('mode').value&&g.s.length;i++){let c=g.s.pop();c.up=true;g.w.push(c)}sel=null;render()}function legal(a,k,i){if(!a||a.k===k&&a.i===i)return false;let p=pile(a.k,a.i),c=p[a.j],q=pile(k,i),top=q.at(-1);if(!c?.up)return false;if(k==='f')return a.j===p.length-1&&c.s===i&&c.r===(top?top.r+1:1);if(k==='t')return top?top.up&&top.r===c.r+1&&top.s%2!==c.s%2:c.r===13;return false}function move(a,k,i){if(!legal(a,k,i))return false;save();let p=pile(a.k,a.i);pile(k,i).push(...p.splice(a.j));g.score+=k==='f'?10:a.k==='f'?-10:5;if(a.k==='t'&&p.length&&!p.at(-1).up){p.at(-1).up=true;g.score+=5}sel=null;render();if(g.f.every(p=>p.length===13)&&!won){won=true;$('msg').textContent='🏆 You win! Nocturnal_Ken’s Solitaire Champion!';for(let i=0;i<70;i++){let e=document.createElement('div');e.className='confetti';e.textContent=['♥','♦','★','♣'][i%4];e.style.left=Math.random()*100+'vw';e.style.color=['gold','white','red','cyan'][i%4];e.style.animationDelay=Math.random()+'s';document.body.append(e);setTimeout(()=>e.remove(),4500)}}return true}function quickMove(k,i,j){let a={k,i,j},c=pile(k,i)[j];if(!c?.up||k==='s')return false;if(k!=='f'&&move(a,'f',c.s))return true;for(let n=0;n<7;n++)if(g.t[n].length&&move(a,'t',n))return true;for(let n=0;n<7;n++)if(!g.t[n].length&&!(k==='t'&&j===0)&&move(a,'t',n))return true;return false}function choose(k,i,j){if(sel&&move(sel,k,i))return;let p=pile(k,i);if(p[j]?.up){sel={k,i,j};document.querySelectorAll('.selected').forEach(e=>e.classList.remove('selected'));document.querySelector(`[data-key="${k+i}"] [data-index="${j}"]`)?.classList.add('selected')}}function make(k,i){let p=pile(k,i),el=document.createElement('div');el.className='pile';el.dataset.key=k+i;el.onclick=()=>k==='s'?draw():sel&&move(sel,k,i);el.ondragover=e=>e.preventDefault();el.ondrop=e=>{e.preventDefault();move(sel,k,i)};let ph=document.createElement('div');ph.className='placeholder';ph.textContent=k==='f'?suits[i]:k==='s'?'↻':k==='t'?'K':'';el.append(ph);let indices=k==='t'?p.map((_,j)=>j):p.length?[p.length-1]:[];let y=0;for(let j of indices){let c=p[j],d=document.createElement('div');d.className='card '+(!c.up?'back':c.s%2?'red':'')+(sel?.k===k&&sel.i===i&&sel.j===j?' selected':'');d.dataset.index=j;d.style.top=y+'px';d.style.zIndex=j+1;d.innerHTML=c.up?`<span>${ranks[c.r]}${suits[c.s]}</span><span class=middle>${suits[c.s]}</span><span class=bottom>${ranks[c.r]}${suits[c.s]}</span>`:'';d.onclick=e=>{e.stopPropagation();k==='s'?draw():choose(k,i,j)};d.ondblclick=e=>{e.stopPropagation();quickMove(k,i,j)};d.draggable=false;if(c.up&&k!=='s')d.onpointerdown=e=>beginDrag(e,d,k,i,j);el.append(d);y+=c.up?Math.min(30,innerWidth*.047):Math.min(15,innerWidth*.035)}if(k==='t')el.style.minHeight=`calc(var(--h) + ${y}px)`;return el}
+</style><h1>Nocturnal_Ken’s Solitaire</h1><header><button onclick="newGame()">New game</button><select id="mode" onchange="newGame()"><option value="1">Draw 1</option><option value="3">Draw 3</option></select><button onclick="undo()">Undo</button><button onclick="hint()">Hint</button><button id="autoFinish" onclick="auto()">Auto finish</button></header><div class=stats id=stats></div><div id=msg></div><div id=board></div><script>
+const suits=['♠','♥','♣','♦'], ranks=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];let g,history=[],sel=null,start=Date.now(),won=false;const $=id=>document.getElementById(id);function newGame(){stopAuto();let d=suits.flatMap((s,i)=>Array.from({length:13},(_,j)=>({s:i,r:j+1,up:false})));for(let i=d.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}g={t:Array.from({length:7},(_,i)=>{let p=d.splice(0,i+1);p[i].up=true;return p}),f:[[],[],[],[]],s:d,w:[],moves:0,score:0};history=[];sel=null;won=false;start=Date.now();$('msg').textContent='Build foundations from Ace to King. Drag cards or double-tap to move.';render()}function save(){history.push(JSON.stringify(g));g.moves++}function undo(){stopAuto();if(history.length){g=JSON.parse(history.pop());sel=null;won=false;$('msg').textContent='Move undone.';render()}}function pile(k,i){return k==='t'||k==='f'?g[k][i]:g[k]}function draw(fromAuto=false){if(autoRunning&&!fromAuto)return;if(!g.s.length&&!g.w.length)return;save();if(!g.s.length){g.s=g.w.reverse().map(c=>({...c,up:false}));g.w=[]}else for(let i=0;i<+$('mode').value&&g.s.length;i++){let c=g.s.pop();c.up=true;g.w.push(c)}sel=null;render();if(!fromAuto)maybeAuto()}function legal(a,k,i){if(!a||a.k===k&&a.i===i)return false;let p=pile(a.k,a.i),c=p[a.j],q=pile(k,i),top=q.at(-1);if(!c?.up)return false;if(k==='f')return a.j===p.length-1&&c.s===i&&c.r===(top?top.r+1:1);if(k==='t')return top?top.up&&top.r===c.r+1&&top.s%2!==c.s%2:c.r===13;return false}function move(a,k,i,fromAuto=false){if(autoRunning&&!fromAuto)return false;if(!legal(a,k,i))return false;save();let p=pile(a.k,a.i);pile(k,i).push(...p.splice(a.j));g.score+=k==='f'?10:a.k==='f'?-10:5;if(a.k==='t'&&p.length&&!p.at(-1).up){p.at(-1).up=true;g.score+=5}sel=null;render();if(g.f.every(p=>p.length===13)&&!won){won=true;$('msg').textContent='🏆 You win! Nocturnal_Ken’s Solitaire Champion!';for(let i=0;i<70;i++){let e=document.createElement('div');e.className='confetti';e.textContent=['♥','♦','★','♣'][i%4];e.style.left=Math.random()*100+'vw';e.style.color=['gold','white','red','cyan'][i%4];e.style.animationDelay=Math.random()+'s';document.body.append(e);setTimeout(()=>e.remove(),4500)}}if(!fromAuto)maybeAuto();return true}function quickMove(k,i,j){if(autoRunning)return false;let a={k,i,j},c=pile(k,i)[j];if(!c?.up||k==='s')return false;if(k!=='f'&&move(a,'f',c.s))return true;for(let n=0;n<7;n++)if(g.t[n].length&&move(a,'t',n))return true;for(let n=0;n<7;n++)if(!g.t[n].length&&!(k==='t'&&j===0)&&move(a,'t',n))return true;return false}function choose(k,i,j){if(autoRunning)return;if(sel&&move(sel,k,i))return;let p=pile(k,i);if(p[j]?.up){sel={k,i,j};document.querySelectorAll('.selected').forEach(e=>e.classList.remove('selected'));document.querySelector(`[data-key="${k+i}"] [data-index="${j}"]`)?.classList.add('selected')}}function make(k,i){let p=pile(k,i),el=document.createElement('div');el.className='pile';el.dataset.key=k+i;el.onclick=()=>k==='s'?draw():sel&&move(sel,k,i);el.ondragover=e=>e.preventDefault();el.ondrop=e=>{e.preventDefault();move(sel,k,i)};let ph=document.createElement('div');ph.className='placeholder';ph.textContent=k==='f'?suits[i]:k==='s'?'↻':k==='t'?'K':'';el.append(ph);let indices=k==='t'?p.map((_,j)=>j):p.length?[p.length-1]:[];let y=0;for(let j of indices){let c=p[j],d=document.createElement('div');d.className='card '+(!c.up?'back':c.s%2?'red':'')+(sel?.k===k&&sel.i===i&&sel.j===j?' selected':'');d.dataset.index=j;d.style.top=y+'px';d.style.zIndex=j+1;d.innerHTML=c.up?`<span>${ranks[c.r]}${suits[c.s]}</span><span class=middle>${suits[c.s]}</span><span class=bottom>${ranks[c.r]}${suits[c.s]}</span>`:'';d.onclick=e=>{e.stopPropagation();k==='s'?draw():choose(k,i,j)};d.ondblclick=e=>{e.stopPropagation();quickMove(k,i,j)};d.draggable=false;if(c.up&&k!=='s')d.onpointerdown=e=>beginDrag(e,d,k,i,j);el.append(d);y+=c.up?Math.min(30,innerWidth*.047):Math.min(15,innerWidth*.035)}if(k==='t')el.style.minHeight=`calc(var(--h) + ${y}px)`;return el}
 let suppressClickUntil=0, lastTap=null, activeDrag=null;
 const tapDelay=360;
 document.addEventListener('pointerdown',e=>{
@@ -49,7 +49,7 @@ function touchTap(k,i,j,d,x,y){
   lastTap=d.isConnected?{card:c,time:now,x,y}:null;
 }
 function beginDrag(e,d,k,i,j){
-  if(e.button!==0||e.isPrimary===false||activeDrag!==null)return;
+  if(autoRunning||e.button!==0||e.isPrimary===false||activeDrag!==null)return;
   const touch=e.pointerType==='touch';
   const id=e.pointerId,x=e.clientX,y=e.clientY,r=d.getBoundingClientRect();
   let ghost=null;
@@ -107,4 +107,87 @@ function beginDrag(e,d,k,i,j){
   window.addEventListener('pointercancel',finish);
   if(touch)d.addEventListener('lostpointercapture',finish);
 }
-function render(){lastTap=null;let b=$('board');b.innerHTML='';let l=document.createElement('div');l.className='line';l.append(make('s',0),make('w',0),document.createElement('div'));for(let i=0;i<4;i++)l.append(make('f',i));b.append(l);l=document.createElement('div');l.className='line tableau';for(let i=0;i<7;i++)l.append(make('t',i));b.append(l);stats()}function stats(){let t=Math.floor((Date.now()-start)/1000);$('stats').textContent=`Score: ${g.score}  •  Moves: ${g.moves}  •  Time: ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`}function sources(){let a=[];for(let i=0;i<7;i++)g.t[i].forEach((c,j)=>{if(c.up)a.push({k:'t',i,j})});if(g.w.length)a.push({k:'w',i:0,j:g.w.length-1});return a}function hint(){for(let a of sources()){let c=pile(a.k,a.i)[a.j];for(let [k,i] of [['f',c.s],...g.t.map((_,i)=>['t',i])]){if(legal(a,k,i)&&!(k==='t'&&a.k==='t'&&a.j===0&&!g.t[i].length)){sel=a;render();document.querySelector(`[data-key="${k+i}"]`).classList.add('hint');$('msg').textContent='Move the highlighted card to the highlighted pile.';return}}}$('msg').textContent='Try drawing from the stock.'}function auto(){let a=sources().find(a=>legal(a,'f',pile(a.k,a.i)[a.j].s));if(a){move(a,'f',pile(a.k,a.i)[a.j].s);setTimeout(auto,150)}else if(!won)$('msg').textContent='No more automatic foundation moves.'}newGame();setInterval(()=>{if(!won)stats()},1000);</script></html>
+function render(){lastTap=null;let b=$('board');b.innerHTML='';let l=document.createElement('div');l.className='line';l.append(make('s',0),make('w',0),document.createElement('div'));for(let i=0;i<4;i++)l.append(make('f',i));b.append(l);l=document.createElement('div');l.className='line tableau';for(let i=0;i<7;i++)l.append(make('t',i));b.append(l);stats()}function stats(){let t=Math.floor((Date.now()-start)/1000);$('stats').textContent=`Score: ${g.score}  •  Moves: ${g.moves}  •  Time: ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`}function sources(){let a=[];for(let i=0;i<7;i++)g.t[i].forEach((c,j)=>{if(c.up)a.push({k:'t',i,j})});if(g.w.length)a.push({k:'w',i:0,j:g.w.length-1});return a}function hint(){if(autoRunning)return;for(let a of sources()){let c=pile(a.k,a.i)[a.j];for(let [k,i] of [['f',c.s],...g.t.map((_,i)=>['t',i])]){if(legal(a,k,i)&&!(k==='t'&&a.k==='t'&&a.j===0&&!g.t[i].length)){sel=a;render();document.querySelector(`[data-key="${k+i}"]`).classList.add('hint');$('msg').textContent='Move the highlighted card to the highlighted pile.';return}}}$('msg').textContent='Try drawing from the stock.'}
+// Automatic completion: only the existing legal moves are used.
+let autoRunning=false, autoTimer=null, autoGhost=null, autoSource=null;
+const allTableauUp=()=>g.t.every(p=>p.every(c=>c.up));
+function stopAuto(message){
+  clearTimeout(autoTimer);autoTimer=null;
+  if(autoGhost){autoGhost.remove();autoGhost=null}
+  if(autoSource){autoSource.style.visibility='';autoSource=null}
+  autoRunning=false;
+  $('autoFinish').textContent='Auto finish';
+  $('board').style.pointerEvents='';
+  if(message&&!won)$('msg').textContent=message;
+}
+function maybeAuto(){
+  if(!won&&!autoRunning&&activeDrag===null&&allTableauUp())startAuto();
+}
+function auto(){
+  if(autoRunning){stopAuto('Auto finish stopped.');return}
+  if(!won&&activeDrag===null)startAuto();
+}
+function startAuto(){
+  autoRunning=true;sel=null;lastTap=null;
+  document.querySelectorAll('.selected,.hint').forEach(e=>e.classList.remove('selected','hint'));
+  $('autoFinish').textContent='Stop auto';
+  $('board').style.pointerEvents='none';
+  $('msg').textContent='Auto finishing…';
+  autoTimer=setTimeout(autoStep,100);
+}
+// Simulate draws before changing the board. A repeated stock/waste
+// state proves another recycle cannot expose a new foundation move.
+function drawsToFoundation(){
+  const stock=g.s.slice(),waste=g.w.slice(),seen=new Set();
+  const count=+$('mode').value;
+  const key=cards=>cards.map(c=>c.s*13+c.r).join(',');
+  for(let draws=0;draws<=106;draws++){
+    const c=waste.at(-1);
+    if(c&&c.r===g.f[c.s].length+1)return draws;
+    if(!stock.length&&!waste.length)return -1;
+    const state=key(stock)+'|'+key(waste);
+    if(seen.has(state))return -1;
+    seen.add(state);
+    if(!stock.length){stock.push(...waste.reverse());waste.length=0}
+    else for(let i=0;i<count&&stock.length;i++)waste.push(stock.pop());
+  }
+  return -1;
+}
+function autoStep(){
+  if(!autoRunning)return;
+  if(won){stopAuto();return}
+  const a=sources().find(a=>legal(a,'f',pile(a.k,a.i)[a.j].s));
+  if(a){
+    const suit=pile(a.k,a.i)[a.j].s;
+    animateFoundation(a,suit);
+    return;
+  }
+  if(allTableauUp()&&drawsToFoundation()>0){
+    draw(true);
+    autoTimer=setTimeout(autoStep,140);
+    return;
+  }
+  stopAuto('No more automatic foundation moves. Continue playing or undo.');
+}
+function animateFoundation(a,suit){
+  const source=document.querySelector(`[data-key="${a.k+a.i}"] [data-index="${a.j}"]`);
+  const target=document.querySelector(`[data-key="f${suit}"] .placeholder`);
+  const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:190;
+  if(source&&target&&duration){
+    const r=source.getBoundingClientRect(),t=target.getBoundingClientRect();
+    autoGhost=source.cloneNode(true);autoGhost.classList.remove('selected');
+    Object.assign(autoGhost.style,{position:'fixed',width:r.width+'px',height:r.height+'px',left:r.left+'px',top:r.top+'px',zIndex:'100000',pointerEvents:'none',margin:'0'});
+    document.body.append(autoGhost);
+    autoSource=source;source.style.visibility='hidden';
+    if(autoGhost.animate)autoGhost.animate([{transform:'translate(0,0)'},{transform:`translate(${t.left-r.left}px,${t.top-r.top}px)`}],{duration,easing:'ease-in-out',fill:'forwards'});
+  }
+  autoTimer=setTimeout(()=>{
+    if(!autoRunning)return;
+    if(autoGhost){autoGhost.remove();autoGhost=null}
+    if(autoSource){autoSource.style.visibility='';autoSource=null}
+    if(!move(a,'f',suit,true)){stopAuto('Auto finish stopped: no legal move.');return}
+    if(won){stopAuto();return}
+    autoTimer=setTimeout(autoStep,35);
+  },duration);
+}
+newGame();setInterval(()=>{if(!won)stats()},1000);</script></html>
