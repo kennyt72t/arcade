@@ -44,7 +44,7 @@ footer{text-align:center;padding:10px 20px 20px;color:#ae957b;font-size:12px;pos
 <div class="pay"><span class="symbols">🍒🍒 + any</span><strong>2×</strong></div>
 <p class="small">Center line only. Payouts are multiplied by your selected bet. Any two cherries pay 2×; three of a kind takes priority.</p>
 <div class="guide"><p><b>Mouse / touch:</b> Drag the red handle down or tap Spin.</p><p><b>Xbox:</b> A pull · LB / RB bet · X max bet</p><p><b>Keyboard:</b> Space pull · ← / → bet</p></div>
-<button class="reset" id="reset">New session · 100 credits</button>
+<button class="reset" id="reset">New session · 1,000 credits</button>
 </section>
 <section class="machine" id="machine" aria-label="One-armed bandit machine">
 <div class="cabinet"><div class="face">
@@ -52,14 +52,14 @@ footer{text-align:center;padding:10px 20px 20px;color:#ae957b;font-size:12px;pos
 <div class="award"><span>★</span> TOP PAYOUT <strong id="top">100</strong> CREDITS <span>★</span></div>
 <div class="reel-case"><div class="reels" aria-label="Three mechanical reels"><div class="reel"><canvas width="180" height="240" aria-label="Reel one"></canvas></div><div class="reel"><canvas width="180" height="240" aria-label="Reel two"></canvas></div><div class="reel"><canvas width="180" height="240" aria-label="Reel three"></canvas></div></div></div>
 <div class="arrowline"><b>▶</b> CENTER PAY LINE <b>◀</b></div>
-<div class="meters"><div class="meter"><label>CREDITS</label><output id="credit">100</output></div><div class="meter"><label>BET</label><output id="bet">1</output></div><div class="meter"><label>LAST WIN</label><output id="win">0</output></div></div>
-<div class="message" id="message" role="status" aria-live="polite">TEST MODE — 20% jackpot chance</div>
-<div class="controls"><button id="minus" title="Decrease bet">BET −</button><button id="plus" title="Increase bet">BET +</button><button id="max">MAX</button><button id="spin">PULL / SPIN</button></div>
+<div class="meters"><div class="meter"><label>CREDITS</label><output id="credit">1000</output></div><div class="meter"><label>BET</label><output id="bet">1</output></div><div class="meter"><label>LAST WIN</label><output id="win">0</output></div></div>
+<div class="message" id="message" role="status" aria-live="polite">777 JACKPOT — 2% chance</div>
+<div class="controls"><button id="minus" title="Decrease bet">BET −</button><button id="plus" title="Increase bet">BET +</button><button id="max" title="Bet up to 100 credits">MAX 100</button><button id="spin">PULL / SPIN</button></div>
 <div class="coin-tray" id="tray">COIN RETURN</div>
 </div></div>
 <div class="lever-box"><div class="pivot"></div><div class="lever" id="lever"><div class="shaft"></div><button class="knob" id="knob" aria-label="Pull slot machine handle"></button></div><div class="lever-label">PULL<br>▼</div></div>
 </section>
-</main><footer>TEST MODE · Triple 7s: 1 in 5 per spin · Virtual credits only · No cash value</footer>
+</main><footer>Triple 7s: 1 in 50 per spin · Virtual credits only · No cash value</footer>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -69,15 +69,16 @@ const names={cherry:'Cherries',lemon:'Lemon',bar:'BAR',bell:'Bell',diamond:'Diam
 const three={seven:100,diamond:40,bell:20,bar:12,cherry:8,lemon:5};
 const canvas=[...document.querySelectorAll('canvas')];
 const ctxs=canvas.map(c=>c.getContext('2d'));
-let credit=100,bet=1,win=0,spinning=false,muted=false,angles=[0,0,0],audioCtx,drag=null,lastButtons=[],connected=false,spinNumber=0;
+const START_CREDITS=1000,MAX_BET=100,JACKPOT_ONE_IN=50;
+let credit=START_CREDITS,bet=1,win=0,spinning=false,muted=false,angles=[0,0,0],audioCtx,drag=null,lastButtons=[],connected=false,spinNumber=0;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 function payout(result,stake){return (result.every(s=>s===result[0])?three[result[0]]:result.filter(s=>s==='cherry').length===2?2:0)*stake}
-// Temporary jackpot test setting: exactly one chance in five per spin.
+// Configured jackpot probability: exactly one chance in fifty per spin.
 function randomInt(n){const data=new Uint32Array(1),limit=4294967296-(4294967296%n);do{crypto.getRandomValues(data)}while(data[0]>=limit);return data[0]%n}
 function pick(){return randomInt(12)}
 function chooseTargets(){
  const sevens=strips.map(strip=>strip.indexOf('seven'));
- if(randomInt(5)===0)return sevens;
+ if(randomInt(JACKPOT_ONE_IN)===0)return sevens;
  let targets;
  do{targets=[pick(),pick(),pick()]}while(targets.every((v,i)=>v===sevens[i]));
  return targets;
@@ -108,8 +109,8 @@ function unlock(){if(muted)return;try{audioCtx??=new (window.AudioContext||windo
 function tick(f=950,d=.045,g=.065){if(muted||!audioCtx)return;try{let t=audioCtx.currentTime,o=audioCtx.createOscillator(),a=audioCtx.createGain();o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.45,t+d);a.gain.setValueAtTime(g,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(audioCtx.destination);o.start(t);o.stop(t+d)}catch{}}
 function clunk(){if(muted||!audioCtx)return;try{let t=audioCtx.currentTime,b=audioCtx.createBuffer(1,Math.floor(audioCtx.sampleRate*.11),audioCtx.sampleRate),data=b.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.exp(-i/data.length*6);let s=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter(),g=audioCtx.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=740;g.gain.value=.30;s.connect(f).connect(g).connect(audioCtx.destination);s.start(t)}catch{}tick(150,.12,.12)}
 function update(msg){$('credit').value=credit;$('bet').value=bet;$('win').value=win;$('top').textContent=100*bet;
- $('minus').disabled=spinning||bet<=1;$('plus').disabled=spinning||bet>=5||bet>=credit;$('max').disabled=spinning||credit<=bet||bet===5;$('spin').disabled=spinning||credit<bet;$('reset').disabled=spinning;$('knob').setAttribute('aria-disabled',String(spinning||credit<bet));if(msg)$('message').textContent=msg}
-function adjust(v){if(spinning)return;unlock();bet=clamp(v,1,Math.min(5,Math.max(1,credit)));tick(650);update(credit?'Bet: '+bet+' credit'+(bet===1?'':'s'):'No credits. Start a new session.')}
+ $('minus').disabled=spinning||bet<=1;$('plus').disabled=spinning||bet>=MAX_BET||bet>=credit;$('max').disabled=spinning||credit<=bet||bet===MAX_BET;$('spin').disabled=spinning||credit<bet;$('reset').disabled=spinning;$('knob').setAttribute('aria-disabled',String(spinning||credit<bet));if(msg)$('message').textContent=msg}
+function adjust(v){if(spinning)return;unlock();bet=clamp(v,1,Math.min(MAX_BET,Math.max(1,credit)));tick(650);update(credit?'Bet: '+bet+' credit'+(bet===1?'':'s'):'No credits. Start a new session.')}
 function setLever(amount,dragging=false){$('lever').classList.toggle('dragging',dragging);$('lever').style.setProperty('--pull',(-amount*155)+'deg')}
 function animateLever(){setLever(1);setTimeout(()=>setLever(0),300)}
 function coins(n){const tray=$('tray');tray.replaceChildren();for(let i=0;i<Math.min(n,24);i++){let coin=document.createElement('span');coin.className='coin';coin.textContent='★';coin.style.setProperty('--x',Math.floor(5+Math.random()*87)+'%');coin.style.setProperty('--y',Math.floor(5+Math.random()*12)+'px');coin.style.setProperty('--d',i*.035+'s');tray.append(coin)}}
@@ -133,14 +134,14 @@ function spin(alreadyPulled=false){
  }
  requestAnimationFrame(frame);return true;
 }
-$('minus').onclick=()=>adjust(bet-1);$('plus').onclick=()=>adjust(bet+1);$('max').onclick=()=>adjust(5);$('spin').onclick=()=>spin();
-$('reset').onclick=()=>{if(spinning)return;credit=100;bet=1;win=0;angles=[0,0,0];angles.forEach((a,i)=>{renderReel(i,a);canvas[i].setAttribute('aria-label','Reel '+(i+1)+': '+names[strips[i][0]])});$('machine').classList.remove('jackpot','winning');$('tray').textContent='COIN RETURN';update('TEST MODE — 20% jackpot chance')};
+$('minus').onclick=()=>adjust(bet-1);$('plus').onclick=()=>adjust(bet+1);$('max').onclick=()=>adjust(MAX_BET);$('spin').onclick=()=>spin();
+$('reset').onclick=()=>{if(spinning)return;credit=START_CREDITS;bet=1;win=0;angles=[0,0,0];angles.forEach((a,i)=>{renderReel(i,a);canvas[i].setAttribute('aria-label','Reel '+(i+1)+': '+names[strips[i][0]])});$('machine').classList.remove('jackpot','winning');$('tray').textContent='COIN RETURN';update('777 JACKPOT — 2% chance')};
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent='Sound: '+(muted?'OFF':'ON');$('mute').setAttribute('aria-pressed',String(muted));if(!muted)unlock()};
 const knob=$('knob');knob.addEventListener('pointerdown',e=>{if(spinning||credit<bet||e.button!==0)return;unlock();drag={id:e.pointerId,y:e.clientY,amount:0};knob.setPointerCapture(e.pointerId);setLever(0,true);e.preventDefault()});
 knob.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;drag.amount=clamp((e.clientY-drag.y)/125,0,1);setLever(drag.amount,true)});
 function release(e,cancel=false){if(!drag||drag.id!==e.pointerId)return;let amount=drag.amount;drag=null;if(knob.hasPointerCapture(e.pointerId))knob.releasePointerCapture(e.pointerId);if(!cancel&&amount>=.45){setLever(1);setTimeout(()=>setLever(0),200);spin(true)}else setLever(0)}
 knob.addEventListener('pointerup',e=>release(e));knob.addEventListener('pointercancel',e=>release(e,true));knob.addEventListener('lostpointercapture',e=>{if(drag)release(e,true)});knob.addEventListener('click',e=>{if(e.detail===0&&!spinning)spin()});
 window.addEventListener('keydown',e=>{if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;if(e.code==='Space'&&e.target.tagName!=='BUTTON'&&e.target.tagName!=='A'){e.preventDefault();spin()}if(e.code==='ArrowLeft'){e.preventDefault();adjust(bet-1)}if(e.code==='ArrowRight'){e.preventDefault();adjust(bet+1)}});
-function gamepadLoop(){let p=Array.from(navigator.getGamepads?.()||[]).find(Boolean);if(p){if(!connected){connected=true;lastButtons=[]}const hit=i=>p.buttons[i]?.pressed&&!lastButtons[i];if(hit(0))spin();if(hit(4))adjust(bet-1);if(hit(5))adjust(bet+1);if(hit(2))adjust(5);lastButtons=p.buttons.map(b=>b.pressed)}else{connected=false;lastButtons=[]}requestAnimationFrame(gamepadLoop)}
+function gamepadLoop(){let p=Array.from(navigator.getGamepads?.()||[]).find(Boolean);if(p){if(!connected){connected=true;lastButtons=[]}const hit=i=>p.buttons[i]?.pressed&&!lastButtons[i];if(hit(0))spin();if(hit(4))adjust(bet-1);if(hit(5))adjust(bet+1);if(hit(2))adjust(MAX_BET);lastButtons=p.buttons.map(b=>b.pressed)}else{connected=false;lastButtons=[]}requestAnimationFrame(gamepadLoop)}
 angles.forEach((a,i)=>renderReel(i,a));update();requestAnimationFrame(gamepadLoop);
 </script></body></html>
