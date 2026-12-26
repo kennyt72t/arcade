@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nocturnal_Ken’s One-Armed Bandit ’86</title>
+<style>
+:root{color-scheme:dark;--gold:#efc56e;--chrome:linear-gradient(100deg,#333a40 0%,#b2bac0 7%,#fcffff 13%,#717c83 20%,#c4cbce 35%,#454d55 47%,#151b20 48%,#bfc9cf 64%,#fafbfb 76%,#576068 95%);--goldmetal:linear-gradient(135deg,#56351a,#f7df94 12%,#ae7224 27%,#f8e7b0 46%,#9d5b17 58%,#f8ce74 80%,#66401b)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Arial,sans-serif;color:#fff6da;background:radial-gradient(ellipse at 50% 36%,#642332 0%,#29131e 45%,#0c080e 80%);overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(110deg,transparent 0 110px,#d9ad6320 111px 113px,transparent 114px 220px),radial-gradient(ellipse at bottom,#af6a202b,transparent 60%);opacity:.65}
+header{position:relative;max-width:1100px;margin:auto;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:10px}.back,.mute{border:1px solid #bc8b4d;color:#f8dfa4;background:#1d1218;padding:10px 15px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:13px;cursor:pointer}.brand{font-size:12px;letter-spacing:3px;color:#e2b873;text-align:center;text-transform:uppercase}.stage{position:relative;width:min(100%,1100px);margin:auto;display:flex;align-items:center;justify-content:center;gap:38px;padding:4px 100px 35px 34px;min-height:710px}.stage:before{position:absolute;content:"";width:80%;height:140px;bottom:0;background:radial-gradient(ellipse,#000b,transparent 70%);pointer-events:none}
+.machine{width:490px;max-width:100%;position:relative;flex:0 1 490px;filter:drop-shadow(0 22px 19px #0009);isolation:isolate;perspective:900px}
+.cabinet{position:relative;z-index:2;padding:13px;border-radius:48px 48px 26px 26px;background:var(--chrome);box-shadow:inset 0 0 0 2px #fff8,inset 0 0 0 7px #20262a,0 5px 0 #261f1b,0 0 14px #f4cd8340}
+.cabinet:after{content:"";width:45px;position:absolute;right:-42px;top:37px;bottom:22px;transform-origin:left;transform:skewY(-15deg);background:linear-gradient(90deg,#252b2c,#7a7770 12%,#1c2228 30%,#343434 55%,#080e11 95%);border-radius:0 14px 14px 0;box-shadow:inset 3px 0 4px #fff5;z-index:-1}
+.face{border-radius:37px 37px 16px 16px;border:5px ridge #dfa94d;padding:13px;background:linear-gradient(155deg,#f5d789 0,#6f351b 3%,#351117 16%,#531b20 60%,#230f13 100%);box-shadow:inset 0 0 0 3px #29190e,inset 0 0 20px #000b}
+.marquee{position:relative;text-align:center;border:4px solid #b16b24;outline:2px solid #f2d18c;outline-offset:-7px;border-radius:26px 26px 8px 8px;padding:20px 12px 17px;background:radial-gradient(ellipse at 50% 35%,#9f3032,#451015 68%,#1d0a0e);box-shadow:inset 0 0 22px #0007,0 3px 8px #0009;overflow:hidden}
+.marquee:before,.marquee:after{position:absolute;content:"";inset:7px;border-radius:20px 20px 3px 3px;pointer-events:none;background:radial-gradient(circle,#fffbd1 0 2px,#f6b335 3px,#aa5720 4px,transparent 6px) left top/25px 25px repeat-x,radial-gradient(circle,#fffbd1 0 2px,#f6b335 3px,#aa5720 4px,transparent 6px) left bottom/25px 25px repeat-x}
+.marquee:after{inset:15px;background:radial-gradient(circle,#fff5ad 0 2px,#ed9d1a 3px,transparent 6px) left top/15px 20px repeat-y,radial-gradient(circle,#fff5ad 0 2px,#ed9d1a 3px,transparent 6px) right top/15px 20px repeat-y}
+.owner{font-size:11px;letter-spacing:3px;color:#ffe4a1;font-weight:800}.marquee h1{font-family:Georgia,serif;margin:6px 0 3px;line-height:.91;letter-spacing:-1.2px;font-size:clamp(29px,5vw,49px);font-weight:900;color:#ffe6a5;text-shadow:0 2px #ae6e25,0 4px #5c2712,0 0 20px #cd8c49;}.year{font-family:Georgia,serif;font-size:25px;letter-spacing:5px;font-style:italic;color:#ffce70}
+.award{margin:14px 0 10px;display:flex;align-items:center;justify-content:center;gap:10px;color:#ffce72;font-size:11px;letter-spacing:2px;font-weight:bold}.award strong{font-size:22px;letter-spacing:0;font-family:Georgia,serif;text-shadow:0 0 9px #f7c14666}.award span{font-size:18px}
+.reel-case{padding:10px;background:var(--chrome);border:2px solid #191b1f;box-shadow:0 4px 0 #080a0a,inset 0 0 0 2px #f0f3ef;border-radius:13px}.reels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;background:#100f0d;border:5px solid #29231b;padding:3px;position:relative;border-radius:7px;box-shadow:inset 0 0 10px #000}.reel{height:145px;position:relative;overflow:hidden;border-radius:3px;background:#e0cfa8;box-shadow:inset 0 0 12px #000}.reel canvas{width:100%;height:100%;display:block}.reels:after{content:"";pointer-events:none;position:absolute;left:0;right:0;top:50%;height:2px;background:linear-gradient(90deg,#e72d1b, #d62f2670 12%,#d62f2670 88%,#e72d1b);box-shadow:0 0 5px #ff332d70}.reels:before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(180deg,#0005,transparent 28%,transparent 72%,#0006)}
+.arrowline{display:flex;justify-content:space-between;align-items:center;color:#ffd571;letter-spacing:2px;font-size:10px;margin:9px 0 11px}.arrowline b{color:#ff604a}
+.meters{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.meter{border:2px ridge #b09360;border-radius:5px;background:#141013;padding:7px 4px 6px;text-align:center;min-width:0}.meter label{display:block;font-size:10px;font-weight:bold;letter-spacing:1px;color:#e1bb7b}.meter output{display:block;color:#ffb74f;font-size:clamp(20px,4vw,30px);font-family:monospace;font-weight:900;text-shadow:0 0 10px #f66b37;line-height:1.2}
+.message{margin:11px 0 8px;min-height:36px;display:flex;align-items:center;justify-content:center;border:1px solid #ba8a56;background:#1b0b11;border-radius:5px;text-align:center;padding:6px;color:#fbe0a3;font-size:13px;font-weight:bold;letter-spacing:.3px}
+.controls{display:flex;gap:6px;align-items:stretch;border:2px solid #39210c;border-radius:10px;padding:8px;background:var(--goldmetal);box-shadow:inset 0 1px #fff8,0 3px 0 #302014}button{font:inherit}button:focus-visible,a:focus-visible{outline:3px solid #fff8b2;outline-offset:4px}.controls button{border:2px solid #35251b;border-radius:6px;min-height:48px;flex:1;background:linear-gradient(#fff1b6,#c18c37 48%,#93621d 50%,#f5c964);color:#35170d;font-size:12px;font-weight:900;box-shadow:0 3px 0 #5a3516,inset 0 1px #fff;cursor:pointer}.controls button:active:not(:disabled){box-shadow:0 1px 0 #5a3516;transform:translateY(2px)}.controls button:disabled{opacity:.45;cursor:not-allowed}.controls #spin{flex:1.6;background:linear-gradient(#ff9d6f,#d93125 40%,#93180f 51%,#c52f22);color:#fff1b8;letter-spacing:1px;box-shadow:0 3px 0 #55100c,inset 0 1px #ffcea4}
+.coin-tray{margin:13px auto 0;height:48px;border-radius:9px 9px 22px 22px;border:7px solid transparent;background:linear-gradient(#090909,#343333 65%,#80766b) padding-box,var(--chrome) border-box;position:relative;overflow:hidden;box-shadow:inset 0 4px 8px black;display:flex;justify-content:center;align-items:center;color:#b6a48b;font-size:10px;letter-spacing:3px}.coin{position:absolute;width:21px;height:21px;border-radius:100%;border:2px ridge #e7bd5c;background:radial-gradient(circle,#ffef9c,#b9791d 76%);color:#683c15;text-align:center;font-size:13px;line-height:16px;animation:drop .9s cubic-bezier(.25,.6,.6,1) both;left:var(--x);top:var(--y);animation-delay:var(--d)}@keyframes drop{0%{transform:translateY(-60px) rotate(220deg);opacity:0}35%{opacity:1}75%{transform:translateY(5px) rotate(-25deg)}100%{transform:translateY(0) rotate(5deg)}}
+.lever-box{position:absolute;z-index:4;right:-105px;top:290px;width:103px;height:248px;perspective:600px;pointer-events:none}.pivot{position:absolute;top:79px;left:20px;width:47px;height:62px;border-radius:50%;background:var(--chrome);border:3px solid #262729;box-shadow:1px 6px 8px #000a;z-index:1}.lever{position:absolute;top:107px;left:43px;width:0;height:0;transform-style:preserve-3d;transform:rotateX(var(--pull,0deg)) rotateZ(-10deg);transition:transform .46s cubic-bezier(.2,1.3,.4,1);z-index:3}.lever.dragging{transition:none}.shaft{position:absolute;bottom:0;left:-9px;width:18px;height:150px;border-radius:10px;background:linear-gradient(90deg,#363d42,#e1e5e8 23%,#fff 35%,#777b7f 48%,#c2c4c5 76%,#262b2e);box-shadow:4px 0 6px #0007;transform:translateZ(7px);pointer-events:none}.knob{position:absolute;bottom:136px;left:-28px;width:56px;height:56px;border:0;border-radius:50%;background:radial-gradient(circle at 32% 25%,#ffe3ce 0%,#ff8665 10%,#e74230 30%,#981b16 62%,#360809 92%);box-shadow:0 5px 10px #0009,inset -2px -5px 5px #620611;cursor:grab;pointer-events:auto;touch-action:none;transform:translateZ(7px);outline-offset:4px}.knob:active{cursor:grabbing}.lever-label{position:absolute;top:158px;left:4px;font-size:11px;color:#e3b76d;letter-spacing:2px;text-align:center;line-height:1.5;pointer-events:none}
+.side{position:relative;max-width:245px;width:245px;flex:0 0 245px;z-index:1;background:#150d13d9;border:1px solid #927044;border-radius:15px;box-shadow:0 8px 22px #0007;padding:18px 16px}.side h2{font-family:Georgia,serif;color:#f9d184;font-size:20px;margin:0 0 13px;text-align:center}.pay{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #8f704735;padding:8px 0;font-size:13px}.pay:first-of-type{color:#ffcc6b;font-weight:bold}.symbols{display:flex;gap:3px;align-items:center;font-size:19px;letter-spacing:-1px}.pay strong{font-family:monospace;font-size:15px}.small{color:#d5bd95;font-size:12px;line-height:1.5;margin:12px 0}.guide{border-top:1px solid #927044;padding-top:12px}.guide p{margin:6px 0;color:#dfd1bc;font-size:12px}.reset{border:1px solid #b18a54;background:transparent;color:#f2d394;padding:9px;width:100%;border-radius:6px;cursor:pointer;font-weight:bold;margin-top:10px}.reset:disabled{opacity:.4;cursor:not-allowed}.seven{color:#f54434;font:bold italic 24px Georgia,serif}.bar{background:#e8d4a7;color:#2e2116;border-radius:2px;font-size:11px;font-weight:900;letter-spacing:0;padding:3px}.jackpot .marquee{animation:flash .35s alternate 8}.jackpot .award{animation:flash .35s alternate 8}.jackpot .message{color:#ffe678;background:#71381c}.winning .reel-case{box-shadow:0 0 24px #ffdf77,inset 0 0 0 2px #f0f3ef}@keyframes flash{to{filter:brightness(1.85)}}
+footer{text-align:center;padding:10px 20px 20px;color:#ae957b;font-size:12px;position:relative}
+@media(max-width:800px){.stage{flex-direction:column;min-height:0;padding:0 90px 20px 22px;gap:24px}.machine{width:min(100%,490px);flex:none;order:-1}.side{width:min(100%,490px);max-width:none;flex:none}.lever-box{right:-86px}.cabinet:after{width:30px;right:-27px}.brand{display:none}.reel{height:130px}}
+@media(max-width:460px){header{padding:12px}.stage{padding:0 64px 18px 8px;gap:15px}.cabinet{padding:7px;border-radius:35px 35px 18px 18px}.face{padding:8px;border-width:3px;border-radius:29px 29px 12px 12px}.marquee{padding:18px 8px 13px}.owner{font-size:9px;letter-spacing:1.6px}.marquee h1{font-size:31px}.year{font-size:20px}.reel-case{padding:5px}.reel{height:110px}.reels{gap:3px;border-width:3px}.award{gap:5px;font-size:9px;letter-spacing:.5px}.award strong{font-size:18px}.controls{padding:5px;gap:4px}.controls button{font-size:10px}.meter label{font-size:9px;letter-spacing:0}.lever-box{top:249px;right:-63px;transform:scale(.73);transform-origin:right top}.cabinet:after{right:-17px;width:20px}.side{margin-left:25px}.back,.mute{font-size:12px;padding:9px}.arrowline{letter-spacing:0}}
+@media(prefers-reduced-motion:reduce){.jackpot .marquee,.jackpot .award{animation:none}.coin{animation:none}}
+</style></head>
+<body>
+<header><a class="back" href="https://arcade-gtvq.onrender.com/">← Return to Arcade</a><span class="brand">Nocturnal_Ken’s casino classics</span><button class="mute" id="mute" aria-pressed="false">Sound: ON</button></header>
+<main class="stage">
+<section class="side" aria-label="Paytable and controls">
+<h2>Paytable</h2>
+<div class="pay"><span class="symbols"><i class="seven">7</i><i class="seven">7</i><i class="seven">7</i></span><strong>100×</strong></div>
+<div class="pay"><span class="symbols">💎💎💎</span><strong>40×</strong></div>
+<div class="pay"><span class="symbols">🔔🔔🔔</span><strong>20×</strong></div>
+<div class="pay"><span class="symbols"><span class="bar">BAR</span><span class="bar">BAR</span><span class="bar">BAR</span></span><strong>12×</strong></div>
+<div class="pay"><span class="symbols">🍒🍒🍒</span><strong>8×</strong></div>
+<div class="pay"><span class="symbols">🍋🍋🍋</span><strong>5×</strong></div>
+<div class="pay"><span class="symbols">🍒🍒 + any</span><strong>2×</strong></div>
+<p class="small">Center line only. Payouts are multiplied by your selected bet. Any two cherries pay 2×; three of a kind takes priority.</p>
+<div class="guide"><p><b>Mouse / touch:</b> Drag the red handle down or tap Spin.</p><p><b>Xbox:</b> A pull · LB / RB bet · X max bet</p><p><b>Keyboard:</b> Space pull · ← / → bet</p></div>
+<button class="reset" id="reset">New session · 100 credits</button>
+</section>
+<section class="machine" id="machine" aria-label="One-armed bandit machine">
+<div class="cabinet"><div class="face">
+<div class="marquee"><div class="owner">NOCTURNAL_KEN’S</div><h1>ONE-ARMED<br>BANDIT</h1><div class="year">’86</div></div>
+<div class="award"><span>★</span> TOP PAYOUT <strong id="top">100</strong> CREDITS <span>★</span></div>
+<div class="reel-case"><div class="reels" aria-label="Three mechanical reels"><div class="reel"><canvas width="180" height="240" aria-label="Reel one"></canvas></div><div class="reel"><canvas width="180" height="240" aria-label="Reel two"></canvas></div><div class="reel"><canvas width="180" height="240" aria-label="Reel three"></canvas></div></div></div>
+<div class="arrowline"><b>▶</b> CENTER PAY LINE <b>◀</b></div>
+<div class="meters"><div class="meter"><label>CREDITS</label><output id="credit">100</output></div><div class="meter"><label>BET</label><output id="bet">1</output></div><div class="meter"><label>LAST WIN</label><output id="win">0</output></div></div>
+<div class="message" id="message" role="status" aria-live="polite">Pull the handle to start</div>
+<div class="controls"><button id="minus" title="Decrease bet">BET −</button><button id="plus" title="Increase bet">BET +</button><button id="max">MAX</button><button id="spin">PULL / SPIN</button></div>
+<div class="coin-tray" id="tray">COIN RETURN</div>
+</div></div>
+<div class="lever-box"><div class="pivot"></div><div class="lever" id="lever"><div class="shaft"></div><button class="knob" id="knob" aria-label="Pull slot machine handle"></button></div><div class="lever-label">PULL<br>▼</div></div>
+</section>
+</main><footer>Virtual credits only · No cash value · For arcade entertainment</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const symbols=['cherry','lemon','bar','cherry','bell','lemon','diamond','bar','cherry','lemon','bell','seven'];
+const strips=[symbols,[...symbols.slice(3),...symbols.slice(0,3)],[...symbols.slice(7),...symbols.slice(0,7)]];
+const names={cherry:'Cherries',lemon:'Lemon',bar:'BAR',bell:'Bell',diamond:'Diamond',seven:'Lucky seven'};
+const three={seven:100,diamond:40,bell:20,bar:12,cherry:8,lemon:5};
+const canvas=[...document.querySelectorAll('canvas')];
+const ctxs=canvas.map(c=>c.getContext('2d'));
+let credit=100,bet=1,win=0,spinning=false,muted=false,angles=[0,0,0],audioCtx,drag=null,lastButtons=[],connected=false,spinNumber=0;
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+function payout(result,stake){return (result.every(s=>s===result[0])?three[result[0]]:result.filter(s=>s==='cherry').length===2?2:0)*stake}
+function pick(){const data=new Uint32Array(1);crypto.getRandomValues(data);return Math.floor(data[0]/4294967296*12)}
+function drawSymbol(ctx,s,x,y,h){
+ ctx.save();ctx.translate(x,y);ctx.scale(1,h);ctx.textAlign='center';ctx.textBaseline='middle';
+ if(s==='seven'){ctx.font='italic 900 100px Georgia';ctx.lineWidth=5;ctx.strokeStyle='#7e100c';ctx.strokeText('7',0,1);let g=ctx.createLinearGradient(0,-40,0,40);g.addColorStop(0,'#ff6545');g.addColorStop(.45,'#e11913');g.addColorStop(1,'#9c0d0a');ctx.fillStyle=g;ctx.fillText('7',0,1)}
+ else if(s==='bar'){ctx.fillStyle='#2d2420';ctx.fillRect(-62,-24,124,48);ctx.strokeStyle='#a98037';ctx.lineWidth=4;ctx.strokeRect(-58,-20,116,40);ctx.font='bold 35px Arial';ctx.fillStyle='#fff2cf';ctx.fillText('BAR',0,1)}
+ else{ctx.font='76px "Noto Color Emoji","Segoe UI Emoji","Apple Color Emoji",sans-serif';ctx.fillText({cherry:'🍒',lemon:'🍋',bell:'🔔',diamond:'💎'}[s],0,0)}
+ ctx.restore();
+}
+function renderReel(i,angle){
+ const c=ctxs[i],W=180,H=240,R=180,step=Math.PI/6,center=H/2;
+ let bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#958776');bg.addColorStop(.22,'#eadfc8');bg.addColorStop(.5,'#fff9e7');bg.addColorStop(.78,'#eae0cb');bg.addColorStop(1,'#948677');c.fillStyle=bg;c.fillRect(0,0,W,H);
+ const norm=((angle%12)+12)%12;
+ for(let k=Math.floor(norm)-3;k<=Math.ceil(norm)+3;k++){
+   const a=(k-norm)*step;if(Math.abs(a)>Math.PI/2+.2)continue;
+   const y=center+Math.sin(a)*R,scale=Math.max(.03,Math.cos(a));
+   const yTop=center+Math.sin(a-step/2)*R,yBottom=center+Math.sin(a+step/2)*R;
+   c.save();c.beginPath();c.rect(0,Math.min(yTop,yBottom),W,Math.abs(yBottom-yTop));c.clip();
+   c.strokeStyle='#a79a8447';c.beginPath();c.moveTo(0,yBottom);c.lineTo(W,yBottom);c.stroke();
+   drawSymbol(c,strips[i][((k%12)+12)%12],W/2,y,scale);
+   c.restore();
+ }
+ const shine=c.createLinearGradient(0,0,W,0);shine.addColorStop(0,'#0003');shine.addColorStop(.12,'#fff3');shine.addColorStop(.5,'#fff0');shine.addColorStop(.85,'#fff2');shine.addColorStop(1,'#0003');c.fillStyle=shine;c.fillRect(0,0,W,H);
+}
+function unlock(){if(muted)return;try{audioCtx??=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{})}catch{}}
+function tick(f=950,d=.045,g=.065){if(muted||!audioCtx)return;try{let t=audioCtx.currentTime,o=audioCtx.createOscillator(),a=audioCtx.createGain();o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.45,t+d);a.gain.setValueAtTime(g,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(audioCtx.destination);o.start(t);o.stop(t+d)}catch{}}
+function clunk(){if(muted||!audioCtx)return;try{let t=audioCtx.currentTime,b=audioCtx.createBuffer(1,Math.floor(audioCtx.sampleRate*.11),audioCtx.sampleRate),data=b.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.exp(-i/data.length*6);let s=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter(),g=audioCtx.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=740;g.gain.value=.30;s.connect(f).connect(g).connect(audioCtx.destination);s.start(t)}catch{}tick(150,.12,.12)}
+function update(msg){$('credit').value=credit;$('bet').value=bet;$('win').value=win;$('top').textContent=100*bet;
+ $('minus').disabled=spinning||bet<=1;$('plus').disabled=spinning||bet>=5||bet>=credit;$('max').disabled=spinning||credit<=bet||bet===5;$('spin').disabled=spinning||credit<bet;$('reset').disabled=spinning;$('knob').setAttribute('aria-disabled',String(spinning||credit<bet));if(msg)$('message').textContent=msg}
+function adjust(v){if(spinning)return;unlock();bet=clamp(v,1,Math.min(5,Math.max(1,credit)));tick(650);update(credit?'Bet: '+bet+' credit'+(bet===1?'':'s'):'No credits. Start a new session.')}
+function setLever(amount,dragging=false){$('lever').classList.toggle('dragging',dragging);$('lever').style.setProperty('--pull',(-amount*155)+'deg')}
+function animateLever(){setLever(1);setTimeout(()=>setLever(0),300)}
+function coins(n){const tray=$('tray');tray.replaceChildren();for(let i=0;i<Math.min(n,24);i++){let coin=document.createElement('span');coin.className='coin';coin.textContent='★';coin.style.setProperty('--x',Math.floor(5+Math.random()*87)+'%');coin.style.setProperty('--y',Math.floor(5+Math.random()*12)+'px');coin.style.setProperty('--d',i*.035+'s');tray.append(coin)}}
+function spin(alreadyPulled=false){
+ if(spinning||credit<bet)return false;
+ unlock();spinning=true;const stake=bet;credit-=stake;win=0;spinNumber++;
+ $('machine').classList.remove('jackpot','winning');$('tray').textContent='COIN RETURN';if(!alreadyPulled)animateLever();clunk();update('Reels spinning…');
+ const targets=[pick(),pick(),pick()],starts=angles.map(a=>Math.round(a)),ends=starts.map((a,i)=>a+12*(5+i)+((targets[i]-a%12+12)%12));
+ const durations=[1700,2200,2750],stopped=[false,false,false],last=[...starts],start=performance.now();
+ function frame(now){
+  const elapsed=now-start;
+  for(let i=0;i<3;i++){const t=clamp(elapsed/durations[i],0,1),e=1-Math.pow(1-t,2.4);angles[i]=starts[i]+(ends[i]-starts[i])*e;renderReel(i,angles[i]);
+   if(Math.floor(angles[i])!==last[i]&&!stopped[i]){last[i]=Math.floor(angles[i]);if(i===0||stopped[i-1])tick(620+i*100,.028,.045)}
+   if(t===1&&!stopped[i]){stopped[i]=true;clunk()}
+  }
+  if(!stopped.every(Boolean)){requestAnimationFrame(frame);return}
+  angles=targets.slice();const result=targets.map((v,i)=>strips[i][v]);result.forEach((s,i)=>canvas[i].setAttribute('aria-label','Reel '+(i+1)+': '+names[s]));
+  win=payout(result,stake);credit+=win;spinning=false;bet=Math.min(bet,Math.max(1,credit));
+  if(win){$('machine').classList.add('winning');const jackpot=result.every(s=>s==='seven');if(jackpot)$('machine').classList.add('jackpot');coins(win);for(let j=0;j<Math.min(12,win);j++)setTimeout(()=>tick(1100+Math.random()*600,.09,.08),j*85);update((jackpot?'JACKPOT! ':'Win! ')+'+'+win+' credits')}
+  else update(credit?result.map(s=>names[s]).join(' · ')+' — No win':'Out of credits — start a new session');
+ }
+ requestAnimationFrame(frame);return true;
+}
+$('minus').onclick=()=>adjust(bet-1);$('plus').onclick=()=>adjust(bet+1);$('max').onclick=()=>adjust(5);$('spin').onclick=()=>spin();
+$('reset').onclick=()=>{if(spinning)return;credit=100;bet=1;win=0;angles=[0,0,0];angles.forEach((a,i)=>{renderReel(i,a);canvas[i].setAttribute('aria-label','Reel '+(i+1)+': '+names[strips[i][0]])});$('machine').classList.remove('jackpot','winning');$('tray').textContent='COIN RETURN';update('New session — pull the handle')};
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent='Sound: '+(muted?'OFF':'ON');$('mute').setAttribute('aria-pressed',String(muted));if(!muted)unlock()};
+const knob=$('knob');knob.addEventListener('pointerdown',e=>{if(spinning||credit<bet||e.button!==0)return;unlock();drag={id:e.pointerId,y:e.clientY,amount:0};knob.setPointerCapture(e.pointerId);setLever(0,true);e.preventDefault()});
+knob.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;drag.amount=clamp((e.clientY-drag.y)/125,0,1);setLever(drag.amount,true)});
+function release(e,cancel=false){if(!drag||drag.id!==e.pointerId)return;let amount=drag.amount;drag=null;if(knob.hasPointerCapture(e.pointerId))knob.releasePointerCapture(e.pointerId);if(!cancel&&amount>=.45){setLever(1);setTimeout(()=>setLever(0),200);spin(true)}else setLever(0)}
+knob.addEventListener('pointerup',e=>release(e));knob.addEventListener('pointercancel',e=>release(e,true));knob.addEventListener('lostpointercapture',e=>{if(drag)release(e,true)});knob.addEventListener('click',e=>{if(e.detail===0&&!spinning)spin()});
+window.addEventListener('keydown',e=>{if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;if(e.code==='Space'&&e.target.tagName!=='BUTTON'&&e.target.tagName!=='A'){e.preventDefault();spin()}if(e.code==='ArrowLeft'){e.preventDefault();adjust(bet-1)}if(e.code==='ArrowRight'){e.preventDefault();adjust(bet+1)}});
+function gamepadLoop(){let p=Array.from(navigator.getGamepads?.()||[]).find(Boolean);if(p){if(!connected){connected=true;lastButtons=[]}const hit=i=>p.buttons[i]?.pressed&&!lastButtons[i];if(hit(0))spin();if(hit(4))adjust(bet-1);if(hit(5))adjust(bet+1);if(hit(2))adjust(5);lastButtons=p.buttons.map(b=>b.pressed)}else{connected=false;lastButtons=[]}requestAnimationFrame(gamepadLoop)}
+angles.forEach((a,i)=>renderReel(i,a));update();requestAnimationFrame(gamepadLoop);
+</script></body></html>
