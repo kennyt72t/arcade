@@ -53,13 +53,13 @@ footer{text-align:center;padding:10px 20px 20px;color:#ae957b;font-size:12px;pos
 <div class="reel-case"><div class="reels" aria-label="Three mechanical reels"><div class="reel"><canvas width="180" height="240" aria-label="Reel one"></canvas></div><div class="reel"><canvas width="180" height="240" aria-label="Reel two"></canvas></div><div class="reel"><canvas width="180" height="240" aria-label="Reel three"></canvas></div></div></div>
 <div class="arrowline"><b>▶</b> CENTER PAY LINE <b>◀</b></div>
 <div class="meters"><div class="meter"><label>CREDITS</label><output id="credit">100</output></div><div class="meter"><label>BET</label><output id="bet">1</output></div><div class="meter"><label>LAST WIN</label><output id="win">0</output></div></div>
-<div class="message" id="message" role="status" aria-live="polite">Pull the handle to start</div>
+<div class="message" id="message" role="status" aria-live="polite">TEST MODE — 20% jackpot chance</div>
 <div class="controls"><button id="minus" title="Decrease bet">BET −</button><button id="plus" title="Increase bet">BET +</button><button id="max">MAX</button><button id="spin">PULL / SPIN</button></div>
 <div class="coin-tray" id="tray">COIN RETURN</div>
 </div></div>
 <div class="lever-box"><div class="pivot"></div><div class="lever" id="lever"><div class="shaft"></div><button class="knob" id="knob" aria-label="Pull slot machine handle"></button></div><div class="lever-label">PULL<br>▼</div></div>
 </section>
-</main><footer>Virtual credits only · No cash value · For arcade entertainment</footer>
+</main><footer>TEST MODE · Triple 7s: 1 in 5 per spin · Virtual credits only · No cash value</footer>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -72,7 +72,16 @@ const ctxs=canvas.map(c=>c.getContext('2d'));
 let credit=100,bet=1,win=0,spinning=false,muted=false,angles=[0,0,0],audioCtx,drag=null,lastButtons=[],connected=false,spinNumber=0;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 function payout(result,stake){return (result.every(s=>s===result[0])?three[result[0]]:result.filter(s=>s==='cherry').length===2?2:0)*stake}
-function pick(){const data=new Uint32Array(1);crypto.getRandomValues(data);return Math.floor(data[0]/4294967296*12)}
+// Temporary jackpot test setting: exactly one chance in five per spin.
+function randomInt(n){const data=new Uint32Array(1),limit=4294967296-(4294967296%n);do{crypto.getRandomValues(data)}while(data[0]>=limit);return data[0]%n}
+function pick(){return randomInt(12)}
+function chooseTargets(){
+ const sevens=strips.map(strip=>strip.indexOf('seven'));
+ if(randomInt(5)===0)return sevens;
+ let targets;
+ do{targets=[pick(),pick(),pick()]}while(targets.every((v,i)=>v===sevens[i]));
+ return targets;
+}
 function drawSymbol(ctx,s,x,y,h){
  ctx.save();ctx.translate(x,y);ctx.scale(1,h);ctx.textAlign='center';ctx.textBaseline='middle';
  if(s==='seven'){ctx.font='italic 900 100px Georgia';ctx.lineWidth=5;ctx.strokeStyle='#7e100c';ctx.strokeText('7',0,1);let g=ctx.createLinearGradient(0,-40,0,40);g.addColorStop(0,'#ff6545');g.addColorStop(.45,'#e11913');g.addColorStop(1,'#9c0d0a');ctx.fillStyle=g;ctx.fillText('7',0,1)}
@@ -108,7 +117,7 @@ function spin(alreadyPulled=false){
  if(spinning||credit<bet)return false;
  unlock();spinning=true;const stake=bet;credit-=stake;win=0;spinNumber++;
  $('machine').classList.remove('jackpot','winning');$('tray').textContent='COIN RETURN';if(!alreadyPulled)animateLever();clunk();update('Reels spinning…');
- const targets=[pick(),pick(),pick()],starts=angles.map(a=>Math.round(a)),ends=starts.map((a,i)=>a+12*(5+i)+((targets[i]-a%12+12)%12));
+ const targets=chooseTargets(),starts=angles.map(a=>Math.round(a)),ends=starts.map((a,i)=>a+12*(5+i)+((targets[i]-a%12+12)%12));
  const durations=[1700,2200,2750],stopped=[false,false,false],last=[...starts],start=performance.now();
  function frame(now){
   const elapsed=now-start;
@@ -125,7 +134,7 @@ function spin(alreadyPulled=false){
  requestAnimationFrame(frame);return true;
 }
 $('minus').onclick=()=>adjust(bet-1);$('plus').onclick=()=>adjust(bet+1);$('max').onclick=()=>adjust(5);$('spin').onclick=()=>spin();
-$('reset').onclick=()=>{if(spinning)return;credit=100;bet=1;win=0;angles=[0,0,0];angles.forEach((a,i)=>{renderReel(i,a);canvas[i].setAttribute('aria-label','Reel '+(i+1)+': '+names[strips[i][0]])});$('machine').classList.remove('jackpot','winning');$('tray').textContent='COIN RETURN';update('New session — pull the handle')};
+$('reset').onclick=()=>{if(spinning)return;credit=100;bet=1;win=0;angles=[0,0,0];angles.forEach((a,i)=>{renderReel(i,a);canvas[i].setAttribute('aria-label','Reel '+(i+1)+': '+names[strips[i][0]])});$('machine').classList.remove('jackpot','winning');$('tray').textContent='COIN RETURN';update('TEST MODE — 20% jackpot chance')};
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent='Sound: '+(muted?'OFF':'ON');$('mute').setAttribute('aria-pressed',String(muted));if(!muted)unlock()};
 const knob=$('knob');knob.addEventListener('pointerdown',e=>{if(spinning||credit<bet||e.button!==0)return;unlock();drag={id:e.pointerId,y:e.clientY,amount:0};knob.setPointerCapture(e.pointerId);setLever(0,true);e.preventDefault()});
 knob.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;drag.amount=clamp((e.clientY-drag.y)/125,0,1);setLever(drag.amount,true)});
