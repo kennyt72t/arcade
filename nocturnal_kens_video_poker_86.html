@@ -102,14 +102,14 @@ body{background:radial-gradient(ellipse at 50% 20%,#311151 0%,#0c1027 48%,#05050
  .control{min-height:52px}.controls{margin-top:12px;padding:7px}
 }
 @media(max-width:520px){.marquee{background-size:auto}.marquee h1{font-size:clamp(23px,6vw,32px)}}
-.session-options{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;margin:0 0 12px;padding:8px 10px;border:1px solid #536079;border-radius:8px;background:#121729;color:#cceaff;font:700 11px/1.4 Arial,sans-serif}.session-options label{display:flex;align-items:center;gap:8px}.session-options select{font:inherit;font-size:13px;color:#fff0fa;background:#291953;border:1px solid #cfaaf4;border-radius:6px;padding:7px 10px;cursor:pointer}.session-options .royal-test{color:#ffec9b;border-color:#ad8a44;background:#33233b;white-space:nowrap}.session-options .royal-test[aria-pressed="false"]{color:#b9f1e0;border-color:#4d9989;background:#182b31}.session-options select:disabled,.session-options button:disabled{opacity:.5;cursor:default}.session-options p{flex-basis:100%;margin:0;color:#b8c6dc;font-size:10px}@media(max-width:430px){.session-options{padding:7px;gap:7px}.session-options select{font-size:11px;padding:6px}.session-options .royal-test{font-size:10px;padding:7px 8px}}
+.session-options{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;margin:0 0 12px;padding:8px 10px;border:1px solid #536079;border-radius:8px;background:#121729;color:#cceaff;font:700 11px/1.4 Arial,sans-serif}.session-options label{display:flex;align-items:center;gap:8px}.session-options select{font:inherit;font-size:13px;color:#fff0fa;background:#291953;border:1px solid #cfaaf4;border-radius:6px;padding:7px 10px;cursor:pointer}.session-options .royal-cycle{color:#ffec9b;border:1px solid #ad8a44;background:#33233b;border-radius:7px;padding:7px 10px;white-space:nowrap;font-weight:800}.session-options select:disabled,.session-options button:disabled{opacity:.5;cursor:default}.session-options p{flex-basis:100%;margin:0;color:#b8c6dc;font-size:10px}@media(max-width:430px){.session-options{padding:7px;gap:7px}.session-options select{font-size:11px;padding:6px}.session-options .royal-cycle{font-size:10px;padding:7px 8px}}
 </style>
 </head>
 <body><main class="shell">
 <div class="top"><a class="smallbtn" href="https://arcade-gtvq.onrender.com/">← RETURN TO ARCADE</a><button id="sound" class="smallbtn" aria-pressed="true">♪ SOUND ON</button></div>
 <div class="session-options" aria-label="Game options">
-<label for="stakes">STAKE LEVEL <select id="stakes"><option value="standard">Standard · 1–10</option><option value="high">High Stakes · 10–100</option></select></label><button id="royalTest" class="smallbtn royal-test" aria-pressed="true" type="button">ROYAL TEST: ON (1 IN 5)</button>
-<p id="sessionNote">Royal test mode: a 20% chance of a forced royal flush on the final draw. Changing options starts a new session.</p></div>
+<label for="stakes">STAKE LEVEL <select id="stakes"><option value="standard">Standard · 1–10</option><option value="high">High Stakes · 10–100</option></select></label><span id="royalCycle" class="royal-cycle">ROYAL CYCLE: 0 / 50</span>
+<p id="sessionNote">Permanent jackpot schedule: exactly one royal flush per 50 completed hands, randomly chosen from hands 45–50.</p></div>
 <section class="cabinet" aria-label="Video poker machine">
 <div aria-hidden="true" class="lightning-rail left"><i></i><i></i></div><div aria-hidden="true" class="lightning-rail right"><i></i><i></i></div>
 <header class="marquee"><div class="owner">Nocturnal_Ken’s</div><h1>VIDEO POKER ’86</h1><div class="variant" id="variant">Five-card draw · Jacks or Better</div></header>
@@ -123,7 +123,7 @@ body{background:radial-gradient(ellipse at 50% 20%,#311151 0%,#0c1027 48%,#05050
 <div class="controls"><button class="control" id="less">BET −<span>LB / −</span></button><button class="control" id="more">BET +<span>RB / +</span></button><button class="control max" id="max">MAX BET<span>Y / M</span></button><button class="control deal" id="deal">DEAL<span> A / SPACE</span></button></div>
 <footer class="footer"><span id="controller" class="live">Keyboard · Mouse · Touch · Xbox ready</span><span>Play credits have no cash value.</span><button id="reset" class="smallbtn">NEW SESSION</button></footer>
 </section>
-<details class="help"><summary>How to play &amp; controls</summary><p>Standard starts with 1,000 virtual credits and wagers 1–10 in increments of 1. High Stakes starts with 10,000 virtual credits and wagers 10–100 in increments of 10. Press SHUFFLE or PLAY AGAIN, wait for the shuffle to clear your bet, select a wager, then press DEAL to lay down five cards. Select any cards to HOLD, then DRAW to replace the unheld cards. You have two draws per play; you may change your holds before each draw. Your wager is charged only once, and the final hand after the second draw determines the payout. Holding all five cards uses a draw without replacing any. After two draws, choose Play again to start the next hand. Three hands make a set. A pair of jacks or better wins according to the paytable. A royal flush pays 800 credits per credit bet at five or more wager increments (5 credits in Standard or 50 in High Stakes), up to 8,000 or 80,000 respectively. The paytable displays the five wager columns for the currently selected bet. The temporary Royal Test option gives each dealt hand an independent 20% chance of a forced royal flush at the last draw, replacing all five cards on a triggered hand. Turn it off for the original shuffled-deck rules.</p><p><b>Keyboard:</b> <kbd>1</kbd>–<kbd>5</kbd> hold cards, <kbd>←</kbd>/<kbd>→</kbd> select, <kbd>H</kbd> toggle hold, <kbd>Space</kbd> or <kbd>Enter</kbd> deal/draw, <kbd>−</kbd>/<kbd>+</kbd> adjust bet, <kbd>M</kbd> max bet.</p><p><b>Xbox:</b> D-pad or left stick select a card, X toggle hold, A deal/draw, LB/RB adjust bet, Y max bet. Mouse and touch: select cards or their HOLD buttons.</p><p>High score is saved separately for Standard, High Stakes, and their test-mode sessions when local storage is available. New Session restores the selected starting balance without clearing its high score.</p></details>
+<details class="help"><summary>How to play &amp; controls</summary><p>Standard starts with 1,000 virtual credits and wagers 1–10 in increments of 1. High Stakes starts with 10,000 virtual credits and wagers 10–100 in increments of 10. Press SHUFFLE or PLAY AGAIN, wait for the shuffle to clear your bet, select a wager, then press DEAL to lay down five cards. Select any cards to HOLD, then DRAW to replace the unheld cards. You have two draws per play; you may change your holds before each draw. Your wager is charged only once, and the final hand after the second draw determines the payout. Holding all five cards uses a draw without replacing any. After two draws, choose Play again to start the next hand. Three hands make a set. A pair of jacks or better wins according to the paytable. A royal flush pays 800 credits per credit bet at five or more wager increments (5 credits in Standard or 50 in High Stakes), up to 8,000 or 80,000 respectively. The paytable displays the five wager columns for the currently selected bet. The permanent arcade jackpot schedule awards exactly one royal flush in each 50-hand cycle, randomly selected from hands 45–50. On that hand the final draw supplies the royal flush, even if other cards were held. Natural royal flushes are prevented on every other hand. Completing the second draw advances the counter; changing stakes, starting a new session, or refreshing does not reset the saved cycle.</p><p><b>Keyboard:</b> <kbd>1</kbd>–<kbd>5</kbd> hold cards, <kbd>←</kbd>/<kbd>→</kbd> select, <kbd>H</kbd> toggle hold, <kbd>Space</kbd> or <kbd>Enter</kbd> deal/draw, <kbd>−</kbd>/<kbd>+</kbd> adjust bet, <kbd>M</kbd> max bet.</p><p><b>Xbox:</b> D-pad or left stick select a card, X toggle hold, A deal/draw, LB/RB adjust bet, Y max bet. Mouse and touch: select cards or their HOLD buttons.</p><p>High score is saved separately for Standard and High Stakes when local storage is available. Temporary test scores do not carry over. New Session restores the selected starting balance without clearing its high score.</p></details>
 </main>
 <script>
 'use strict';
@@ -151,13 +151,19 @@ function shuffle(){
  const d=[];for(let s=0;s<4;s++)for(let r=2;r<=14;r++)d.push({s,r});
  for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d;
 }
-// Temporary jackpot testing: switch OFF for the normal unmodified deck.
-const DEFAULT_ROYAL_TEST=true,ROYAL_TEST_CHANCE=1/5;
-let stakeMode='standard',royalTest=DEFAULT_ROYAL_TEST,forcedRoyal=false;
-try{const stored=localStorage.getItem('nkPoker86RoyalTest');if(stored!==null)royalTest=stored==='on'}catch{}
+// Permanent arcade jackpot schedule, independent of the three-play set counter.
+const ROYAL_CYCLE_LENGTH=50,ROYAL_WINDOW_START=45,ROYAL_CYCLE_KEY='nkPoker86RoyalCycleV1';
+const randomRoyalHand=()=>ROYAL_WINDOW_START+Math.floor(Math.random()*(ROYAL_CYCLE_LENGTH-ROYAL_WINDOW_START+1));
+function freshRoyalCycle(){return {completed:0,target:randomRoyalHand()}}
+function readRoyalCycle(){try{const c=JSON.parse(localStorage.getItem(ROYAL_CYCLE_KEY));if(c&&Number.isInteger(c.completed)&&c.completed>=0&&c.completed<ROYAL_CYCLE_LENGTH&&Number.isInteger(c.target)&&c.target>=ROYAL_WINDOW_START&&c.target<=ROYAL_CYCLE_LENGTH)return c}catch{}return null}
+function saveRoyalCycle(){try{localStorage.setItem(ROYAL_CYCLE_KEY,JSON.stringify(royalCycle))}catch{}}
+let royalCycle=readRoyalCycle()||freshRoyalCycle();
+saveRoyalCycle();
+function advanceRoyalCycle(){royalCycle.completed++;if(royalCycle.completed>=ROYAL_CYCLE_LENGTH)royalCycle=freshRoyalCycle();saveRoyalCycle()}
+let stakeMode='standard',forcedRoyal=false;
 const betStep=()=>stakeMode==='high'?10:1;
 const maxBet=()=>10*betStep(),startingCredits=()=>1000*betStep();
-const highKey=()=>stakeMode==='standard'&&!royalTest?'nkPoker86High':'nkPoker86High:'+stakeMode+':'+(royalTest?'test':'normal');
+const highKey=()=>stakeMode==='standard'?'nkPoker86High':'nkPoker86High:high:normal';
 function saved(){try{return Math.max(startingCredits(),Number(localStorage.getItem(highKey()))||0)}catch{return startingCredits()}}
 let credits=startingCredits(),bet=0,win=0,high=saved(),hand=[],deck=[],held=Array(5).fill(false),phase='ready',selected=0,showSelection=false,muted=false,result='';
 const availableBet=()=>Math.min(maxBet(),Math.floor(credits/betStep())*betStep());
@@ -239,8 +245,8 @@ function render(animate=[]){
  if(animate.includes(i)){card.classList.add('dealcard');card.style.animationDelay='0ms'}else card.style.animationDelay='';
  });
  const busy=isBusy(),locked=phase==='hold'||busy,canBet=phase==='betting'&&canAfford(),completedSet=phase==='result'&&plays>=MAX_PLAYS;playAgain.classList.toggle('visible',phase==='result');playAgain.disabled=phase!=='result';$('less').disabled=!canBet||bet<=0;$('more').disabled=!canBet||bet>=availableBet();$('max').disabled=!canBet||bet>=availableBet();
- $('stakes').value=stakeMode;$('stakes').disabled=locked;$('royalTest').disabled=locked;$('royalTest').setAttribute('aria-pressed',String(royalTest));$('royalTest').textContent=royalTest?'ROYAL TEST: ON (1 IN 5)':'ROYAL TEST: OFF';$('variant').textContent='Five-card draw · Jacks or Better'+(stakeMode==='high'?' · HIGH STAKES':'');
- $('sessionNote').textContent=(royalTest?'Testing: a 20% forced-royal chance each hand. ':'Normal shuffled-deck odds. ')+(stakeMode==='high'?'10,000 starting credits · 10–100 bet.':'1,000 starting credits · 1–10 bet.')+' Changing options starts a new session.';
+ $('stakes').value=stakeMode;$('stakes').disabled=locked;$('royalCycle').textContent='ROYAL CYCLE: '+royalCycle.completed+' / '+ROYAL_CYCLE_LENGTH;$('variant').textContent='Five-card draw · Jacks or Better'+(stakeMode==='high'?' · HIGH STAKES':'');
+ $('sessionNote').textContent='1 royal flush per 50 completed hands · randomly awarded on hand 45–50. '+(stakeMode==='high'?'10,000 starting credits · 10–100 bet.':'1,000 starting credits · 1–10 bet.');
  $('deal').disabled=busy||(!locked&&!canAfford())||(phase==='betting'&&bet===0);$('reset').disabled=busy;$('deal').innerHTML=(shuffling?'SHUFFLE…':phase==='dealing'?'DEALING…':phase==='drawing'?'DRAWING '+(draws+1)+'/'+MAX_DRAWS+'…':phase==='hold'?'DRAW '+(draws+1)+'/'+MAX_DRAWS:phase==='result'?'PLAY AGAIN?':phase==='betting'?'DEAL':'SHUFFLE')+'<span>A / SPACE</span>';
  $('hint').textContent=shuffling?'Shuffling a fresh deck…':busy?'Revealing cards one at a time…':locked?'Play '+(plays+1)+' of 3 · '+(MAX_DRAWS-draws)+' '+(MAX_DRAWS-draws===1?'draw':'draws')+' remaining. Choose cards to hold.':!canAfford()?'Out of credits — choose NEW SESSION to play again.':completedSet?'Three plays completed. Press PLAY AGAIN to shuffle.':phase==='result'?'Play '+plays+' of 3 complete. Press PLAY AGAIN to shuffle.':phase==='betting'?'Play '+(plays+1)+' of 3 · '+(bet===0?'Choose BET + or MAX BET to place a wager.':'Adjust your bet, then press DEAL.'):'Play 1 of 3 · Press SHUFFLE to begin.';
  $('message').classList.toggle('win',win>0&&phase==='result');$('screen').classList.toggle('jackpot',result==='Royal Flush'&&phase==='result');
@@ -251,10 +257,22 @@ function toggle(i){if(phase!=='hold')return;held[i]=!held[i];selected=i;sound('h
 function move(dir){if(phase!=='hold')return;selected=(selected+dir+5)%5;showSelection=true;render()}
 function adjust(b){if(phase!=='betting'||!canAfford())return;bet=Math.min(availableBet(),Math.max(0,Math.round(b/betStep())*betStep()));sound('click');render()}
 function revealCards(indices,done,forcedCards=null){
+ // Preview the exact replacement cards before animation so unscheduled
+ // natural royals are avoided without ever showing and changing a card.
+ const incoming=forcedCards||indices.map(()=>deck.pop());
+ if(!forcedRoyal&&indices.length){
+  const proposed=hand.slice();
+  indices.forEach((i,j)=>proposed[i]=incoming[j]);
+  if(proposed.every(Boolean)&&evaluate(proposed)==='Royal Flush'){
+   const j=incoming.length-1;
+   const replacement=deck.pop();
+   if(replacement){deck.unshift(incoming[j]);incoming[j]=replacement}
+  }
+ }
  let next=0;
  function reveal(){
   if(next>=indices.length){done();return}
-  const i=indices[next++];hand[i]=forcedCards?forcedCards[next-1]:deck.pop();sound('card');render([i]);
+  const i=indices[next++];hand[i]=incoming[next-1];sound('card');render([i]);
   setTimeout(reveal,CARD_MS);
  }
  reveal();
@@ -262,15 +280,15 @@ function revealCards(indices,done,forcedCards=null){
 function finishDraw(){
  draws++;
  if(draws<MAX_DRAWS){phase='hold';render();return}
- result=evaluate(hand);win=payout(result,bet);credits+=win;plays++;phase='result';
+ result=evaluate(hand);win=payout(result,bet);credits+=win;plays++;advanceRoyalCycle();phase='result';
  if(credits>high){high=credits;try{localStorage.setItem(highKey(),String(high))}catch{}}
  if(win>0)sound('win');render();
 }
 function action(){
  if(isBusy())return;
  if(phase==='hold'){
- // Only the visibly labeled test mode can override held cards on the last draw.
- if(royalTest&&forcedRoyal&&draws===MAX_DRAWS-1){
+ // The one scheduled royal hand supplies the jackpot on its last draw.
+ if(forcedRoyal&&draws===MAX_DRAWS-1){
   const suit=Math.floor(Math.random()*4),royal=[10,11,12,13,14].map(r=>({s:suit,r}));
   held.fill(false);hand.fill(null);phase='drawing';render();
   revealCards([0,1,2,3,4],finishDraw,royal);return;
@@ -278,7 +296,7 @@ function action(){
  const replaced=[];for(let i=0;i<5;i++)if(!held[i]){hand[i]=null;replaced.push(i)}
  phase='drawing';render();revealCards(replaced,finishDraw);
  }else if(phase==='betting'&&canAfford()&&bet>0){
- bet=Math.min(bet,availableBet());if(bet<betStep())return;forcedRoyal=royalTest&&Math.random()<ROYAL_TEST_CHANCE;credits-=bet;phase='dealing';render();revealCards([0,1,2,3,4],()=>{phase='hold';render()});
+ bet=Math.min(bet,availableBet());if(bet<betStep())return;royalCycle=readRoyalCycle()||royalCycle;forcedRoyal=royalCycle.completed+1===royalCycle.target;credits-=bet;phase='dealing';render();revealCards([0,1,2,3,4],()=>{phase='hold';render()});
  }else if((phase==='ready'||phase==='result')&&canAfford()){
  if(plays>=MAX_PLAYS)plays=0;bet=Math.min(bet,availableBet());win=0;result='';draws=0;forcedRoyal=false;deck=shuffle();hand=Array(5).fill(null);held.fill(false);phase='shuffle';selected=0;sound('shuffle');render();
  shuffleTimer=setTimeout(()=>{shuffleTimer=undefined;if(phase!=='shuffle')return;bet=0;phase='betting';render();},SHUFFLE_MS);
@@ -290,7 +308,6 @@ function newSession(){credits=startingCredits();bet=0;win=0;draws=0;plays=0;hand
 $('reset').onclick=()=>{if(isBusy())return;if(phase==='hold'&&!confirm('End this hand and start a new session?'))return;newSession()};
 function mayChangeOptions(){return !isBusy()&&phase!=='hold'&&(phase==='ready'||confirm('Changing this option starts a new session. Continue?'))}
 $('stakes').onchange=e=>{let next=e.target.value;if(next!==stakeMode&&(next==='standard'||next==='high')&&mayChangeOptions()){stakeMode=next;newSession()}else render()};
-$('royalTest').onclick=()=>{if(!mayChangeOptions())return;royalTest=!royalTest;try{localStorage.setItem('nkPoker86RoyalTest',royalTest?'on':'off')}catch{}newSession()};
 window.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.target.tagName==='SELECT')return;
  const k=e.key.toLowerCase();
