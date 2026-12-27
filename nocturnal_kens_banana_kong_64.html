@@ -5,7 +5,7 @@
 </style></head><body>
 <canvas id="game" aria-label="3D jungle platform game"></canvas>
 <div id="hud"><header><div class="panel"><div class="brand">NOCTURNAL_KEN’S • RETRO ARCADE</div><div class="level" id="levelName"></div><div class="progress"><div id="progress"></div></div></div><div class="panel stats"><div><small>BANANAS</small><span class="yellow" id="bananas">0</span></div><div><small>SCORE</small><span id="score">0</span></div><div><small>LIVES</small><span class="health" id="lives">♥ ♥ ♥</span></div></div><div class="topbuttons"><button id="sound">Sound on</button><button id="pause">Pause</button><a class="action" href="https://arcade-gtvq.onrender.com/">Arcade</a></div></header><div class="bottom"><div class="panel hint" id="hint">WASD / left stick: move · Space / A: jump · B / C: roll · X / F: throw · Y / G: pound · Shift / RT: sprint · Q/E / right stick: camera</div><div class="panel hint" id="objective">Follow the golden fruit trail.</div></div></div>
-<div id="bossbar"><span id="bossName">STONEBACK WARDEN</span><div class="progress"><div id="bossHP"></div></div></div><div id="message"></div>
+<div id="levelBananaHud" style="position:absolute;top:92px;left:24px;background:#142c2de8;border:1px solid #ffffff42;border-radius:9px;padding:8px 12px;font-weight:900;color:#ffde64;z-index:2">LEVEL BANANAS <span id="levelBananas">0 / 0</span></div><div id="bossbar"><span id="bossName">STONEBACK WARDEN</span><div class="progress"><div id="bossHP"></div></div></div><div id="message"></div>
 <div id="touch"><div class="pad"><i></i><button data-key="ArrowUp">▲</button><i></i><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button></div><div class="acts"><button data-key="KeyF">X</button><button data-key="Space">A</button><button data-key="KeyG">Y</button><button data-key="KeyC">B</button></div></div>
 <div id="overlay"><div class="menu"><div class="eyebrow">NOCTURNAL_KEN’S ARCADE PRESENTS</div><h1>KENNY KONG</h1><p id="menuText">Explore Emerald Falls, ride the Ember Mine rails, and battle guardians across ten levels. Collect fruit, leap between islands and discover the ancient summit.</p><div class="controls" id="controls"><div><b>Move</b> — WASD / Left stick</div><div><b>Camera</b> — Q/E / Right stick</div><div><b>Jump</b> — Space / A</div><div><b>Roll</b> — C / B</div><div><b>Throw barrel</b> — F / X</div><div><b>Ground pound</b> — G / Y</div><div><b>Sprint</b> — Shift / RT</div><div><b>Pause</b> — Esc / Menu</div></div><div class="actions"><button class="primary" id="start">PLAY ADVENTURE</button><button id="restart-adventure" hidden>RESTART ADVENTURE</button><a class="action" href="https://arcade-gtvq.onrender.com/">Return to Arcade</a></div></div></div>
 <script>
@@ -246,6 +246,7 @@ function drawGiantBoss(b){
  if(open>.1)for(let side of [-1,1])part(side*.32,3.98+head,1.31,.15,.15,.14,C.white);
  part(0,3.80+head-open,.95,1.28,.46,.61,skin);
 }
+setInterval(()=>{$('levelBananas').textContent=(fruit.length-fruit.filter(f=>f.got).length)+' / '+fruit.length},120);
 function drawDistinctBoss(b){
  const body=[C.leaf,rgb('b84b35'),C.rock,rgb('536fae'),rgb('9b9b9b'),rgb('4d9d59'),rgb('8b4d2c'),rgb('d5e9ed'),rgb('6f72c7')][b.kind]||C.rock;
  orb(b.x,b.y+1.45,b.z,4.25,b.kind===4?3.6:2.8,3.15,b.hit>0?C.red:body);
