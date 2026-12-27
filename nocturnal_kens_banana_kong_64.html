@@ -93,19 +93,38 @@ function waterfall(x,z,h=13){box(x,h/2-3,z,4,h,4,C.rock);box(x,h/2-3,z-2.03,3.1,
 function setup(i,full=false){stage=i;levelStartScore=score;levelStartBananas=bananaCount;seed=241+i*290;verts=[];fruit=[];enemies=[];platforms=[];checkpoints=[];cannons=[];falls=[];barrels=[];particles=[];props=[];boss=null;cart=false;cannon=null;rail=null;attack=0;pound=false;invuln=0;camYaw=0;
  let configs=[
  [[0,12,12,27,0],[1,34,10,13,.8],[-1,51,11,16,1.1],[2,72,12,20,1.5],[0,103,15,24,2.2]],
- [[0,14,12,30,0],[0,36,12,13,0],[0,68,9,54,0],[0,109,15,23,0]],
- [[0,12,12,27,0],[-2,35,10,15,.8],[2,54,10,15,1.4],[0,79,16,27,2.0],[0,108,20,27,2.0]]];
- for(let n=3;n<10;n++){let q=[];for(let k=0;k<5;k++){const length=20+(n%3)*3;q.push([(k%2?1:-1)*(n%3),12+k*25,12-(k%2),k===4?Math.max(28,length):length,k*.35])}configs[n]=q}
+ [[0,13,12,28,0],[0,66,10,72,0],[1,111,11,12,.3],[-1,126,11,12,.6],[1,141,11,12,.9],[0,164,16,28,1.2]],
+ [[0,12,12,27,0],[-2,35,10,15,.8],[2,54,10,15,1.4],[0,79,16,27,2.0],[1,103,12,15,2.3],[-1,121,12,15,2.6],[0,146,20,28,3]]];
+ if(i>=3){
+  const count=5+i,route=configs[i]=[];
+  let edge=-1;
+  for(let k=0;k<count;k++){
+   const arena=k===count-1,length=arena?30:16+2*((k+i)%3);
+   const x=arena||!k?0:((k+i)%3-1)*1.6;
+   route.push([x,edge+length/2,arena?16:12-k%2,length,k*.35]);
+   edge+=length+3+(i-3)*.2;
+  }
+ }
  for(let p of configs[i])addPlatform(...p);
  decorate();
  if(i===0){waterfall(-13,35);waterfall(16,72,17);waterfall(-16,100,20);cannons.push({x:2,y:1.5,z:78,tx:0,ty:2.2,tz:96});flag(1,31,.8);flag(2,67,1.5);enemy(0,15);enemy(1,36,.8);enemy(-1,51,1.1);enemy(2,73,1.5);enemy(0,105,2.2);finish=112;boss={name:"Mossback Guardian",x:0,z:105,y:2.2,hp:3,max:3,hit:0,dead:false,kind:0};fruitLine(0,4,22);fruitLine(1,29,39,.8,6);fruitLine(-1,45,57,1.1,7);fruitLine(2,65,75,1.5,8);fruitLine(0,96,109,2.2,8)}
- if(i===1){flag(0,32,0);flag(0,100,0);rail={start:35,end:97};for(let z=35;z<98;z+=1.5){box(0,.09,z,4.1,.18,.28,C.wood);for(let x of [-1.35,1.35])box(x,.25,z,.16,.16,1.55,C.metal)}for(let z of [52,65,78,89])props.push({x:0,z,type:'obstacle'});for(let z of [46,59,71,84,94])fruit.push({x:(z%2?2:-2),y:1.2,z,got:false});fruitLine(0,3,29,0,10);fruitLine(0,100,116,0,8);enemy(0,15);enemy(1,111);finish=119;boss={name:"Ember Crusher",x:0,z:112,y:0,hp:4,max:4,hit:0,dead:false,kind:1}}
- if(i===2){flag(-2,34,.8);flag(0,82,2);fruitLine(0,4,23);fruitLine(-2,29,41,.8,6);fruitLine(2,49,60,1.4,7);fruitLine(0,69,88,2,9);enemy(0,16);enemy(-2,37,.8);enemy(2,56,1.4);enemy(0,78,2);boss={name:"Stoneback Warden",x:0,z:108,y:2,hp:6,max:6,hit:0,dead:false,kind:2};finish=120}
- if(i>=3){for(let z=18;z<120;z+=25){const x=(z%3)-1;const y=floorAt(x,z);if(Number.isFinite(y))enemy(x,z,y)}fruitLine(0,4,110,1.2,18);const cp=platforms[2];flag(cp.x,cp.z,cp.y);finish=124;const miniNames=['MOSSBACK TURTLE','EMBER RHINO','STONE BEAST','CLOUD WYVERN','CRYSTAL OGRE','JUNGLE MANTIS','VOLCANIC BOAR','MOONLIT YETI','THUNDER DRAGON'];boss={name:i===9?'GIANT GORILLA KING':miniNames[i-2],x:0,z:116,y:floorAt(0,116),hp:i===9?18:5+i,max:i===9?18:5+i,hit:0,dead:false,kind:i-2,giant:i===9}}
+ if(i===1){flag(0,32,0);flag(0,99,0);rail={start:35,end:97};for(let z=35;z<98;z+=1.5){box(0,.09,z,4.1,.18,.28,C.wood);for(let x of [-1.35,1.35])box(x,.25,z,.16,.16,1.55,C.metal)}for(let z of [52,65,78,89])props.push({x:0,z,type:'obstacle'});for(let z of [46,59,71,84,94])fruit.push({x:(z%2?2:-2),y:1.2,z,got:false});fruitLine(0,3,24,0,9);fruitLine(0,32,32,0,1);for(const p of platforms.slice(2))fruitLine(p.x,p.z-2,p.z+2,p.y,2);enemy(0,15);enemy(1,111,.3);finish=175;boss={name:"Ember Crusher",x:0,z:166,y:1.2,hp:4,max:4,hit:0,dead:false,kind:1}}
+ if(i===2){flag(-2,34,.8);flag(0,82,2);fruitLine(0,4,23);fruitLine(-2,29,41,.8,6);fruitLine(2,49,60,1.4,7);fruitLine(0,69,88,2,4);fruitLine(1,100,106,2.3,2);fruitLine(-1,118,124,2.6,2);fruitLine(0,138,138,3,1);enemy(0,16);enemy(-2,37,.8);enemy(2,56,1.4);enemy(0,78,2);boss={name:"Stoneback Warden",x:0,z:148,y:3,hp:6,max:6,hit:0,dead:false,kind:2};finish=157}
+ if(i>=3){
+  const count=platforms.length,arena=platforms[count-1];
+  platforms.forEach((p,k)=>{
+   const n=Math.floor(18*(k+1)/count)-Math.floor(18*k/count);
+   const center=k===count-1?p.z-7:p.z;
+   fruitLine(p.x,center-(n-1)*2,center+(n-1)*2,p.y,n);
+   if(k===Math.floor(count/2)||k===count-2)flag(p.x,p.z-3,p.y);
+   else if(k<count-1)enemy(p.x,p.z+2,p.y);
+  });
+  finish=arena.z+12;
+  const miniNames=['MOSSBACK TURTLE','EMBER RHINO','STONE BEAST','CLOUD WYVERN','CRYSTAL OGRE','JUNGLE MANTIS','VOLCANIC BOAR','MOONLIT YETI','THUNDER DRAGON'];boss={name:i===9?'GIANT GORILLA KING':miniNames[i-2],x:0,z:arena.z+4,y:arena.y,hp:i===9?18:5+i,max:i===9?18:5+i,hit:0,dead:false,kind:i-2,giant:i===9}}
  if(boss){boss.arena=platforms[platforms.length-1];boss.y=boss.arena.y;keepBossInArena(boss)}
  // Distant terrain and atmosphere.
- box(0,-5,60,160,.4,180,i===1?rgb('553d3b'):C.water);
- for(let j=0;j<32;j++){let x=(j%2?1:-1)*(14+rand()*30),z=rand()*150-8,h=6+rand()*18;mesh(rockMesh,x,h/2-5,z,8+rand()*15,h,10+rand()*10,i===1?rgb('56464a'):rgb('527b69'),0,rand()*PI);if(i!==1&&rand()<.5)tree(x,h-5,z)}
+ box(0,-5,finish/2,160,.4,finish+60,i===1?rgb('553d3b'):C.water);
+ for(let j=0;j<32;j++){let x=(j%2?1:-1)*(14+rand()*30),z=rand()*(finish+30)-8,h=6+rand()*18;mesh(rockMesh,x,h/2-5,z,8+rand()*15,h,10+rand()*10,i===1?rgb('56464a'):rgb('527b69'),0,rand()*PI);if(i!==1&&rand()<.5)tree(x,h-5,z)}
  if(i===1){for(let z=0;z<130;z+=8){for(let x of [-11,11]){box(x,3,z,1,8,1,C.wood);orb(x,5,z,.9,1.3,.9,C.gold2)}box(0,7.4,z,23,.7,1.1,C.wood)}}
  stat=verts;gl.bindBuffer(gl.ARRAY_BUFFER,staticBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(stat),gl.STATIC_DRAW);staticCount=stat.length/9;verts=[];
  if(i>countedThrough){totalBananas+=fruit.length;countedThrough=i}
@@ -135,7 +154,7 @@ function draw(){const sky=skyColors[stage];let w=canvas.clientWidth,h=canvas.cli
  if(player.ground&&!cart)orb(player.x,player.y+.035,player.z,1.35,.05,.95,rgb('344438'));
  gl.bindBuffer(gl.ARRAY_BUFFER,dynamicBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);bind(dynamicBuffer);gl.drawArrays(gl.TRIANGLES,0,verts.length/9);
 }
-function updateHUD(){$('bananas').textContent=bananaCount;$('score').textContent=score;$('lives').textContent='♥ '.repeat(Math.max(0,lives))||'—';$('progress').style.width=clamp(player.z/finish*100,0,100)+'%';const near=boss&&player.z>=boss.arena.z-boss.arena.l/2-10;$('bossbar').style.display=boss&&!boss.dead&&(player.z>94||onBossPlatform(player,boss))?'block':'none';if(boss){$('bossName').textContent=boss.name.toUpperCase();$('bossHP').style.width=(boss.hp/boss.max*100)+'%';$('objective').textContent=boss.dead?'Boss defeated — reach the gate.':(near&&!onBossPlatform(player,boss)?'Land on the boss’s platform to deal damage.':boss.objective)}}
+function updateHUD(){$('bananas').textContent=bananaCount;$('score').textContent=score;$('lives').textContent='♥ '.repeat(Math.max(0,lives))||'—';$('progress').style.width=clamp(player.z/finish*100,0,100)+'%';const near=boss&&player.z>=boss.arena.z-boss.arena.l/2-10;$('bossbar').style.display=boss&&!boss.dead&&(near||onBossPlatform(player,boss))?'block':'none';if(boss){$('bossName').textContent=boss.name.toUpperCase();$('bossHP').style.width=(boss.hp/boss.max*100)+'%';$('objective').textContent=boss.dead?'Boss defeated — reach the gate.':(near&&!onBossPlatform(player,boss)?'Land on the boss’s platform to deal damage.':boss.objective)}}
 function pause(){movement.reset();cameraStick.reset();if(mode!=='play')return;mode='pause';stopBossVoice();$('overlay').style.display='flex';$('menuText').textContent='Adventure paused.';$('controls').style.display='grid';$('start').textContent='RESUME';$('restart-adventure').hidden=true;$('pause').textContent='Resume'}
 function resume(){$('rescue').hidden=true;$('testFinal').hidden=true;$('splitPrize').hidden=true;$('overlay').classList.remove('champion');mode='play';$('overlay').style.display='none';$('restart-adventure').hidden=true;$('pause').textContent='Pause';initAudio()}
 let testingFinal=false;
