@@ -102,13 +102,17 @@ body{background:radial-gradient(ellipse at 50% 20%,#311151 0%,#0c1027 48%,#05050
  .control{min-height:52px}.controls{margin-top:12px;padding:7px}
 }
 @media(max-width:520px){.marquee{background-size:auto}.marquee h1{font-size:clamp(23px,6vw,32px)}}
+.session-options{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;margin:0 0 12px;padding:8px 10px;border:1px solid #536079;border-radius:8px;background:#121729;color:#cceaff;font:700 11px/1.4 Arial,sans-serif}.session-options label{display:flex;align-items:center;gap:8px}.session-options select{font:inherit;font-size:13px;color:#fff0fa;background:#291953;border:1px solid #cfaaf4;border-radius:6px;padding:7px 10px;cursor:pointer}.session-options .royal-test{color:#ffec9b;border-color:#ad8a44;background:#33233b;white-space:nowrap}.session-options .royal-test[aria-pressed="false"]{color:#b9f1e0;border-color:#4d9989;background:#182b31}.session-options select:disabled,.session-options button:disabled{opacity:.5;cursor:default}.session-options p{flex-basis:100%;margin:0;color:#b8c6dc;font-size:10px}@media(max-width:430px){.session-options{padding:7px;gap:7px}.session-options select{font-size:11px;padding:6px}.session-options .royal-test{font-size:10px;padding:7px 8px}}
 </style>
 </head>
 <body><main class="shell">
 <div class="top"><a class="smallbtn" href="https://arcade-gtvq.onrender.com/">← RETURN TO ARCADE</a><button id="sound" class="smallbtn" aria-pressed="true">♪ SOUND ON</button></div>
+<div class="session-options" aria-label="Game options">
+<label for="stakes">STAKE LEVEL <select id="stakes"><option value="standard">Standard · 1–10</option><option value="high">High Stakes · 10–100</option></select></label><button id="royalTest" class="smallbtn royal-test" aria-pressed="true" type="button">ROYAL TEST: ON (1 IN 5)</button>
+<p id="sessionNote">Royal test mode: a 20% chance of a forced royal flush on the final draw. Changing options starts a new session.</p></div>
 <section class="cabinet" aria-label="Video poker machine">
 <div aria-hidden="true" class="lightning-rail left"><i></i><i></i></div><div aria-hidden="true" class="lightning-rail right"><i></i><i></i></div>
-<header class="marquee"><div class="owner">Nocturnal_Ken’s</div><h1>VIDEO POKER ’86</h1><div class="variant">Five-card draw · Jacks or Better</div></header>
+<header class="marquee"><div class="owner">Nocturnal_Ken’s</div><h1>VIDEO POKER ’86</h1><div class="variant" id="variant">Five-card draw · Jacks or Better</div></header>
 <div class="screen" id="screen">
 <table class="paytable" aria-label="Payouts by number of credits wagered"><thead><tr id="payhead"><th>WINNING HAND</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody id="paytable"></tbody></table>
 <div id="message" class="message" role="status" aria-live="polite">PLACE YOUR BET &amp; DEAL</div>
@@ -119,14 +123,14 @@ body{background:radial-gradient(ellipse at 50% 20%,#311151 0%,#0c1027 48%,#05050
 <div class="controls"><button class="control" id="less">BET −<span>LB / −</span></button><button class="control" id="more">BET +<span>RB / +</span></button><button class="control max" id="max">MAX BET<span>Y / M</span></button><button class="control deal" id="deal">DEAL<span> A / SPACE</span></button></div>
 <footer class="footer"><span id="controller" class="live">Keyboard · Mouse · Touch · Xbox ready</span><span>Play credits have no cash value.</span><button id="reset" class="smallbtn">NEW SESSION</button></footer>
 </section>
-<details class="help"><summary>How to play &amp; controls</summary><p>Start with 1,000 virtual credits. Press SHUFFLE or PLAY AGAIN, wait for the shuffle to clear your bet, select a new bet of 1–10 credits, then press DEAL to lay down five cards. Select any cards to HOLD, then DRAW to replace the unheld cards. You have two draws per play; you may change your holds before each draw. Your wager is charged only once, and the final hand after the second draw determines the payout. Holding all five cards uses a draw without replacing any. After two draws, choose Play again to start the next hand. Three hands make a set. A pair of jacks or better wins according to the paytable. A royal flush pays 800 credits per credit bet when wagering five or more, up to 8,000 with a ten-credit bet. The paytable displays the five wager columns for the currently selected bet.</p><p><b>Keyboard:</b> <kbd>1</kbd>–<kbd>5</kbd> hold cards, <kbd>←</kbd>/<kbd>→</kbd> select, <kbd>H</kbd> toggle hold, <kbd>Space</kbd> or <kbd>Enter</kbd> deal/draw, <kbd>−</kbd>/<kbd>+</kbd> adjust bet, <kbd>M</kbd> max bet.</p><p><b>Xbox:</b> D-pad or left stick select a card, X toggle hold, A deal/draw, LB/RB adjust bet, Y max bet. Mouse and touch: select cards or their HOLD buttons.</p><p>High score is the highest credit balance reached on this browser when local storage is available. New Session restores 1,000 credits without clearing the high score.</p></details>
+<details class="help"><summary>How to play &amp; controls</summary><p>Standard starts with 1,000 virtual credits and wagers 1–10 in increments of 1. High Stakes starts with 10,000 virtual credits and wagers 10–100 in increments of 10. Press SHUFFLE or PLAY AGAIN, wait for the shuffle to clear your bet, select a wager, then press DEAL to lay down five cards. Select any cards to HOLD, then DRAW to replace the unheld cards. You have two draws per play; you may change your holds before each draw. Your wager is charged only once, and the final hand after the second draw determines the payout. Holding all five cards uses a draw without replacing any. After two draws, choose Play again to start the next hand. Three hands make a set. A pair of jacks or better wins according to the paytable. A royal flush pays 800 credits per credit bet at five or more wager increments (5 credits in Standard or 50 in High Stakes), up to 8,000 or 80,000 respectively. The paytable displays the five wager columns for the currently selected bet. The temporary Royal Test option gives each dealt hand an independent 20% chance of a forced royal flush at the last draw, replacing all five cards on a triggered hand. Turn it off for the original shuffled-deck rules.</p><p><b>Keyboard:</b> <kbd>1</kbd>–<kbd>5</kbd> hold cards, <kbd>←</kbd>/<kbd>→</kbd> select, <kbd>H</kbd> toggle hold, <kbd>Space</kbd> or <kbd>Enter</kbd> deal/draw, <kbd>−</kbd>/<kbd>+</kbd> adjust bet, <kbd>M</kbd> max bet.</p><p><b>Xbox:</b> D-pad or left stick select a card, X toggle hold, A deal/draw, LB/RB adjust bet, Y max bet. Mouse and touch: select cards or their HOLD buttons.</p><p>High score is saved separately for Standard, High Stakes, and their test-mode sessions when local storage is available. New Session restores the selected starting balance without clearing its high score.</p></details>
 </main>
 <script>
 'use strict';
 const PAY=[['Royal Flush',250],['Straight Flush',50],['Four of a Kind',25],['Full House',9],['Flush',6],['Straight',4],['Three of a Kind',3],['Two Pair',2],['Jacks or Better',1]];
 const SUITS=['♠','♥','♣','♦'], SUIT_NAMES=['spades','hearts','clubs','diamonds'], RANKS={11:'J',12:'Q',13:'K',14:'A'}, RANK_NAMES={11:'Jack',12:'Queen',13:'King',14:'Ace'};
 const $=id=>document.getElementById(id);
-const payout=(name,b)=>name==='Royal Flush'&&b>=5?800*b:(PAY.find(x=>x[0]===name)?.[1]||0)*b;
+const payout=(name,b)=>name==='Royal Flush'&&b>=5*betStep()?800*b:(PAY.find(x=>x[0]===name)?.[1]||0)*b;
 function evaluate(hand){
  const values=hand.map(c=>c.r).sort((a,b)=>a-b), counts=new Map();
  values.forEach(v=>counts.set(v,(counts.get(v)||0)+1));
@@ -147,12 +151,21 @@ function shuffle(){
  const d=[];for(let s=0;s<4;s++)for(let r=2;r<=14;r++)d.push({s,r});
  for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d;
 }
-function saved(){try{return Math.max(1000,Number(localStorage.getItem('nkPoker86High'))||0)}catch{return 1000}}
-let credits=1000,bet=0,win=0,high=saved(),hand=[],deck=[],held=Array(5).fill(false),phase='ready',selected=0,showSelection=false,muted=false,result='';
+// Temporary jackpot testing: switch OFF for the normal unmodified deck.
+const DEFAULT_ROYAL_TEST=true,ROYAL_TEST_CHANCE=1/5;
+let stakeMode='standard',royalTest=DEFAULT_ROYAL_TEST,forcedRoyal=false;
+try{const stored=localStorage.getItem('nkPoker86RoyalTest');if(stored!==null)royalTest=stored==='on'}catch{}
+const betStep=()=>stakeMode==='high'?10:1;
+const maxBet=()=>10*betStep(),startingCredits=()=>1000*betStep();
+const highKey=()=>stakeMode==='standard'&&!royalTest?'nkPoker86High':'nkPoker86High:'+stakeMode+':'+(royalTest?'test':'normal');
+function saved(){try{return Math.max(startingCredits(),Number(localStorage.getItem(highKey()))||0)}catch{return startingCredits()}}
+let credits=startingCredits(),bet=0,win=0,high=saved(),hand=[],deck=[],held=Array(5).fill(false),phase='ready',selected=0,showSelection=false,muted=false,result='';
+const availableBet=()=>Math.min(maxBet(),Math.floor(credits/betStep())*betStep());
+const canAfford=()=>availableBet()>=betStep();
 let ctx,shuffleTimer;
 const SHUFFLE_MS=1200, CARD_MS=320, MAX_DRAWS=2;
 let draws=0,plays=0;
-const MAX_PLAYS=3, MAX_BET=10;
+const MAX_PLAYS=3;
 const isBusy=()=>['shuffle','dealing','drawing'].includes(phase);
 function sound(kind){
  if(muted)return;
@@ -206,14 +219,14 @@ playAgain.type='button';
 playAgain.className='play-again-overlay';
 playAgain.textContent='Play again?';
 playAgain.setAttribute('aria-label','Play again');
-playAgain.onclick=()=>{if(phase==='result'){if(credits>0)action();else $('reset').click()}};
+playAgain.onclick=()=>{if(phase==='result'){if(canAfford())action();else $('reset').click()}};
 $('cards').append(playAgain);
 function render(animate=[]){
  const shuffling=phase==='shuffle';
  $('cards').classList.toggle('shuffling',shuffling);
  $('cards').setAttribute('aria-busy',String(isBusy()));
  $('credits').textContent=credits.toLocaleString('en-US');$('bet').textContent=bet;$('win').textContent=win.toLocaleString('en-US');$('high').textContent=high.toLocaleString('en-US');
- const columns=bet>5?[6,7,8,9,10]:[1,2,3,4,5];
+ const step=betStep(),columns=(bet>5*step?[6,7,8,9,10]:[1,2,3,4,5]).map(n=>n*step);
  $('payhead').innerHTML='<th>WINNING HAND</th>'+columns.map(b=>'<th class="'+(b===bet?'betcol':'')+'">'+b+'</th>').join('');
  $('paytable').innerHTML=PAY.map(([name])=>'<tr class="'+(result===name?'winning':'')+'"><td>'+name+'</td>'+columns.map(b=>'<td class="'+(b===bet?'betcol':'')+'">'+payout(name,b).toLocaleString('en-US')+'</td>').join('')+'</tr>').join('');
  slots.forEach(({slot,card,h},i)=>{
@@ -225,21 +238,23 @@ function render(animate=[]){
  card.setAttribute('aria-label',label+(held[i]?', held':''));card.setAttribute('aria-pressed',String(held[i]));h.setAttribute('aria-label',(held[i]?'Release ':'Hold ')+label);h.setAttribute('aria-pressed',String(held[i]));h.textContent=held[i]?'HELD':'HOLD '+(i+1);
  if(animate.includes(i)){card.classList.add('dealcard');card.style.animationDelay='0ms'}else card.style.animationDelay='';
  });
- const busy=isBusy(),locked=phase==='hold'||busy,canBet=phase==='betting'&&credits>0,completedSet=phase==='result'&&plays>=MAX_PLAYS;playAgain.classList.toggle('visible',phase==='result');playAgain.disabled=phase!=='result';$('less').disabled=!canBet||bet<=0;$('more').disabled=!canBet||bet>=MAX_BET||bet>=credits;$('max').disabled=!canBet||bet>=Math.min(MAX_BET,credits);
- $('deal').disabled=busy||(!locked&&credits===0)||(phase==='betting'&&bet===0);$('reset').disabled=busy;$('deal').innerHTML=(shuffling?'SHUFFLE…':phase==='dealing'?'DEALING…':phase==='drawing'?'DRAWING '+(draws+1)+'/'+MAX_DRAWS+'…':phase==='hold'?'DRAW '+(draws+1)+'/'+MAX_DRAWS:phase==='result'?'PLAY AGAIN?':phase==='betting'?'DEAL':'SHUFFLE')+'<span>A / SPACE</span>';
- $('hint').textContent=shuffling?'Shuffling a fresh deck…':busy?'Revealing cards one at a time…':locked?'Play '+(plays+1)+' of 3 · '+(MAX_DRAWS-draws)+' '+(MAX_DRAWS-draws===1?'draw':'draws')+' remaining. Choose cards to hold.':credits===0?'Out of credits — choose NEW SESSION to play again.':completedSet?'Three plays completed. Press PLAY AGAIN to shuffle.':phase==='result'?'Play '+plays+' of 3 complete. Press PLAY AGAIN to shuffle.':phase==='betting'?'Play '+(plays+1)+' of 3 · '+(bet===0?'Choose BET + or MAX BET to place a wager.':'Adjust your bet, then press DEAL.'):'Play 1 of 3 · Press SHUFFLE to begin.';
+ const busy=isBusy(),locked=phase==='hold'||busy,canBet=phase==='betting'&&canAfford(),completedSet=phase==='result'&&plays>=MAX_PLAYS;playAgain.classList.toggle('visible',phase==='result');playAgain.disabled=phase!=='result';$('less').disabled=!canBet||bet<=0;$('more').disabled=!canBet||bet>=availableBet();$('max').disabled=!canBet||bet>=availableBet();
+ $('stakes').value=stakeMode;$('stakes').disabled=locked;$('royalTest').disabled=locked;$('royalTest').setAttribute('aria-pressed',String(royalTest));$('royalTest').textContent=royalTest?'ROYAL TEST: ON (1 IN 5)':'ROYAL TEST: OFF';$('variant').textContent='Five-card draw · Jacks or Better'+(stakeMode==='high'?' · HIGH STAKES':'');
+ $('sessionNote').textContent=(royalTest?'Testing: a 20% forced-royal chance each hand. ':'Normal shuffled-deck odds. ')+(stakeMode==='high'?'10,000 starting credits · 10–100 bet.':'1,000 starting credits · 1–10 bet.')+' Changing options starts a new session.';
+ $('deal').disabled=busy||(!locked&&!canAfford())||(phase==='betting'&&bet===0);$('reset').disabled=busy;$('deal').innerHTML=(shuffling?'SHUFFLE…':phase==='dealing'?'DEALING…':phase==='drawing'?'DRAWING '+(draws+1)+'/'+MAX_DRAWS+'…':phase==='hold'?'DRAW '+(draws+1)+'/'+MAX_DRAWS:phase==='result'?'PLAY AGAIN?':phase==='betting'?'DEAL':'SHUFFLE')+'<span>A / SPACE</span>';
+ $('hint').textContent=shuffling?'Shuffling a fresh deck…':busy?'Revealing cards one at a time…':locked?'Play '+(plays+1)+' of 3 · '+(MAX_DRAWS-draws)+' '+(MAX_DRAWS-draws===1?'draw':'draws')+' remaining. Choose cards to hold.':!canAfford()?'Out of credits — choose NEW SESSION to play again.':completedSet?'Three plays completed. Press PLAY AGAIN to shuffle.':phase==='result'?'Play '+plays+' of 3 complete. Press PLAY AGAIN to shuffle.':phase==='betting'?'Play '+(plays+1)+' of 3 · '+(bet===0?'Choose BET + or MAX BET to place a wager.':'Adjust your bet, then press DEAL.'):'Play 1 of 3 · Press SHUFFLE to begin.';
  $('message').classList.toggle('win',win>0&&phase==='result');$('screen').classList.toggle('jackpot',result==='Royal Flush'&&phase==='result');
  $('message').textContent=shuffling?'SHUFFLING CARDS…':phase==='dealing'?'DEALING CARDS…':phase==='drawing'?'DRAW '+(draws+1)+' OF '+MAX_DRAWS+'…':locked?'SELECT CARDS TO HOLD — DRAW '+(draws+1)+' OF '+MAX_DRAWS:phase==='result'?((win>0?result.toUpperCase()+' • +'+win.toLocaleString()+' CREDITS':'NO WIN')+' • PLAY '+plays+' COMPLETE'):phase==='betting'?(bet===0?'PLACE YOUR BET':'PLACE YOUR BET & DEAL'):'PRESS SHUFFLE TO START';
- if(credits===0&&!locked&&phase==='result')$('message').textContent='OUT OF CREDITS — Play again?';
+ if(!canAfford()&&!locked&&phase==='result')$('message').textContent='OUT OF CREDITS — Play again?';
 }
 function toggle(i){if(phase!=='hold')return;held[i]=!held[i];selected=i;sound('hold');render()}
 function move(dir){if(phase!=='hold')return;selected=(selected+dir+5)%5;showSelection=true;render()}
-function adjust(b){if(phase!=='betting'||credits<=0)return;bet=Math.min(MAX_BET,credits,Math.max(0,b));sound('click');render()}
-function revealCards(indices,done){
+function adjust(b){if(phase!=='betting'||!canAfford())return;bet=Math.min(availableBet(),Math.max(0,Math.round(b/betStep())*betStep()));sound('click');render()}
+function revealCards(indices,done,forcedCards=null){
  let next=0;
  function reveal(){
   if(next>=indices.length){done();return}
-  const i=indices[next++];hand[i]=deck.pop();sound('card');render([i]);
+  const i=indices[next++];hand[i]=forcedCards?forcedCards[next-1]:deck.pop();sound('card');render([i]);
   setTimeout(reveal,CARD_MS);
  }
  reveal();
@@ -248,35 +263,45 @@ function finishDraw(){
  draws++;
  if(draws<MAX_DRAWS){phase='hold';render();return}
  result=evaluate(hand);win=payout(result,bet);credits+=win;plays++;phase='result';
- if(credits>high){high=credits;try{localStorage.setItem('nkPoker86High',String(high))}catch{}}
+ if(credits>high){high=credits;try{localStorage.setItem(highKey(),String(high))}catch{}}
  if(win>0)sound('win');render();
 }
 function action(){
  if(isBusy())return;
  if(phase==='hold'){
+ // Only the visibly labeled test mode can override held cards on the last draw.
+ if(royalTest&&forcedRoyal&&draws===MAX_DRAWS-1){
+  const suit=Math.floor(Math.random()*4),royal=[10,11,12,13,14].map(r=>({s:suit,r}));
+  held.fill(false);hand.fill(null);phase='drawing';render();
+  revealCards([0,1,2,3,4],finishDraw,royal);return;
+ }
  const replaced=[];for(let i=0;i<5;i++)if(!held[i]){hand[i]=null;replaced.push(i)}
  phase='drawing';render();revealCards(replaced,finishDraw);
- }else if(phase==='betting'&&credits>0&&bet>0){
- bet=Math.min(bet,credits);credits-=bet;phase='dealing';render();revealCards([0,1,2,3,4],()=>{phase='hold';render()});
- }else if((phase==='ready'||phase==='result')&&credits>0){
- if(plays>=MAX_PLAYS)plays=0;bet=Math.min(bet,credits);win=0;result='';draws=0;deck=shuffle();hand=Array(5).fill(null);held.fill(false);phase='shuffle';selected=0;sound('shuffle');render();
+ }else if(phase==='betting'&&canAfford()&&bet>0){
+ bet=Math.min(bet,availableBet());if(bet<betStep())return;forcedRoyal=royalTest&&Math.random()<ROYAL_TEST_CHANCE;credits-=bet;phase='dealing';render();revealCards([0,1,2,3,4],()=>{phase='hold';render()});
+ }else if((phase==='ready'||phase==='result')&&canAfford()){
+ if(plays>=MAX_PLAYS)plays=0;bet=Math.min(bet,availableBet());win=0;result='';draws=0;forcedRoyal=false;deck=shuffle();hand=Array(5).fill(null);held.fill(false);phase='shuffle';selected=0;sound('shuffle');render();
  shuffleTimer=setTimeout(()=>{shuffleTimer=undefined;if(phase!=='shuffle')return;bet=0;phase='betting';render();},SHUFFLE_MS);
  }
 }
-$('less').onclick=()=>adjust(bet-1);$('more').onclick=()=>adjust(bet+1);$('max').onclick=()=>adjust(MAX_BET);$('deal').onclick=action;
+$('less').onclick=()=>adjust(bet-betStep());$('more').onclick=()=>adjust(bet+betStep());$('max').onclick=()=>adjust(maxBet());$('deal').onclick=action;
 $('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'♪ SOUND OFF':'♪ SOUND ON';$('sound').setAttribute('aria-pressed',String(!muted));if(!muted)sound('click')};
-$('reset').onclick=()=>{if(isBusy())return;if(phase==='hold'&&!confirm('End this hand and start a new session?'))return;credits=1000;bet=0;win=0;draws=0;plays=0;hand=[];deck=[];held.fill(false);phase='ready';result='';render()};
+function newSession(){credits=startingCredits();bet=0;win=0;draws=0;plays=0;hand=[];deck=[];held.fill(false);phase='ready';result='';forcedRoyal=false;selected=0;showSelection=false;high=saved();render()}
+$('reset').onclick=()=>{if(isBusy())return;if(phase==='hold'&&!confirm('End this hand and start a new session?'))return;newSession()};
+function mayChangeOptions(){return !isBusy()&&phase!=='hold'&&(phase==='ready'||confirm('Changing this option starts a new session. Continue?'))}
+$('stakes').onchange=e=>{let next=e.target.value;if(next!==stakeMode&&(next==='standard'||next==='high')&&mayChangeOptions()){stakeMode=next;newSession()}else render()};
+$('royalTest').onclick=()=>{if(!mayChangeOptions())return;royalTest=!royalTest;try{localStorage.setItem('nkPoker86RoyalTest',royalTest?'on':'off')}catch{}newSession()};
 window.addEventListener('keydown',e=>{
- if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
+ if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.target.tagName==='SELECT')return;
  const k=e.key.toLowerCase();
  if(k==='enter'&&(e.target.tagName==='BUTTON'||e.target.tagName==='A'||e.target.tagName==='SUMMARY'))return;
  if(/^[1-5]$/.test(k)){e.preventDefault();toggle(Number(k)-1)}
  else if(k==='arrowleft'||k==='arrowright'){e.preventDefault();move(k==='arrowleft'?-1:1)}
  else if(k==='h'){toggle(selected)}
  else if(k===' '||k==='enter'){e.preventDefault();action()}
- else if(k==='-'||k==='_'){adjust(bet-1)}
- else if(k==='+'||k==='='){adjust(bet+1)}
- else if(k==='m'){adjust(MAX_BET)}
+ else if(k==='-'||k==='_'){adjust(bet-betStep())}
+ else if(k==='+'||k==='='){adjust(bet+betStep())}
+ else if(k==='m'){adjust(maxBet())}
 });
 let prev={},controllerIndex=null;
 function poll(){
@@ -288,7 +313,7 @@ function poll(){
  edge('left',down(14)||p.axes[0]<-.6,()=>move(-1));
  edge('right',down(15)||p.axes[0]>.6,()=>move(1));
  edge('x',down(2),()=>toggle(selected));edge('a',down(0),action);
- edge('lb',down(4),()=>adjust(bet-1));edge('rb',down(5),()=>adjust(bet+1));edge('y',down(3),()=>adjust(MAX_BET));
+ edge('lb',down(4),()=>adjust(bet-betStep()));edge('rb',down(5),()=>adjust(bet+betStep()));edge('y',down(3),()=>adjust(maxBet()));
  }else{if(controllerIndex!==null){controllerIndex=null;prev={}}$('controller').textContent='Keyboard · Mouse · Touch · Xbox ready'}
  requestAnimationFrame(poll);
 }
