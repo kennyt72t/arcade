@@ -57,6 +57,11 @@ function initAudio(){try{if(!audio)audio=new (window.AudioContext||window.webkit
 function stopBossVoice(){bossVoiceToken++;bossVoiceBusy=false;if(bossVoiceSource){try{bossVoiceSource.stop()}catch{}bossVoiceSource=null}}
 async function playBossVoice(kind){if(muted||!audio||bossVoiceBusy||mode!=='play')return;const token=++bossVoiceToken;bossVoiceBusy=true;try{const buffers=await bossVoiceBuffers;if(token!==bossVoiceToken)return;if(!buffers?.[kind]||muted||mode!=='play'){bossVoiceBusy=false;return}const source=audio.createBufferSource(),gain=audio.createGain();source.buffer=buffers[kind];gain.gain.value=1.15;source.connect(gain);gain.connect(audio.destination);bossVoiceSource=source;source.onended=()=>{if(token===bossVoiceToken){bossVoiceBusy=false;bossVoiceSource=null}source.disconnect();gain.disconnect()};source.start()}catch{if(token===bossVoiceToken){bossVoiceBusy=false;bossVoiceSource=null}}}
 function sfx(type){if(muted||!audio)return;let map={jump:[280,620,.19,'triangle'],fruit:[760,1320,.13,'sine'],hit:[110,45,.25,'sawtooth'],roll:[145,70,.19,'triangle'],throw:[400,105,.18,'square'],save:[440,880,.38,'sine'],win:[540,1080,.65,'triangle'],cannon:[180,48,.45,'sawtooth']};let a=map[type];if(!a)return;let o=audio.createOscillator(),g=audio.createGain(),now=audio.currentTime;o.type=a[3];o.frequency.setValueAtTime(a[0],now);o.frequency.exponentialRampToValueAtTime(a[1],now+a[2]);g.gain.setValueAtTime(.075,now);g.gain.exponentialRampToValueAtTime(.001,now+a[2]);o.connect(g);g.connect(audio.destination);o.start(now);o.stop(now+a[2]+.01)}
+// A short, hollow drum impact for each fist-to-chest contact (not a music loop).
+function playChestThump(index){if(muted||!audio||mode!=='play')return;const now=audio.currentTime,accent=index%2===0?1:.8;
+ for(const [start,end,level,duration] of [[122,56,.32,.29],[241,106,.065,.16]]){const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.setValueAtTime(start*(index%2?1.06:1),now);o.frequency.exponentialRampToValueAtTime(end,now+.10);g.gain.setValueAtTime(.001,now);g.gain.linearRampToValueAtTime(level*accent,now+.006);g.gain.exponentialRampToValueAtTime(.001,now+duration);o.connect(g);g.connect(audio.destination);o.start(now);o.stop(now+duration+.01);o.onended=()=>{o.disconnect();g.disconnect()}}
+ const length=Math.ceil(audio.sampleRate*.10),buffer=audio.createBuffer(1,length,audio.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/length,3);const source=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();source.buffer=buffer;filter.type='bandpass';filter.frequency.value=490;filter.Q.value=.8;gain.gain.value=.16*accent;source.connect(filter);filter.connect(gain);gain.connect(audio.destination);source.start(now);source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect()}
+}
 $('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'Sound off':'Sound on';if(muted)stopBossVoice();else initAudio()};
 function toast(s,n=2){$('message').textContent=s;$('message').style.opacity=1;toastUntil=clock+n}
 function burst(x,y,z,col,n=10){for(let i=0;i<n;i++)particles.push({x,y,z,vx:(rand()-.5)*6,vy:rand()*5+1,vz:(rand()-.5)*6,life:.5+rand()*.5,col})}
@@ -153,16 +158,28 @@ function step(dt){let a=actions();clock+=dt;t+=dt;if(clock>toastUntil)$('message
  if(p.z>finish-1.1&&Math.abs(p.x)<3&&p.ground&&(!boss||boss.dead)){score+=500;sfx('win');if(stage<9){setup(stage+1);toast(names[stage],3)}else showEnd(true)}
  updateHUD()
 }
-// The giant's feet stay within the arena while walk, roar and slam poses play.
+// The same impact times drive alternating fist poses and their drum sounds.
+const CHEST_BEATS=[.36,.64,.92,1.20,1.48,1.76],CHEST_LENGTH=2.15;
+function chestStrike(time,side){if(time==null)return 0;let pose=0;for(let i=0;i<CHEST_BEATS.length;i++)if(side=== (i%2===0?-1:1)){const phase=clamp(1-Math.abs(time-CHEST_BEATS[i])/.135,0,1);pose=Math.max(pose,phase*phase*(3-2*phase))}return pose}
+function stepChestBeat(b,dt,p){
+ if(b.chestTime!=null){const before=b.chestTime;b.chestTime+=dt;for(let i=0;i<CHEST_BEATS.length;i++)if(before<CHEST_BEATS[i]&&b.chestTime>=CHEST_BEATS[i])playChestThump(i);if(b.chestTime>=CHEST_LENGTH){b.chestTime=null;b.chestDelay=5+Math.random()*6}return}
+ if(p.z<=94||!b.introRoared||b.roarAnim)return;
+ if(b.chestDelay==null)b.chestDelay=3+Math.random()*3.5;
+ b.chestDelay=Math.max(0,b.chestDelay-dt);
+ if(b.chestDelay<=0&&!b.attackAnim){b.chestTime=0;b.walkAmount=0;b.attackCooldown=Math.max(b.attackCooldown,.45)}
+}
+// The giant's feet stay within the arena while walk, roar, chest-beat and slam poses play.
 function stepGiantBoss(b,dt,p){
  b.hit=Math.max(0,b.hit-dt);b.animClock=(b.animClock||0)+dt;
  const priorAttack=b.attackAnim||0;
  b.attackAnim=Math.max(0,priorAttack-dt);b.roarAnim=Math.max(0,(b.roarAnim||0)-dt);b.attackCooldown=Math.max(0,(b.attackCooldown||0)-dt);
  let d=Math.hypot(p.x-b.x,p.z-b.z),ox=b.x,oz=b.z;
  if(p.z>94&&!b.introRoared){b.introRoared=true;b.roarAnim=3.0;b.attackCooldown=3.15;playBossVoice('roar')}
- if(p.z>94&&b.hp<=b.max/2&&!b.rageRoared&&!b.roarAnim&&!b.attackAnim){b.rageRoared=true;b.roarAnim=3.0;b.attackCooldown=3.15;playBossVoice('roar')}
- if(p.z>94&&d<4.3&&!b.roarAnim&&!b.attackAnim&&!b.attackCooldown){b.attackAnim=1.2;b.attackCooldown=2.7;playBossVoice('grunt')}
- if(p.z>94&&d>2.5&&!b.roarAnim&&!b.attackAnim){const speed=1.9;b.x+=clamp((p.x-b.x)*2,-speed,speed)*dt;b.z+=clamp((p.z-b.z)*2,-speed,speed)*dt}
+ if(p.z>94&&b.hp<=b.max/2&&!b.rageRoared&&!b.roarAnim&&!b.attackAnim&&b.chestTime==null){b.rageRoared=true;b.roarAnim=3.0;b.attackCooldown=3.15;playBossVoice('roar')}
+ // Randomly interrupt idle/chase for a chest-beating display, never a slam or roar.
+ stepChestBeat(b,dt,p);
+ if(p.z>94&&d<4.3&&!b.roarAnim&&!b.attackAnim&&!b.attackCooldown&&b.chestTime==null){b.attackAnim=1.2;b.attackCooldown=2.7;playBossVoice('grunt')}
+ if(p.z>94&&d>2.5&&!b.roarAnim&&!b.attackAnim&&b.chestTime==null){const speed=1.9;b.x+=clamp((p.x-b.x)*2,-speed,speed)*dt;b.z+=clamp((p.z-b.z)*2,-speed,speed)*dt}
  const arena=platforms[platforms.length-1],margin=3.5,side=Math.max(0,arena.w/2-margin);b.x=clamp(b.x,arena.x-side,arena.x+side);b.z=clamp(b.z,arena.z-arena.l/2+margin,arena.z+arena.l/2-margin);b.y=arena.y;
  const moved=Math.hypot(b.x-ox,b.z-oz);b.walkAmount=lerp(b.walkAmount||0,moved>dt*.04?1:0,Math.min(1,dt*9));b.walkPhase=(b.walkPhase||0)+dt*5.8*b.walkAmount;
  d=Math.hypot(p.x-b.x,p.z-b.z);
@@ -175,11 +192,12 @@ function drawGiantBoss(b){
  const point=(x,y,z)=>[b.x+cos(yaw)*x+sin(yaw)*z,b.y+y,b.z-sin(yaw)*x+cos(yaw)*z];
  function part(x,y,z,w,h,d,col,rx=0,rz=0){let p=point(x,y,z);orb(p[0],p[1],p[2],w,h,d,col,rx,yaw,rz)}
  function limb(a,c,width,depth,col){let p=point(...a),q=point(...c),v=sub(q,p),l=Math.hypot(...v),d=norm(v);orb((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2,width,l+width*.48,depth,col,Math.asin(clamp(d[2],-1,1)),0,Math.atan2(-d[0],d[1]))}
- const breath=.046*sin((b.animClock||0)*2.6),stride=sin(b.walkPhase||0)*(b.walkAmount||0);
+ const chestRaise=b.chestTime==null?0:clamp(Math.min(b.chestTime/.24,(CHEST_LENGTH-b.chestTime)/.30),0,1),chestRecoil=Math.max(chestStrike(b.chestTime,-1),chestStrike(b.chestTime,1));
+ const breath=.046*sin((b.animClock||0)*2.6),stride=sin(b.walkPhase||0)*(b.walkAmount||0)*(1-chestRaise);
  const roarT=b.roarAnim?1-b.roarAnim/3:0,roar=b.roarAnim?Math.pow(Math.max(0,sin(PI*roarT)),.6):0;
  const windup=b.attackAnim?clamp((1.2-b.attackAnim)/.65,0,1)*clamp((b.attackAnim-.30)/.25,0,1):0;
  const slam=b.attackAnim&&b.attackAnim<.34?sin(PI*b.attackAnim/.34)*.18:0;
- const body=breath+.065*Math.abs(stride)+.20*roar+.13*windup-slam,head=body+.09*roar;
+ const body=breath+.065*Math.abs(stride)+.20*roar+.13*windup-slam+.18*chestRaise-.075*chestRecoil,head=body+.09*roar;
  // One foot remains planted at all times; limb endpoints follow the same pose.
  for(let side of [-1,1]){
   const swing=side*stride,footLift=Math.max(0,swing)*.15,footZ=.16+swing*.28;
@@ -193,8 +211,9 @@ function drawGiantBoss(b){
  for(let side of [-1,1]){
   // Chest and connected shoulder-to-knuckle arm silhouette.
   const beat=roar*(.64+.36*cos(roarT*PI*9+side*PI/2)),lift=clamp(Math.max(windup,beat),0,1),swing=-side*stride*(1-lift);
-  const fistX=side*lerp(2.59,1.60,lift),fistY=lerp(.46,3.12+body,lift)+Math.max(0,swing)*.12,fistZ=lerp(.39,1.21,lift)+swing*.23;
-  const elbow=[side*lerp(2.24,2.05,lift),lerp(2.04,2.77,lift)+body*.65,.13+lift*.26+swing*.11];
+  const strike=chestStrike(b.chestTime,side);
+  const fistX=lerp(side*lerp(2.59,1.60,lift),side*lerp(1.48,.94,strike),chestRaise),fistY=lerp(lerp(.46,3.12+body,lift)+Math.max(0,swing)*.12,3.04+body+.12*strike,chestRaise),fistZ=lerp(lerp(.39,1.21,lift)+swing*.23,lerp(1.96,1.60,strike),chestRaise);
+  const elbow=[side*lerp(lerp(2.24,2.05,lift),2.08,chestRaise),lerp(lerp(2.04,2.77,lift)+body*.65,2.70+body,chestRaise),lerp(.13+lift*.26+swing*.11,.36+strike*.16,chestRaise)];
   part(side*.81,2.98+body,.98,1.53,1.43,.55,face,0,side*.08);
   part(side*1.52,3.37+body,-.01,1.6,1.65,1.7,fur);
   limb([side*1.72,3.30+body,0],elbow,1.39,1.35,fur);
