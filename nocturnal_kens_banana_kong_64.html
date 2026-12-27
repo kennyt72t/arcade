@@ -44,7 +44,7 @@ function perspective(aspect){let f=1/Math.tan(PI/6),n=.15,r=180;return new Float
 let seed=2026;function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 let stage=0,mode='menu',score=0,bananaCount=0,lives=3,levelStartScore=0,levelStartBananas=0,t=0,clock=0,camYaw=0,cam=[0,5,-10],toastUntil=0,muted=false,checkpoint={x:0,y:0,z:1},invuln=0,cart=false,cannon=null,attack=0,pound=false,barrels=[],particles=[],fruit=[],enemies=[],platforms=[],checkpoints=[],cannons=[],falls=[],boss=null,finish=0,rail=null,props=[];
 const names=['Emerald Falls','Ember Mine','Cloudstone Summit','Misty Ruins','Crystal Caverns','Jungle Heights','Volcano Pass','Moonlit Marsh','Thunder Temple','Gorilla Colossus'], skyColors=[rgb('87cbbd'),rgb('8d7777'),rgb('94bada'),rgb('789e9b'),rgb('556a9b'),rgb('4f8b67'),rgb('9b5945'),rgb('304b68'),rgb('66518e'),rgb('402b25')], groundColors=[C.grass,rgb('96724a'),rgb('8ca66a'),rgb('638d72'),rgb('6576a2'),rgb('4b8d58'),rgb('9b593d'),rgb('45657c'),rgb('76609b'),rgb('6e4530')];
-const player={x:0,y:0,z:1,vx:0,vy:0,vz:0,dir:0,ground:true,walk:0};
+const player={x:0,y:0,z:1,vx:0,vy:0,vz:0,dir:0,ground:true,walk:0,support:null};
 let bossTest=false;
 const keys={};let pressed=new Set(),padPrev=[],gamepad=null;
 addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Escape'].includes(e.code))e.preventDefault();if(!keys[e.code])pressed.add(e.code);keys[e.code]=true});
@@ -87,12 +87,13 @@ function setup(i,full=false){stage=i;levelStartScore=score;levelStartBananas=ban
  if(i===1){flag(0,32,0);flag(0,100,0);rail={start:35,end:97};for(let z=35;z<98;z+=1.5){box(0,.09,z,4.1,.18,.28,C.wood);for(let x of [-1.35,1.35])box(x,.25,z,.16,.16,1.55,C.metal)}for(let z of [52,65,78,89])props.push({x:0,z,type:'obstacle'});for(let z of [46,59,71,84,94])fruit.push({x:(z%2?2:-2),y:1.2,z,got:false});fruitLine(0,3,29,0,10);fruitLine(0,100,116,0,8);enemy(0,15);enemy(1,111);finish=119;boss={name:"Ember Crusher",x:0,z:112,y:0,hp:4,max:4,hit:0,dead:false,kind:1}}
  if(i===2){flag(-2,34,.8);flag(0,82,2);fruitLine(0,4,23);fruitLine(-2,29,41,.8,6);fruitLine(2,49,60,1.4,7);fruitLine(0,69,88,2,9);enemy(0,16);enemy(-2,37,.8);enemy(2,56,1.4);enemy(0,78,2);boss={name:"Stoneback Warden",x:0,z:108,y:2,hp:6,max:6,hit:0,dead:false,kind:2};finish=120}
  if(i>=3){for(let z=18;z<120;z+=25){const x=(z%3)-1;const y=floorAt(x,z);if(Number.isFinite(y))enemy(x,z,y)}fruitLine(0,4,110,1.2,18);const cp=platforms[2];flag(cp.x,cp.z,cp.y);finish=124;boss={name:i===9?'GIANT GORILLA KING':'Jungle Guardian '+(i-2),x:0,z:116,y:floorAt(0,116),hp:i===9?18:5+i,max:i===9?18:5+i,hit:0,dead:false,kind:i%3,giant:i===9}}
+ if(boss){boss.arena=platforms[platforms.length-1];boss.y=boss.arena.y;keepBossInArena(boss)}
  // Distant terrain and atmosphere.
  box(0,-5,60,160,.4,180,i===1?rgb('553d3b'):C.water);
  for(let j=0;j<32;j++){let x=(j%2?1:-1)*(14+rand()*30),z=rand()*150-8,h=6+rand()*18;mesh(rockMesh,x,h/2-5,z,8+rand()*15,h,10+rand()*10,i===1?rgb('56464a'):rgb('527b69'),0,rand()*PI);if(i!==1&&rand()<.5)tree(x,h-5,z)}
  if(i===1){for(let z=0;z<130;z+=8){for(let x of [-11,11]){box(x,3,z,1,8,1,C.wood);orb(x,5,z,.9,1.3,.9,C.gold2)}box(0,7.4,z,23,.7,1.1,C.wood)}}
  stat=verts;gl.bindBuffer(gl.ARRAY_BUFFER,staticBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(stat),gl.STATIC_DRAW);staticCount=stat.length/9;verts=[];
- checkpoint={x:0,y:0,z:i>=3?5:2};checkpoint.y=floorAt(checkpoint.x,checkpoint.z);Object.assign(player,{...checkpoint,vx:0,vy:0,vz:0,dir:0,ground:true,walk:0});cam=[0,5,-8];$('levelName').textContent=(i+1)+' / 10 · '+names[i];$('objective').textContent=i===9?'Defeat the GIANT GORILLA KING!':(i<3?['Use the cannon • defeat the Mossback Guardian','Ride the rails • dodge rocks • defeat the Ember Crusher','Defeat the Warden with rolls, barrels or ground pounds'][i]:'Explore the level and defeat its guardian');updateHUD();
+ checkpoint={x:0,y:0,z:i>=3?5:2};checkpoint.y=floorAt(checkpoint.x,checkpoint.z);Object.assign(player,{...checkpoint,vx:0,vy:0,vz:0,dir:0,ground:true,walk:0,support:platformAt(checkpoint.x,checkpoint.z)});cam=[0,5,-8];$('levelName').textContent=(i+1)+' / 10 · '+names[i];$('objective').textContent=i===9?'Defeat the GIANT GORILLA KING!':(i<3?['Use the cannon • defeat the Mossback Guardian','Ride the rails • dodge rocks • defeat the Ember Crusher','Defeat the Warden with rolls, barrels or ground pounds'][i]:'Explore the level and defeat its guardian');if(boss)boss.objective=$('objective').textContent;updateHUD();
 }
 function banana(x,y,z,a){for(let j=0;j<5;j++){let q=-1.05+j*.51;orb(x+cos(a)*sin(q)*.29,y-cos(q)*.28,z+sin(a)*sin(q)*.29,.19,.32,.19,C.gold,0,a,-q)}orb(x+cos(a)*.29,y-.12,z+sin(a)*.29,.10,.13,.10,C.gold2)}
 function avatar(x,y,z,dir,walk,roll=false,pnd=false){let s=sin(walk),c=cos(walk),bounce=roll?0:Math.abs(s)*.06;function part(m,lx,ly,lz,w,h,d,col,rx=0,rz=0){let xx=x+cos(dir)*lx+sin(dir)*lz,zz=z-sin(dir)*lx+cos(dir)*lz;mesh(m,xx,y+ly+bounce,zz,w,h,d,col,rx,dir,rz)}
@@ -118,42 +119,46 @@ function draw(){const sky=skyColors[stage];let w=canvas.clientWidth,h=canvas.cli
  if(player.ground&&!cart)orb(player.x,player.y+.035,player.z,1.35,.05,.95,rgb('344438'));
  gl.bindBuffer(gl.ARRAY_BUFFER,dynamicBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);bind(dynamicBuffer);gl.drawArrays(gl.TRIANGLES,0,verts.length/9);
 }
-function updateHUD(){$('bananas').textContent=bananaCount;$('score').textContent=score;$('lives').textContent='♥ '.repeat(Math.max(0,lives))||'—';$('progress').style.width=clamp(player.z/finish*100,0,100)+'%';$('bossbar').style.display=boss&&!boss.dead&&player.z>94?'block':'none';if(boss){$('bossName').textContent=boss.name.toUpperCase();$('bossHP').style.width=(boss.hp/boss.max*100)+'%'}}
+function updateHUD(){$('bananas').textContent=bananaCount;$('score').textContent=score;$('lives').textContent='♥ '.repeat(Math.max(0,lives))||'—';$('progress').style.width=clamp(player.z/finish*100,0,100)+'%';const near=boss&&player.z>=boss.arena.z-boss.arena.l/2-10;$('bossbar').style.display=boss&&!boss.dead&&(player.z>94||onBossPlatform(player,boss))?'block':'none';if(boss){$('bossName').textContent=boss.name.toUpperCase();$('bossHP').style.width=(boss.hp/boss.max*100)+'%';$('objective').textContent=boss.dead?'Boss defeated — reach the gate.':(near&&!onBossPlatform(player,boss)?'Land on the boss’s platform to deal damage.':boss.objective)}}
 function pause(){if(mode!=='play')return;mode='pause';stopBossVoice();$('overlay').style.display='flex';$('menuText').textContent=bossTest?'Final boss test paused.':'Adventure paused.';$('controls').style.display='grid';$('start').textContent='RESUME';$('restart-adventure').hidden=!bossTest;$('test-boss').hidden=false;$('pause').textContent='Resume'}
 function resume(){mode='play';$('overlay').style.display='none';$('restart-adventure').hidden=true;$('pause').textContent='Pause';initAudio()}
 function newGame(){stopBossVoice();bossTest=false;score=0;bananaCount=0;lives=3;setup(0);resume();toast('Emerald Falls',3)}
 // Temporary development shortcut; normal adventure progression is unchanged.
-function startBossTest(){stopBossVoice();bossTest=true;score=0;bananaCount=0;lives=3;setup(9);checkpoint={x:0,y:floorAt(0,104),z:104};Object.assign(player,{...checkpoint,vx:0,vy:0,vz:0,dir:0,ground:true,walk:0});cam=[0,player.y+4.6,player.z-8.8];resume();updateHUD();toast('Final boss test',2.5)}
+function startBossTest(){stopBossVoice();bossTest=true;score=0;bananaCount=0;lives=3;setup(9);checkpoint={x:0,y:floorAt(0,104),z:104};Object.assign(player,{...checkpoint,vx:0,vy:0,vz:0,dir:0,ground:true,walk:0,support:platformAt(checkpoint.x,checkpoint.z)});cam=[0,player.y+4.6,player.z-8.8];resume();updateHUD();toast('Final boss test',2.5)}
 function restartLevel(){if(bossTest){startBossTest();return}stopBossVoice();const retryStage=stage;score=levelStartScore;bananaCount=levelStartBananas;lives=3;setup(retryStage);resume();toast('Restarting Level '+(stage+1)+' · '+names[stage],3)}
 function showEnd(win){stopBossVoice();mode=win?'win':'over';$('overlay').style.display='flex';$('menuText').textContent=win?(bossTest?'Final boss test complete!':'🏆 Summit conquered!')+' Final score: '+score+' · Bananas: '+bananaCount:'Game over on Level '+(stage+1)+' · '+names[stage]+'. Retry '+(bossTest?'the boss fight':'this level')+' with 3 lives, or restart the adventure. Score: '+score+' · Bananas: '+bananaCount;$('controls').style.display='none';$('start').textContent=win?(bossTest?'TEST AGAIN':'PLAY AGAIN'):'RESTART CURRENT LEVEL (A)';$('restart-adventure').hidden=win&&!bossTest;$('test-boss').hidden=false;sfx(win?'win':'hit')}
 function startAction(){if(mode==='pause')resume();else if(mode==='over')restartLevel();else if(mode==='win'&&bossTest)startBossTest();else newGame()}
 $('start').onclick=startAction;$('test-boss').onclick=startBossTest;$('restart-adventure').onclick=newGame;$('pause').onclick=()=>{if(mode==='play')pause();else if(mode==='pause')resume()};
-function respawn(){const floor=floorAt(checkpoint.x,checkpoint.z);Object.assign(player,{...checkpoint,y:Number.isFinite(floor)?floor:checkpoint.y,vx:0,vy:0,vz:0,ground:true});cart=false;cannon=null;pound=false;attack=0;invuln=2;camYaw=0;cam=[player.x,player.y+4.6,player.z-8.8]}
+function respawn(){const floor=floorAt(checkpoint.x,checkpoint.z);Object.assign(player,{...checkpoint,y:Number.isFinite(floor)?floor:checkpoint.y,vx:0,vy:0,vz:0,ground:true,support:platformAt(checkpoint.x,checkpoint.z)});cart=false;cannon=null;pound=false;attack=0;invuln=2;camYaw=0;cam=[player.x,player.y+4.6,player.z-8.8]}
 function damage(reason){if(invuln>0&&reason!=='Fell into the depths')return;lives--;sfx('hit');if(lives<=0){updateHUD();showEnd(false);return}respawn();toast(reason+' · '+lives+' lives left',2.1)}
 function kill(e){e.dead=true;score+=150;burst(e.x,e.y+.5,e.z,C.gold2);sfx('hit')}
-function hitBoss(){if(!boss||boss.dead||boss.hit>0)return;boss.hp--;boss.hit=.65;score+=250;sfx('hit');if(boss.giant)playBossVoice('grunt');burst(boss.x,boss.y+1.5,boss.z,C.gold2,18);if(boss.hp<=0){boss.dead=true;score+=1500;sfx('win');toast(boss.name+' defeated! Reach the gate',3)}}
-function floorAt(x,z){let f=-Infinity;for(let p of platforms)if(Math.abs(x-p.x)<=p.w/2+.15&&Math.abs(z-p.z)<=p.l/2+.15)f=Math.max(f,p.y);return f}
+// Every damage route shares this arena rule. Jump attacks are permitted after landing there.
+function onBossPlatform(p,b){return !!b?.arena&&p.support===b.arena&&platformAt(p.x,p.z)===b.arena&&p.y>=b.arena.y-.08&&!cart&&!cannon}
+function hitBoss(projectile=null){if(!boss||boss.dead)return false;if(!onBossPlatform(player,boss)||(projectile&&projectile.bossArena!==boss.arena)){if(clock>=(boss.warnUntil||0)){boss.warnUntil=clock+2.5;toast('Land on the boss’s platform to deal damage.',2)}return false}if(boss.hit>0)return false;boss.hp--;boss.hit=.65;score+=250;sfx('hit');if(boss.giant)playBossVoice('grunt');burst(boss.x,boss.y+1.5,boss.z,C.gold2,18);if(boss.hp<=0){boss.dead=true;score+=1500;sfx('win');toast(boss.name+' defeated! Reach the gate',3)}return true}
+function platformAt(x,z){let best=null;for(let p of platforms)if(Math.abs(x-p.x)<=p.w/2+.15&&Math.abs(z-p.z)<=p.l/2+.15&&(!best||p.y>best.y))best=p;return best}
+function floorAt(x,z){return platformAt(x,z)?.y??-Infinity}
+function keepBossInArena(b){const a=b.arena,margin=b.giant?3.5:2.4,side=Math.max(0,a.w/2-margin);b.x=clamp(b.x,a.x-side,a.x+side);b.z=clamp(b.z,a.z-a.l/2+margin,Math.min(a.z+a.l/2-margin,finish-2));b.y=a.y}
 function actions(){const pads=navigator.getGamepads?.()||[];gamepad=Array.from(pads).find(Boolean);const buttons=gamepad?.buttons||[], axes=gamepad?.axes||[];let gp=i=>!!buttons[i]?.pressed, edge=i=>gp(i)&&!padPrev[i];let k=c=>keys[c], just=c=>pressed.has(c);let a={x:(k('KeyD')||k('ArrowRight')?1:0)-(k('KeyA')||k('ArrowLeft')?1:0)+(Math.abs(axes[0]||0)>.14?axes[0]:0),z:(k('KeyW')||k('ArrowUp')?1:0)-(k('KeyS')||k('ArrowDown')?1:0)-(Math.abs(axes[1]||0)>.14?axes[1]:0),cam:(k('KeyE')?1:0)-(k('KeyQ')?1:0)+(Math.abs(axes[2]||0)>.16?axes[2]:0),jump:just('Space')||edge(0),roll:just('KeyC')||edge(1),throw:just('KeyF')||edge(2),pound:just('KeyG')||edge(3),sprint:k('ShiftLeft')||k('ShiftRight')||(buttons[7]?.value||0)>.2,pause:just('Escape')||edge(9),start:edge(0)};padPrev=Array.from(buttons,b=>b.pressed);pressed.clear();return a}
 function step(dt){let a=actions();clock+=dt;t+=dt;if(clock>toastUntil)$('message').style.opacity=0;if(mode!=='play'){if(a.start)startAction();else if(a.pause&&mode==='pause')resume();return}if(a.pause){pause();return}invuln=Math.max(0,invuln-dt);let p=player,oldY=p.y;camYaw-=a.cam*dt*1.7;attack=Math.max(0,attack-dt);
- if(cannon){cannon.time+=dt;let u=clamp(cannon.time/1.55,0,1);p.x=lerp(cannon.x,cannon.tx,u);p.z=lerp(cannon.z,cannon.tz,u);p.y=lerp(cannon.y,cannon.ty,u)+sin(PI*u)*8;p.dir=0;if(u>=1){p.y=cannon.ty;p.ground=true;cannon=null;toast('Perfect landing!')}updateHUD();return}
+ if(cannon){cannon.time+=dt;let u=clamp(cannon.time/1.55,0,1);p.x=lerp(cannon.x,cannon.tx,u);p.z=lerp(cannon.z,cannon.tz,u);p.y=lerp(cannon.y,cannon.ty,u)+sin(PI*u)*8;p.dir=0;if(u>=1){p.y=cannon.ty;p.ground=true;p.support=platformAt(p.x,p.z);cannon=null;toast('Perfect landing!')}updateHUD();return}
  if(rail&&!cart&&p.z>=rail.start&&p.z<rail.start+2&&p.ground){cart=true;camYaw=0;p.x=0;p.y=0;toast('Minecart! Steer left / right and jump',3)}
- if(cart){p.z+=9.2*dt;p.x=clamp(p.x-a.x*5.4*dt,-3.0,3.0);p.dir=0;camYaw=0;if(a.jump&&p.ground){p.vy=7.6;p.ground=false;sfx('jump')}p.vy-=16*dt;p.y+=p.vy*dt;if(p.y<=0){p.y=0;p.vy=0;p.ground=true}for(let o of props)if(Math.abs(p.z-o.z)<.85&&Math.abs(p.x-o.x)<1.2&&p.y<.65){damage('Minecart crash');break}if(cart&&p.z>=rail.end){cart=false;p.z=98;p.y=0;p.vy=0;p.x=clamp(p.x,-2,2);checkpoint={x:0,y:0,z:100};toast('Minecart complete! Checkpoint');sfx('save');checkpoints[1].active=true}}
+ if(cart){p.z+=9.2*dt;p.x=clamp(p.x-a.x*5.4*dt,-3.0,3.0);p.dir=0;camYaw=0;if(a.jump&&p.ground){p.vy=7.6;p.ground=false;sfx('jump')}p.vy-=16*dt;p.y+=p.vy*dt;if(p.y<=0){p.y=0;p.vy=0;p.ground=true;p.support=platformAt(p.x,p.z)}for(let o of props)if(Math.abs(p.z-o.z)<.85&&Math.abs(p.x-o.x)<1.2&&p.y<.65){damage('Minecart crash');break}if(cart&&p.z>=rail.end){cart=false;p.z=98;p.y=0;p.vy=0;p.x=clamp(p.x,-2,2);p.ground=true;p.support=platformAt(p.x,p.z);checkpoint={x:0,y:0,z:100};toast('Minecart complete! Checkpoint');sfx('save');checkpoints[1].active=true}}
  else{
  let mx=clamp(a.x,-1,1),mz=clamp(a.z,-1,1),len=Math.hypot(mx,mz);if(len>1){mx/=len;mz/=len}let wx=-mx*cos(camYaw)+mz*sin(camYaw),wz=mx*sin(camYaw)+mz*cos(camYaw);
  if(a.roll&&attack<=0){attack=.52;sfx('roll');if(len<.1){wx=sin(p.dir);wz=cos(p.dir)}}if(a.jump&&p.ground){p.vy=9.2;p.ground=false;sfx('jump')}if(a.pound&&!pound){if(p.ground){p.vy=5.2;p.ground=false}pound=true;sfx('roll')}else if(pound&&!p.ground&&p.vy<0)p.vy=Math.min(p.vy,-15);
- if(a.throw&&barrels.length<4){barrels.push({x:p.x+sin(p.dir)*.7,y:p.y+1.1,z:p.z+cos(p.dir)*.7,vx:sin(p.dir)*15,vz:cos(p.dir)*15,vy:2,life:2.1});sfx('throw')}
+ if(a.throw&&barrels.length<4){barrels.push({x:p.x+sin(p.dir)*.7,y:p.y+1.1,z:p.z+cos(p.dir)*.7,vx:sin(p.dir)*15,vz:cos(p.dir)*15,vy:2,life:2.1,bossArena:onBossPlatform(p,boss)?boss.arena:null});sfx('throw')}
  if(len>.12){p.dir=Math.atan2(wx,wz);p.walk+=dt*(a.sprint?15:10)}else if(attack>0){wx=sin(p.dir);wz=cos(p.dir);p.walk+=dt*14}
  let speed=attack>0?11.5:a.sprint?9.2:6.5;p.vx=lerp(p.vx,wx*speed,Math.min(1,dt*12));p.vz=lerp(p.vz,wz*speed,Math.min(1,dt*12));
  p.x+=p.vx*dt;p.z+=p.vz*dt;p.z=Math.max(-1.2,p.z);p.vy-=18*dt;p.y+=p.vy*dt;let f=floorAt(p.x,p.z);
- if(f>-Infinity&&p.vy<=0&&p.y<=f&&oldY>=f-.38){p.y=f;p.vy=0;p.ground=true;if(pound){pound=false;burst(p.x,p.y+.15,p.z,C.gold2,16);for(let e of enemies)if(!e.dead&&Math.hypot(e.x-p.x,e.z-p.z)<3)kill(e);if(boss&&!boss.dead&&Math.hypot(boss.x-p.x,boss.z-p.z)<4)hitBoss()}}else p.ground=false;
+ if(f>-Infinity&&p.vy<=0&&p.y<=f&&oldY>=f-.38){p.y=f;p.vy=0;p.ground=true;p.support=platformAt(p.x,p.z);if(pound){pound=false;burst(p.x,p.y+.15,p.z,C.gold2,16);for(let e of enemies)if(!e.dead&&Math.hypot(e.x-p.x,e.z-p.z)<3)kill(e);if(boss&&!boss.dead&&Math.hypot(boss.x-p.x,boss.z-p.z)<4)hitBoss()}}else p.ground=false;
  if(p.y< -5){damage('Fell into the depths');updateHUD();return}
  for(let c of cannons)if(Math.hypot(p.x-c.x,p.z-c.z)<1.45&&p.ground){cannon={...c,time:0};p.ground=false;sfx('cannon');toast('Barrel cannon!',2);break}
  }
  for(let f of fruit)if(!f.got&&Math.hypot(f.x-p.x,f.z-p.z)<1.25&&Math.abs(f.y-(p.y+.65))<1.4){f.got=true;bananaCount++;score+=50;sfx('fruit');burst(f.x,f.y,f.z,C.gold,5)}
  for(let cp of checkpoints)if(!cp.active&&Math.hypot(cp.x-p.x,cp.z-p.z)<2.8&&Math.abs(p.y-cp.y)<2){cp.active=true;const floor=floorAt(cp.x,cp.z);checkpoint={x:cp.x,y:Number.isFinite(floor)?floor:cp.y,z:cp.z};score+=100;sfx('save');toast('Checkpoint saved!')}
  for(let e of enemies){if(e.dead)continue;e.t+=dt;e.x=e.base+sin(e.t*1.8)*1.9;let d=Math.hypot(e.x-p.x,e.z-p.z);if(d<1.15&&Math.abs(p.y-e.y)<1.2){if(attack>0||p.vy< -2&&p.y>e.y+.3){kill(e);p.vy=5.5;p.ground=false}else if(invuln<=0){damage('Forest crawler hit');break}}}
- for(let b of barrels){b.life-=dt;b.x+=b.vx*dt;b.z+=b.vz*dt;b.vy-=12*dt;b.y+=b.vy*dt;let f=floorAt(b.x,b.z);if(b.y<f+.45){b.y=f+.45;b.vy=0}for(let e of enemies)if(!e.dead&&Math.hypot(e.x-b.x,e.z-b.z)<1&&Math.abs(b.y-e.y)<2){kill(e);b.life=0}if(boss&&!boss.dead&&Math.hypot(boss.x-b.x,boss.z-b.z)<(boss.giant?2.9:2)&&Math.abs(b.y-boss.y)<(boss.giant?5.2:3)){hitBoss();b.life=0}}barrels=barrels.filter(b=>b.life>0);
- if(boss&&!boss.dead){if(boss.giant)stepGiantBoss(boss,dt,p);else{boss.hit=Math.max(0,boss.hit-dt);let d=Math.hypot(p.x-boss.x,p.z-boss.z);if(p.z>94&&d>1.65){const speed=2.6;boss.x+=clamp((p.x-boss.x)*2,-speed,speed)*dt;boss.z+=clamp((p.z-boss.z)*2,-speed,speed)*dt;boss.z=clamp(boss.z,stage===0?94:99,finish-2);boss.x=clamp(boss.x,-7,7)}d=Math.hypot(p.x-boss.x,p.z-boss.z);if(d<2.35&&Math.abs(p.y-boss.y)<2.1){if(attack>0||pound)hitBoss();else if(invuln<=0&&boss.hit<=0)damage(boss.name+' hit')}}}
+ for(let b of barrels){b.life-=dt;b.x+=b.vx*dt;b.z+=b.vz*dt;b.vy-=12*dt;b.y+=b.vy*dt;let f=floorAt(b.x,b.z);if(b.y<f+.45){b.y=f+.45;b.vy=0}for(let e of enemies)if(!e.dead&&Math.hypot(e.x-b.x,e.z-b.z)<1&&Math.abs(b.y-e.y)<2){kill(e);b.life=0}if(boss&&!boss.dead&&Math.hypot(boss.x-b.x,boss.z-b.z)<(boss.giant?2.9:2)&&Math.abs(b.y-boss.y)<(boss.giant?5.2:3)){hitBoss(b);b.life=0}}barrels=barrels.filter(b=>b.life>0);
+ if(boss&&!boss.dead){if(boss.giant)stepGiantBoss(boss,dt,p);else{boss.hit=Math.max(0,boss.hit-dt);let d=Math.hypot(p.x-boss.x,p.z-boss.z);if(onBossPlatform(p,boss)&&d>1.65){const speed=2.6;boss.x+=clamp((p.x-boss.x)*2,-speed,speed)*dt;boss.z+=clamp((p.z-boss.z)*2,-speed,speed)*dt}keepBossInArena(boss);d=Math.hypot(p.x-boss.x,p.z-boss.z);if(onBossPlatform(p,boss)&&d<2.35&&Math.abs(p.y-boss.y)<2.1){if(attack>0||pound)hitBoss();else if(invuln<=0&&boss.hit<=0)damage(boss.name+' hit')}}}
  for(let q of particles){q.life-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.vy-=9*dt}particles=particles.filter(q=>q.life>0);
  if(p.z>finish-1.1&&Math.abs(p.x)<3&&p.ground&&(!boss||boss.dead)){score+=500;sfx('win');if(stage<9){setup(stage+1);toast(names[stage],3)}else showEnd(true)}
  updateHUD()
@@ -163,7 +168,7 @@ const CHEST_BEATS=[.36,.64,.92,1.20,1.48,1.76],CHEST_LENGTH=2.15;
 function chestStrike(time,side){if(time==null)return 0;let pose=0;for(let i=0;i<CHEST_BEATS.length;i++)if(side=== (i%2===0?-1:1)){const phase=clamp(1-Math.abs(time-CHEST_BEATS[i])/.135,0,1);pose=Math.max(pose,phase*phase*(3-2*phase))}return pose}
 function stepChestBeat(b,dt,p){
  if(b.chestTime!=null){const before=b.chestTime;b.chestTime+=dt;for(let i=0;i<CHEST_BEATS.length;i++)if(before<CHEST_BEATS[i]&&b.chestTime>=CHEST_BEATS[i])playChestThump(i);if(b.chestTime>=CHEST_LENGTH){b.chestTime=null;b.chestDelay=5+Math.random()*6}return}
- if(p.z<=94||!b.introRoared||b.roarAnim)return;
+ if(!onBossPlatform(p,b)||!b.introRoared||b.roarAnim)return;
  if(b.chestDelay==null)b.chestDelay=3+Math.random()*3.5;
  b.chestDelay=Math.max(0,b.chestDelay-dt);
  if(b.chestDelay<=0&&!b.attackAnim){b.chestTime=0;b.walkAmount=0;b.attackCooldown=Math.max(b.attackCooldown,.45)}
@@ -174,18 +179,19 @@ function stepGiantBoss(b,dt,p){
  const priorAttack=b.attackAnim||0;
  b.attackAnim=Math.max(0,priorAttack-dt);b.roarAnim=Math.max(0,(b.roarAnim||0)-dt);b.attackCooldown=Math.max(0,(b.attackCooldown||0)-dt);
  let d=Math.hypot(p.x-b.x,p.z-b.z),ox=b.x,oz=b.z;
- if(p.z>94&&!b.introRoared){b.introRoared=true;b.roarAnim=3.0;b.attackCooldown=3.15;playBossVoice('roar')}
- if(p.z>94&&b.hp<=b.max/2&&!b.rageRoared&&!b.roarAnim&&!b.attackAnim&&b.chestTime==null){b.rageRoared=true;b.roarAnim=3.0;b.attackCooldown=3.15;playBossVoice('roar')}
+ const engaged=onBossPlatform(p,b);
+ if(engaged&&!b.introRoared){b.introRoared=true;b.roarAnim=3.0;b.attackCooldown=3.15;playBossVoice('roar')}
+ if(engaged&&b.hp<=b.max/2&&!b.rageRoared&&!b.roarAnim&&!b.attackAnim&&b.chestTime==null){b.rageRoared=true;b.roarAnim=3.0;b.attackCooldown=3.15;playBossVoice('roar')}
  // Randomly interrupt idle/chase for a chest-beating display, never a slam or roar.
  stepChestBeat(b,dt,p);
- if(p.z>94&&d<4.3&&!b.roarAnim&&!b.attackAnim&&!b.attackCooldown&&b.chestTime==null){b.attackAnim=1.2;b.attackCooldown=2.7;playBossVoice('grunt')}
- if(p.z>94&&d>2.5&&!b.roarAnim&&!b.attackAnim&&b.chestTime==null){const speed=1.9;b.x+=clamp((p.x-b.x)*2,-speed,speed)*dt;b.z+=clamp((p.z-b.z)*2,-speed,speed)*dt}
- const arena=platforms[platforms.length-1],margin=3.5,side=Math.max(0,arena.w/2-margin);b.x=clamp(b.x,arena.x-side,arena.x+side);b.z=clamp(b.z,arena.z-arena.l/2+margin,arena.z+arena.l/2-margin);b.y=arena.y;
+ if(engaged&&d<4.3&&!b.roarAnim&&!b.attackAnim&&!b.attackCooldown&&b.chestTime==null){b.attackAnim=1.2;b.attackCooldown=2.7;playBossVoice('grunt')}
+ if(engaged&&d>2.5&&!b.roarAnim&&!b.attackAnim&&b.chestTime==null){const speed=1.9;b.x+=clamp((p.x-b.x)*2,-speed,speed)*dt;b.z+=clamp((p.z-b.z)*2,-speed,speed)*dt}
+ keepBossInArena(b);
  const moved=Math.hypot(b.x-ox,b.z-oz);b.walkAmount=lerp(b.walkAmount||0,moved>dt*.04?1:0,Math.min(1,dt*9));b.walkPhase=(b.walkPhase||0)+dt*5.8*b.walkAmount;
  d=Math.hypot(p.x-b.x,p.z-b.z);
  if(d<3.1&&Math.abs(p.y-b.y)<4&&(attack>0||pound))hitBoss();
  // Damage is synchronized with the downward strike, giving the player time to dodge.
- if(!b.dead&&priorAttack>.30&&b.attackAnim<=.30){burst(b.x,b.y+.1,b.z,C.rock,22);sfx('roll');if(d<3.7&&Math.abs(p.y-b.y)<1.65&&invuln<=0&&b.hit<=0&&attack<=0&&!pound)damage(b.name+' ground slam')}
+ if(!b.dead&&priorAttack>.30&&b.attackAnim<=.30){burst(b.x,b.y+.1,b.z,C.rock,22);sfx('roll');if(engaged&&d<3.7&&Math.abs(p.y-b.y)<1.65&&invuln<=0&&b.hit<=0&&attack<=0&&!pound)damage(b.name+' ground slam')}
 }
 function drawGiantBoss(b){
  const yaw=Math.atan2(player.x-b.x,player.z-b.z),fur=b.hit>0?C.red:rgb('8b492a'),darkFur=b.hit>0?C.red:rgb('633421'),face=rgb('9e8874'),skin=rgb('766252'),nostril=rgb('2f2521');
