@@ -82,7 +82,7 @@ function setup(i,full=false){stage=i;levelStartScore=score;levelStartBananas=ban
  for(let n=3;n<10;n++){let q=[];for(let k=0;k<5;k++){const length=20+(n%3)*3;q.push([(k%2?1:-1)*(n%3),12+k*25,12-(k%2),k===4?Math.max(28,length):length,k*.35])}configs[n]=q}
  for(let p of configs[i])addPlatform(...p);
  decorate();
- if(i===0){waterfall(-13,35);waterfall(16,72,17);waterfall(-16,100,20);cannons.push({x:2,y:1.5,z:78,tx:0,ty:2.2,tz:96});flag(1,31,.8);flag(2,67,1.5);enemy(0,15);enemy(1,36,.8);enemy(-1,51,1.1);enemy(2,73,1.5);enemy(0,105,2.2);finish=112;boss={name:"Mossback Guardian",x:0,z:105,y:2.2,hp:3,max:3,hit:0,dead:false,kind:0};fruitLine(0,4,22);fruitLine(1,29,39,.8,6);fruitLine(-1,45,57,1.1,7);fruitLine(2,65,78,1.5,8);fruitLine(0,93,109,2.2,8)}
+ if(i===0){waterfall(-13,35);waterfall(16,72,17);waterfall(-16,100,20);cannons.push({x:2,y:1.5,z:78,tx:0,ty:2.2,tz:96});flag(1,31,.8);flag(2,67,1.5);enemy(0,15);enemy(1,36,.8);enemy(-1,51,1.1);enemy(2,73,1.5);enemy(0,105,2.2);finish=112;boss={name:"Mossback Guardian",x:0,z:105,y:2.2,hp:3,max:3,hit:0,dead:false,kind:0};fruitLine(0,4,22);fruitLine(1,29,39,.8,6);fruitLine(-1,45,57,1.1,7);fruitLine(2,65,75,1.5,8);fruitLine(0,96,109,2.2,8)}
  if(i===1){flag(0,32,0);flag(0,100,0);rail={start:35,end:97};for(let z=35;z<98;z+=1.5){box(0,.09,z,4.1,.18,.28,C.wood);for(let x of [-1.35,1.35])box(x,.25,z,.16,.16,1.55,C.metal)}for(let z of [52,65,78,89])props.push({x:0,z,type:'obstacle'});for(let z of [46,59,71,84,94])fruit.push({x:(z%2?2:-2),y:1.2,z,got:false});fruitLine(0,3,29,0,10);fruitLine(0,100,116,0,8);enemy(0,15);enemy(1,111);finish=119;boss={name:"Ember Crusher",x:0,z:112,y:0,hp:4,max:4,hit:0,dead:false,kind:1}}
  if(i===2){flag(-2,34,.8);flag(0,82,2);fruitLine(0,4,23);fruitLine(-2,29,41,.8,6);fruitLine(2,49,60,1.4,7);fruitLine(0,69,88,2,9);enemy(0,16);enemy(-2,37,.8);enemy(2,56,1.4);enemy(0,78,2);boss={name:"Stoneback Warden",x:0,z:108,y:2,hp:6,max:6,hit:0,dead:false,kind:2};finish=120}
  if(i>=3){for(let z=18;z<120;z+=25){const x=(z%3)-1;const y=floorAt(x,z);if(Number.isFinite(y))enemy(x,z,y)}fruitLine(0,4,110,1.2,18);const cp=platforms[2];flag(cp.x,cp.z,cp.y);finish=124;const miniNames=['MOSSBACK TURTLE','EMBER RHINO','STONE BEAST','CLOUD WYVERN','CRYSTAL OGRE','JUNGLE MANTIS','VOLCANIC BOAR','MOONLIT YETI','THUNDER DRAGON'];boss={name:i===9?'GIANT GORILLA KING':miniNames[i-2],x:0,z:116,y:floorAt(0,116),hp:i===9?18:5+i,max:i===9?18:5+i,hit:0,dead:false,kind:i-2,giant:i===9}}
@@ -246,7 +246,7 @@ function drawGiantBoss(b){
  if(open>.1)for(let side of [-1,1])part(side*.32,3.98+head,1.31,.15,.15,.14,C.white);
  part(0,3.80+head-open,.95,1.28,.46,.61,skin);
 }
-setInterval(()=>{$('levelBananas').textContent=(fruit.length-fruit.filter(f=>f.got).length)+' / '+fruit.length},120);
+setInterval(()=>{$('levelBananas').textContent=(fruit.filter(f=>f.got).length)+' / '+fruit.length},120);
 function drawDistinctBoss(b){
  const body=[C.leaf,rgb('b84b35'),C.rock,rgb('536fae'),rgb('9b9b9b'),rgb('4d9d59'),rgb('8b4d2c'),rgb('d5e9ed'),rgb('6f72c7')][b.kind]||C.rock;
  orb(b.x,b.y+1.45,b.z,4.25,b.kind===4?3.6:2.8,3.15,b.hit>0?C.red:body);
