@@ -43,7 +43,7 @@ function view(eye,target){let z=norm(sub(eye,target)),x=norm(cross([0,1,0],z)),y
 function perspective(aspect){let f=1/Math.tan(PI/6),n=.15,r=180;return new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,(r+n)/(n-r),-1,0,0,2*r*n/(n-r),0])}
 let seed=2026;function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 let stage=0,mode='menu',score=0,bananaCount=0,lives=3,t=0,clock=0,camYaw=0,cam=[0,5,-10],toastUntil=0,muted=false,checkpoint={x:0,y:0,z:1},invuln=0,cart=false,cannon=null,attack=0,pound=false,barrels=[],particles=[],fruit=[],enemies=[],platforms=[],checkpoints=[],cannons=[],falls=[],boss=null,finish=0,rail=null,props=[];
-const names=['Emerald Falls','Ember Mine','Cloudstone Summit'], skyColors=[rgb('87cbbd'),rgb('8d7777'),rgb('94bada')], groundColors=[C.grass,rgb('96724a'),rgb('8ca66a')];
+const names=['Emerald Falls','Ember Mine','Cloudstone Summit','Misty Ruins','Crystal Caverns','Jungle Heights','Volcano Pass','Moonlit Marsh','Thunder Temple','Gorilla Colossus'], skyColors=[rgb('87cbbd'),rgb('8d7777'),rgb('94bada'),rgb('789e9b'),rgb('556a9b'),rgb('4f8b67'),rgb('9b5945'),rgb('304b68'),rgb('66518e'),rgb('402b25')], groundColors=[C.grass,rgb('96724a'),rgb('8ca66a'),rgb('638d72'),rgb('6576a2'),rgb('4b8d58'),rgb('9b593d'),rgb('45657c'),rgb('76609b'),rgb('6e4530')];
 const player={x:0,y:0,z:1,vx:0,vy:0,vz:0,dir:0,ground:true,walk:0};
 const keys={};let pressed=new Set(),padPrev=[],gamepad=null;
 addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Escape'].includes(e.code))e.preventDefault();if(!keys[e.code])pressed.add(e.code);keys[e.code]=true});
@@ -69,17 +69,19 @@ function setup(i,full=false){stage=i;seed=241+i*290;verts=[];fruit=[];enemies=[]
  [[0,12,12,27,0],[1,34,10,13,.8],[-1,51,11,16,1.1],[2,72,12,20,1.5],[0,103,15,24,2.2]],
  [[0,14,12,30,0],[0,36,12,13,0],[0,68,9,54,0],[0,109,15,23,0]],
  [[0,12,12,27,0],[-2,35,10,15,.8],[2,54,10,15,1.4],[0,79,16,27,2.0],[0,108,20,27,2.0]]];
+ for(let n=3;n<10;n++){let q=[];for(let k=0;k<5;k++)q.push([(k%2?1:-1)*(n%3),12+k*25,12-(k%2),20+(n%3)*3,k*.35]);configs[n]=q}
  for(let p of configs[i])addPlatform(...p);
  decorate();
  if(i===0){waterfall(-13,35);waterfall(16,72,17);waterfall(-16,100,20);cannons.push({x:2,y:1.5,z:78,tx:0,ty:2.2,tz:96});flag(1,31,.8);flag(2,67,1.5);enemy(0,15);enemy(1,36,.8);enemy(-1,51,1.1);enemy(2,73,1.5);enemy(0,105,2.2);finish=112;boss={name:"Mossback Guardian",x:0,z:105,y:2.2,hp:3,max:3,hit:0,dead:false,kind:0};fruitLine(0,4,22);fruitLine(1,29,39,.8,6);fruitLine(-1,45,57,1.1,7);fruitLine(2,65,78,1.5,8);fruitLine(0,93,109,2.2,8)}
  if(i===1){flag(0,32,0);flag(0,100,0);rail={start:35,end:97};for(let z=35;z<98;z+=1.5){box(0,.09,z,4.1,.18,.28,C.wood);for(let x of [-1.35,1.35])box(x,.25,z,.16,.16,1.55,C.metal)}for(let z of [52,65,78,89])props.push({x:0,z,type:'obstacle'});for(let z of [46,59,71,84,94])fruit.push({x:(z%2?2:-2),y:1.2,z,got:false});fruitLine(0,3,29,0,10);fruitLine(0,100,116,0,8);enemy(0,15);enemy(1,111);finish=119;boss={name:"Ember Crusher",x:0,z:112,y:0,hp:4,max:4,hit:0,dead:false,kind:1}}
  if(i===2){flag(-2,34,.8);flag(0,82,2);fruitLine(0,4,23);fruitLine(-2,29,41,.8,6);fruitLine(2,49,60,1.4,7);fruitLine(0,69,88,2,9);enemy(0,16);enemy(-2,37,.8);enemy(2,56,1.4);enemy(0,78,2);boss={name:"Stoneback Warden",x:0,z:108,y:2,hp:6,max:6,hit:0,dead:false,kind:2};finish=120}
+ if(i>=3){for(let z=18;z<120;z+=25)enemy((z%3)-1,z,.35*(z%4));fruitLine(0,4,110,1.2,18);flag(0,55,0);finish=124;boss={name:i===9?'GIANT GORILLA KING':'Jungle Guardian '+(i-2),x:0,z:116,y:i===9?3.5:1.5,hp:i===9?18:5+i,max:i===9?18:5+i,hit:0,dead:false,kind:i%3,giant:i===9}}
  // Distant terrain and atmosphere.
  box(0,-5,60,160,.4,180,i===1?rgb('553d3b'):C.water);
  for(let j=0;j<32;j++){let x=(j%2?1:-1)*(14+rand()*30),z=rand()*150-8,h=6+rand()*18;mesh(rockMesh,x,h/2-5,z,8+rand()*15,h,10+rand()*10,i===1?rgb('56464a'):rgb('527b69'),0,rand()*PI);if(i!==1&&rand()<.5)tree(x,h-5,z)}
  if(i===1){for(let z=0;z<130;z+=8){for(let x of [-11,11]){box(x,3,z,1,8,1,C.wood);orb(x,5,z,.9,1.3,.9,C.gold2)}box(0,7.4,z,23,.7,1.1,C.wood)}}
  stat=verts;gl.bindBuffer(gl.ARRAY_BUFFER,staticBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(stat),gl.STATIC_DRAW);staticCount=stat.length/9;verts=[];
- checkpoint={x:0,y:0,z:2};Object.assign(player,{...checkpoint,vx:0,vy:0,vz:0,dir:0,ground:true,walk:0});cam=[0,5,-8];$('levelName').textContent=(i+1)+' / 3 · '+names[i];$('objective').textContent=['Use the cannon • defeat the Mossback Guardian','Ride the rails • dodge rocks • defeat the Ember Crusher','Defeat the Warden with rolls, barrels or ground pounds'][i];updateHUD();
+ checkpoint={x:0,y:0,z:2};Object.assign(player,{...checkpoint,vx:0,vy:0,vz:0,dir:0,ground:true,walk:0});cam=[0,5,-8];$('levelName').textContent=(i+1)+' / 10 · '+names[i];$('objective').textContent=i===9?'Defeat the GIANT GORILLA KING!':(i<3?['Use the cannon • defeat the Mossback Guardian','Ride the rails • dodge rocks • defeat the Ember Crusher','Defeat the Warden with rolls, barrels or ground pounds'][i]:'Explore the level and defeat its guardian');updateHUD();
 }
 function banana(x,y,z,a){for(let j=0;j<5;j++){let q=-1.05+j*.51;orb(x+cos(a)*sin(q)*.29,y-cos(q)*.28,z+sin(a)*sin(q)*.29,.19,.32,.19,C.gold,0,a,-q)}orb(x+cos(a)*.29,y-.12,z+sin(a)*.29,.10,.13,.10,C.gold2)}
 function avatar(x,y,z,dir,walk,roll=false,pnd=false){let s=sin(walk),c=cos(walk),bounce=roll?0:Math.abs(s)*.06;function part(m,lx,ly,lz,w,h,d,col,rx=0,rz=0){let xx=x+cos(dir)*lx+sin(dir)*lz,zz=z-sin(dir)*lx+cos(dir)*lz;mesh(m,xx,y+ly+bounce,zz,w,h,d,col,rx,dir,rz)}
@@ -138,7 +140,7 @@ function step(dt){let a=actions();clock+=dt;t+=dt;if(clock>toastUntil)$('message
  for(let b of barrels){b.life-=dt;b.x+=b.vx*dt;b.z+=b.vz*dt;b.vy-=12*dt;b.y+=b.vy*dt;let f=floorAt(b.x,b.z);if(b.y<f+.45){b.y=f+.45;b.vy=0}for(let e of enemies)if(!e.dead&&Math.hypot(e.x-b.x,e.z-b.z)<1&&Math.abs(b.y-e.y)<2){kill(e);b.life=0}if(boss&&!boss.dead&&Math.hypot(boss.x-b.x,boss.z-b.z)<2&&Math.abs(b.y-boss.y)<3){hitBoss();b.life=0}}barrels=barrels.filter(b=>b.life>0);
  if(boss&&!boss.dead){boss.hit=Math.max(0,boss.hit-dt);let d=Math.hypot(p.x-boss.x,p.z-boss.z);if(p.z>94&&d>1.65){boss.x+=clamp((p.x-boss.x)*2,-2.6,2.6)*dt;boss.z+=clamp((p.z-boss.z)*2,-2.6,2.6)*dt;boss.z=clamp(boss.z,stage===0?94:99,finish-2);boss.x=clamp(boss.x,-7,7)}if(d<2.35&&Math.abs(p.y-boss.y)<2.1){if(attack>0||pound)hitBoss();else if(invuln<=0&&boss.hit<=0){damage(boss.name+' hit');}}}
  for(let q of particles){q.life-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.vy-=9*dt}particles=particles.filter(q=>q.life>0);
- if(p.z>finish-1.1&&Math.abs(p.x)<3&&p.ground&&(!boss||boss.dead)){score+=500;sfx('win');if(stage<2){setup(stage+1);toast(names[stage],3)}else showEnd(true)}
+ if(p.z>finish-1.1&&Math.abs(p.x)<3&&p.ground&&(!boss||boss.dead)){score+=500;sfx('win');if(stage<9){setup(stage+1);toast(names[stage],3)}else showEnd(true)}
  updateHUD()
 }
 setup(0);let last=performance.now();function frame(now){let dt=Math.min(.045,(now-last)/1000);last=now;step(dt);draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
