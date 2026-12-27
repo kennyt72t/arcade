@@ -138,11 +138,54 @@ function step(dt){let a=actions();clock+=dt;t+=dt;if(clock>toastUntil)$('message
  for(let f of fruit)if(!f.got&&Math.hypot(f.x-p.x,f.z-p.z)<1.25&&Math.abs(f.y-(p.y+.65))<1.4){f.got=true;bananaCount++;score+=50;sfx('fruit');burst(f.x,f.y,f.z,C.gold,5)}
  for(let cp of checkpoints)if(!cp.active&&Math.hypot(cp.x-p.x,cp.z-p.z)<2.8&&Math.abs(p.y-cp.y)<2){cp.active=true;const floor=floorAt(cp.x,cp.z);checkpoint={x:cp.x,y:Number.isFinite(floor)?floor:cp.y,z:cp.z};score+=100;sfx('save');toast('Checkpoint saved!')}
  for(let e of enemies){if(e.dead)continue;e.t+=dt;e.x=e.base+sin(e.t*1.8)*1.9;let d=Math.hypot(e.x-p.x,e.z-p.z);if(d<1.15&&Math.abs(p.y-e.y)<1.2){if(attack>0||p.vy< -2&&p.y>e.y+.3){kill(e);p.vy=5.5;p.ground=false}else if(invuln<=0){damage('Forest crawler hit');break}}}
- for(let b of barrels){b.life-=dt;b.x+=b.vx*dt;b.z+=b.vz*dt;b.vy-=12*dt;b.y+=b.vy*dt;let f=floorAt(b.x,b.z);if(b.y<f+.45){b.y=f+.45;b.vy=0}for(let e of enemies)if(!e.dead&&Math.hypot(e.x-b.x,e.z-b.z)<1&&Math.abs(b.y-e.y)<2){kill(e);b.life=0}if(boss&&!boss.dead&&Math.hypot(boss.x-b.x,boss.z-b.z)<2&&Math.abs(b.y-boss.y)<3){hitBoss();b.life=0}}barrels=barrels.filter(b=>b.life>0);
- if(boss&&!boss.dead){boss.hit=Math.max(0,boss.hit-dt);let d=Math.hypot(p.x-boss.x,p.z-boss.z);if(p.z>94&&d>1.65){boss.x+=clamp((p.x-boss.x)*2,-2.6,2.6)*dt;boss.z+=clamp((p.z-boss.z)*2,-2.6,2.6)*dt;boss.z=clamp(boss.z,stage===0?94:99,finish-2);boss.x=clamp(boss.x,-7,7)}if(d<2.35&&Math.abs(p.y-boss.y)<2.1){if(attack>0||pound)hitBoss();else if(invuln<=0&&boss.hit<=0){damage(boss.name+' hit');}}}
+ for(let b of barrels){b.life-=dt;b.x+=b.vx*dt;b.z+=b.vz*dt;b.vy-=12*dt;b.y+=b.vy*dt;let f=floorAt(b.x,b.z);if(b.y<f+.45){b.y=f+.45;b.vy=0}for(let e of enemies)if(!e.dead&&Math.hypot(e.x-b.x,e.z-b.z)<1&&Math.abs(b.y-e.y)<2){kill(e);b.life=0}if(boss&&!boss.dead&&Math.hypot(boss.x-b.x,boss.z-b.z)<(boss.giant?2.9:2)&&Math.abs(b.y-boss.y)<(boss.giant?5.2:3)){hitBoss();b.life=0}}barrels=barrels.filter(b=>b.life>0);
+ if(boss&&!boss.dead){boss.hit=Math.max(0,boss.hit-dt);let d=Math.hypot(p.x-boss.x,p.z-boss.z);if(p.z>94&&d>(boss.giant?2.5:1.65)){const speed=boss.giant?1.9:2.6;boss.x+=clamp((p.x-boss.x)*2,-speed,speed)*dt;boss.z+=clamp((p.z-boss.z)*2,-speed,speed)*dt;if(boss.giant){const arena=platforms[platforms.length-1],side=Math.max(0,arena.w/2-3.5);boss.x=clamp(boss.x,arena.x-side,arena.x+side);boss.z=clamp(boss.z,arena.z-arena.l/2+3.5,arena.z+arena.l/2-3.5);boss.y=floorAt(boss.x,boss.z)}else{boss.z=clamp(boss.z,stage===0?94:99,finish-2);boss.x=clamp(boss.x,-7,7)}}d=Math.hypot(p.x-boss.x,p.z-boss.z);if(d<(boss.giant?3.1:2.35)&&Math.abs(p.y-boss.y)<(boss.giant?4:2.1)){if(attack>0||pound)hitBoss();else if(invuln<=0&&boss.hit<=0){damage(boss.name+' hit');}}}
  for(let q of particles){q.life-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.vy-=9*dt}particles=particles.filter(q=>q.life>0);
  if(p.z>finish-1.1&&Math.abs(p.x)<3&&p.ground&&(!boss||boss.dead)){score+=500;sfx('win');if(stage<9){setup(stage+1);toast(names[stage],3)}else showEnd(true)}
  updateHUD()
 }
-function drawBoss(b){if(!b.giant)return drawNormalBoss(b);const s=2.05,orange=rgb('b95b0b'),cream=rgb('f2d9c4');orb(b.x,b.y+2.05,b.z,3.6*s,2.75*s,2.65*s,b.hit>0?C.red:orange);orb(b.x,b.y+1.85,b.z-2.15,2.15*s,1.7*s,.72*s,cream);orb(b.x,b.y+3.95,b.z-2.05,1.65*s,1.35*s,1.2*s,orange);for(let side of [-1,1]){orb(b.x+side*2.45*s,b.y+1.75,b.z,1.1*s,1.05*s,1.55*s,orange);orb(b.x+side*3.35*s,b.y+.65,b.z-.25,1.15*s,.85*s,1.3*s,cream);orb(b.x+side*.62*s,b.y+4.15,b.z-3.08,.43*s,.5*s,.2*s,cream);orb(b.x+side*.62*s,b.y+4.15,b.z-3.28,.2*s,.25*s,.1*s,C.black)}orb(b.x,b.y+3.45,b.z-3.08,.85*s,.34*s,.25*s,C.red);for(let j=0;j<5;j++)mesh(cone,b.x+sin(j*1.3)*.8*s,b.y+4.8*s,b.z+(j-2)*.5*s,.7*s,.9*s,.7*s,cream)}setup(0);let last=performance.now();function frame(now){let dt=Math.min(.045,(now-last)/1000);last=now;step(dt);draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+function drawGiantBoss(b){
+ const yaw=Math.atan2(player.x-b.x,player.z-b.z),fur=b.hit>0?C.red:rgb('8b492a'),darkFur=b.hit>0?C.red:rgb('633421'),face=rgb('9e8874'),skin=rgb('766252'),nostril=rgb('2f2521');
+ const point=(x,y,z)=>[b.x+cos(yaw)*x+sin(yaw)*z,b.y+y,b.z-sin(yaw)*x+cos(yaw)*z];
+ function part(x,y,z,w,h,d,col,rx=0,rz=0){let p=point(x,y,z);orb(p[0],p[1],p[2],w,h,d,col,rx,yaw,rz)}
+ function limb(a,c,width,depth,col){let p=point(...a),q=point(...c),v=sub(q,p),l=Math.hypot(...v),d=norm(v);orb((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2,width,l+width*.48,depth,col,Math.asin(clamp(d[2],-1,1)),0,Math.atan2(-d[0],d[1]))}
+ // Feet and bent, muscular legs rest on the arena floor.
+ for(let side of [-1,1]){
+  part(side*.93,.35,.16,1.55,.7,1.65,skin);
+  limb([side*.9,1.65,-.12],[side*1.05,.67,.02],1.38,1.27,darkFur);
+  part(side*1.05,.95,-.07,1.33,1.38,1.33,fur);
+ }
+ part(0,1.62,-.13,2.95,1.7,2.0,darkFur);
+ part(0,2.83,-.04,3.88,2.7,2.25,fur);
+ part(0,3.46,-.22,3.8,1.55,2.16,fur);
+ for(let side of [-1,1]){
+  // Chest and connected shoulder-to-knuckle arm silhouette.
+  part(side*.81,2.98,.98,1.53,1.43,.55,face,0,side*.08);
+  part(side*1.52,3.37,-.01,1.6,1.65,1.7,fur);
+  limb([side*1.72,3.30,0],[side*2.24,2.04,.13],1.39,1.35,fur);
+  limb([side*2.24,2.04,.13],[side*2.58,.77,.28],1.48,1.36,darkFur);
+  part(side*2.59,.46,.39,1.49,.85,1.33,skin);
+  for(let j=0;j<3;j++)part(side*2.59+(j-1)*.35,.32,.86,.38,.44,.38,face);
+ }
+ part(0,2.1,.94,1.57,1.28,.58,face);
+ // Gorilla head: heavy brow, small deep-set eyes, broad muzzle and strong jaw.
+ part(0,4.25,.10,2.05,1.82,1.78,darkFur);
+ part(0,4.54,-.02,1.93,1.44,1.62,fur);
+ for(let side of [-1,1]){
+  part(side*.95,4.28,.07,.44,.62,.43,face);
+  part(side*.93,4.29,.23,.22,.32,.15,skin);
+  part(side*.45,4.5,.83,.64,.44,.39,skin);
+  part(side*.4,4.51,1.03,.34,.24,.15,nostril);
+  part(side*.4,4.51,1.13,.19,.13,.08,rgb('d8bc7d'));
+  part(side*.4,4.51,1.18,.085,.105,.05,C.black);
+  part(side*.43,4.78,.91,.8,.34,.5,darkFur,0,-side*.13);
+ }
+ part(0,4.16,.86,1.53,.91,.79,face);
+ part(0,4.36,1.22,.61,.32,.36,skin);
+ for(let side of [-1,1])part(side*.15,4.35,1.39,.14,.105,.075,nostril);
+ part(0,3.94,1.22,.99,.14,.22,nostril);
+ part(0,3.80,.95,1.28,.46,.61,skin);
+}
+function drawBoss(b){if(b.giant)drawGiantBoss(b);else drawNormalBoss(b)}
+setup(0);let last=performance.now();function frame(now){let dt=Math.min(.045,(now-last)/1000);last=now;step(dt);draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
 </script></body></html>
