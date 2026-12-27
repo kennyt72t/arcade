@@ -246,7 +246,19 @@ function drawGiantBoss(b){
  if(open>.1)for(let side of [-1,1])part(side*.32,3.98+head,1.31,.15,.15,.14,C.white);
  part(0,3.80+head-open,.95,1.28,.46,.61,skin);
 }
-function drawDistinctBoss(b){drawNormalBoss(b);const y=b.y+2.8;
+function drawDistinctBoss(b){
+ const body=[C.leaf,rgb('b84b35'),C.rock,rgb('536fae'),rgb('9b9b9b'),rgb('4d9d59'),rgb('8b4d2c'),rgb('d5e9ed'),rgb('6f72c7')][b.kind]||C.rock;
+ orb(b.x,b.y+1.45,b.z,4.25,b.kind===4?3.6:2.8,3.15,b.hit>0?C.red:body);
+ const y=b.y+2.8;
+ if(b.kind===0){orb(b.x,b.y+1.5,b.z+.15,3.4,2.1,1.2,C.leaf);for(let a=0;a<8;a++)orb(b.x+cos(a*.785)*1.75,b.y+1.8+sin(a*.785)*.8,b.z+.6,.5,.8,.3,C.dark)}
+ if(b.kind===1){orb(b.x,b.y+1.2,b.z-1.65,2.1,1.4,1.8,C.red);for(let s of [-1,1])mesh(cone,b.x+s*1.1,b.y+2.5,b.z-2.3,.7,1.8,.7,C.cream,PI,0)}
+ if(b.kind===2){for(let s of [-1,1]){orb(b.x+s*1.6,b.y+2.1,b.z,1.4,2.5,1.3,C.rock);mesh(cone,b.x+s*1.3,b.y+3.6,b.z-.8,.6,1.7,.6,C.cream,0,s*.5)}}
+ if(b.kind===3){for(let s of [-1,1]){orb(b.x+s*2.7,b.y+2,b.z,2.2,.35,1.25,C.scarf,0,s*.25);mesh(cone,b.x+s*.75,b.y+3.5,b.z,.35,1.5,.35,C.gold,0,s*.35)}}
+ if(b.kind===4){for(let s of [-1,1]){orb(b.x+s*2.0,b.y+1.1,b.z-1.2,.45,2.2,.45,C.rock,0,s*.55);mesh(cone,b.x+s*.75,b.y+3.5,b.z-1.2,.7,1.6,.7,C.cream,PI,0)}}
+ if(b.kind===5){for(let s of [-1,1]){orb(b.x+s*2.2,b.y+1.6,b.z-1.3,.4,1.8,.4,C.red,0,s*.7);orb(b.x+s*2.8,b.y+1.6,b.z-2,.25,1.2,.25,C.red,0,s*.8)}}
+ if(b.kind===6){orb(b.x,b.y+1.1,b.z-2.4,2.3,1.3,1.5,C.choc);for(let s of [-1,1])mesh(cone,b.x+s*.8,b.y+1.15,b.z-3,.55,1.3,.55,C.cream,PI,0)}
+ if(b.kind===7){orb(b.x,b.y+1.7,b.z,4.2,3.4,3.1,C.cream);for(let s of [-1,1])orb(b.x+s*1.15,b.y+3.8,b.z,.7,1.4,.7,C.white)}
+ if(b.kind===8){for(let s of [-1,1]){mesh(cone,b.x+s*1.1,b.y+3.7,b.z,.45,1.8,.45,C.gold,0,s*.3);orb(b.x+s*2.6,b.y+2,b.z,1.8,.3,1.1,C.gold,0,s*.3)}}
  if(b.kind===0)for(let a=0;a<8;a++)orb(b.x+cos(a*.785)*1.55,y+sin(a*.785)*.7,b.z+.2,.42,.7,.28,C.leaf);
  if(b.kind===1)for(let s of [-1,1])mesh(cone,b.x+s*1.15,y+.2,b.z-.3,.55,1.4,.55,C.cream,0,s*.55);
  if(b.kind===2)for(let s of [-1,1])orb(b.x+s*1.1,y-.4,b.z-.8,.7,1.6,.45,C.rock,0,s*.5);
