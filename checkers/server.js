@@ -1,7 +1,196 @@
-const http=require('http'),fs=require('fs'),path=require('path'),{WebSocketServer}=require('ws');
-const rooms=new Map();const initial=()=>Array.from({length:8},(_,r)=>Array.from({length:8},(_,c)=>(r+c)%2===1?(r<3?{side:'b',king:false}:r>4?{side:'r',king:false}:null):null));const inside=(r,c)=>r>=0&&r<8&&c>=0&&c<8;const other=s=>s==='r'?'b':'r';
-function pieceMoves(b,r,c,capsOnly=false){let p=b[r][c];if(!p)return[];let dirs=p.king?[-1,1]:[p.side==='r'?-1:1],normal=[],caps=[];for(let dr of dirs)for(let dc of [-1,1]){let nr=r+dr,nc=c+dc;if(!inside(nr,nc))continue;if(!b[nr][nc]&&!capsOnly)normal.push({from:[r,c],to:[nr,nc]});else if(b[nr][nc]&&b[nr][nc].side!==p.side&&inside(nr+dr,nc+dc)&&!b[nr+dr][nc+dc])caps.push({from:[r,c],to:[nr+dr,nc+dc],jump:[nr,nc]})}return caps.length?caps:normal}
-function allMoves(b,side,forced=null){let moves=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]?.side===side&&(!forced||(forced[0]===r&&forced[1]===c)))moves.push(...pieceMoves(b,r,c,!!forced));let captures=moves.filter(m=>m.jump);return captures.length?captures:forced?[]:moves}
-function send(ws,obj){if(ws?.readyState===1)ws.send(JSON.stringify(obj))}function publish(room,msg=''){for(let side of ['r','b'])send(room.players[side],{type:'state',code:room.code,yourSide:side,ready:!!(room.players.r&&room.players.b),board:room.board,turn:room.turn,forced:room.forced,gameOver:room.gameOver,message:msg})}
-const server=http.createServer((req,res)=>{let url=new URL(req.url,'http://localhost');if(url.pathname==='/healthz'){res.writeHead(200);return res.end('OK')}if(url.pathname!=='/'&&url.pathname!=='/index.html'){res.writeHead(404);return res.end('Not found')}fs.readFile(path.join(__dirname,'index.html'),(err,data)=>{if(err){res.writeHead(500);return res.end('Missing index.html')}res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});res.end(data)})});const wss=new WebSocketServer({server,maxPayload:4096});
-wss.on('connection',ws=>{ws.on('error',()=>{});ws.on('message',raw=>{if(raw.length>3000)return;let d;try{d=JSON.parse(raw)}catch{return}if(!d||typeof d!=='object')return;if((d.type==='create'||d.type==='join')&&ws.room)return send(ws,{type:'error',message:'Already in a room.'});if(d.type==='create'){let code;do{code=Math.random().toString(36).slice(2,8).toUpperCase()}while(rooms.has(code));let room={code,board:initial(),turn:'r',forced:null,gameOver:false,players:{r:ws,b:null}};rooms.set(code,room);ws.room=code;ws.side='r';publish(room);return}if(d.type==='join'){let code=String(d.code||'').toUpperCase(),room=rooms.get(code);if(!room)return send(ws,{type:'error',message:'Room not found. Ask your friend for the room code.'});if(room.players.b)return send(ws,{type:'error',message:'Room is full.'});room.players.b=ws;ws.room=code;ws.side='b';publish(room,'Game started!');return}if(d.type==='move'){let room=rooms.get(ws.room);if(!room||!room.players.r||!room.players.b||room.gameOver||ws.side!==room.turn)return;let m=allMoves(room.board,room.turn,room.forced).find(x=>JSON.stringify(x.from)===JSON.stringify(d.move?.from)&&JSON.stringify(x.to)===JSON.stringify(d.move?.to));if(!m)return send(ws,{type:'error',message:'That move is not allowed.'});let [r,c]=m.from,[nr,nc]=m.to,p=room.board[r][c];room.board[r][c]=null;room.board[nr][nc]=p;if(m.jump)room.board[m.jump[0]][m.jump[1]]=null;let promoted=!p.king&&((p.side==='r'&&nr===0)||(p.side==='b'&&nr===7));if(promoted)p.king=true;room.forced=null;if(m.jump&&!promoted&&allMoves(room.board,room.turn,m.to).length)room.forced=m.to;else room.turn=other(room.turn);if(!allMoves(room.board,room.turn,room.forced).length)room.gameOver=true;publish(room,room.gameOver?'Game over!':'');return}});ws.on('close',()=>{let room=rooms.get(ws.room);if(!room||room.players[ws.side]!==ws)return;rooms.delete(ws.room);for(let s of ['r','b'])if(room.players[s]&&room.players[s]!==ws){send(room.players[s],{type:'error',message:'Your opponent disconnected. Create a new room to play again.'});room.players[s].close()}})});server.listen(process.env.PORT||3000,'0.0.0.0',()=>console.log('Checkers server running'));
+'use strict';
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const { randomBytes, randomInt } = require('node:crypto');
+const { WebSocketServer, WebSocket } = require('ws');
+const { start, other, advance } = require('./rules');
+
+const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const send = (ws, data) => {
+  if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(data));
+};
+const error = (ws, message) => send(ws, { type: 'error', message });
+const cleanName = (name) =>
+  Array.from(
+    (typeof name === 'string' ? name : '')
+      .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '')
+      .trim(),
+  )
+    .slice(0, 24)
+    .join('');
+const online = (player) => player?.socket?.readyState === WebSocket.OPEN;
+const ready = (room) => online(room.r) && online(room.b);
+const assets = new Map(
+  ['index.html', 'game.js', 'rules.js', 'styles.css'].map((file) => [
+    '/' + file,
+    fs.readFileSync(path.join(__dirname, file)),
+  ]),
+);
+
+function createServer({ graceMs = 5 * 60 * 1000 } = {}) {
+  const rooms = new Map();
+  const server = http.createServer((req, res) => {
+    const url = req.url.split('?')[0];
+    if (url === '/healthz') return res.end('OK');
+    const file = url === '/' ? '/index.html' : url;
+    if (!assets.has(file)) {
+      res.writeHead(404);
+      return res.end('Not found');
+    }
+    const type = file.endsWith('.js')
+      ? 'text/javascript'
+      : file.endsWith('.css')
+        ? 'text/css'
+        : 'text/html';
+    res.writeHead(200, {
+      'Content-Type': type + '; charset=utf-8',
+      'Cache-Control': 'no-cache',
+      'Referrer-Policy': 'no-referrer',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    res.end(assets.get(file));
+  });
+  const sockets = new WebSocketServer({ server, maxPayload: 4096 });
+  function publish(room) {
+    room.version++;
+    for (const side of ['r', 'b']) {
+      const player = room[side];
+      if (!online(player)) continue;
+      send(player.socket, {
+        type: 'state',
+        ...room.game,
+        code: room.code,
+        version: room.version,
+        yourSide: side,
+        token: player.token,
+        quick: room.quick,
+        ready: ready(room),
+        names: { r: room.r.name, b: room.b?.name ?? null },
+        rematch: { r: room.r.again, b: !!room.b?.again },
+      });
+    }
+  }
+  function remove(room, reason) {
+    if (!rooms.delete(room.code)) return;
+    for (const player of [room.r, room.b]) {
+      if (!player) continue;
+      clearTimeout(player.timeout);
+      if (player.socket) {
+        player.socket.room = null;
+        send(player.socket, { type: 'ended', message: reason });
+        player.socket.close();
+      }
+    }
+  }
+  function attach(room, side, socket, name) {
+    const player = (room[side] ??= {
+      name: cleanName(name) || (side === 'r' ? 'Red' : 'Black'),
+      token: randomBytes(24).toString('hex'),
+      again: false,
+    });
+    clearTimeout(player.timeout);
+    if (player.socket) {
+      // A refresh may reconnect before the previous WebSocket has closed.
+      player.socket.room = null;
+      send(player.socket, { type: 'ended', message: 'You resumed the match in another tab.' });
+      player.socket.close();
+    }
+    socket.room = room;
+    socket.side = side;
+    player.socket = socket;
+    publish(room);
+  }
+  function handle(ws, data) {
+    const { type, name } = data;
+    const current = ws.room;
+    if (!current) {
+      const code = typeof data.code === 'string' ? data.code.trim().toUpperCase() : '';
+      if (type === 'join' || type === 'resume') {
+        const room = rooms.get(code);
+        if (!room) return error(ws, 'Room not found. Check the code or start a new room.');
+        if (type === 'resume') {
+          const side = ['r', 'b'].find((s) => room[s] && room[s].token === data.token);
+          if (!side) return error(ws, 'This seat is no longer available.');
+          return attach(room, side, ws);
+        }
+        if (room.b || room.quick) return error(ws, 'Room is full or reserved. Try another code.');
+        return attach(room, 'b', ws, name);
+      }
+      if (type !== 'create' && type !== 'quick') return error(ws, 'Create or join a room first.');
+      if (type === 'quick') {
+        for (const room of rooms.values()) {
+          if (room.quick && !room.b && online(room.r)) return attach(room, 'b', ws, name);
+        }
+      }
+      if (rooms.size >= 1000) return error(ws, 'All rooms are busy. Try again soon.');
+      let newCode;
+      do {
+        newCode = Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join('');
+      } while (rooms.has(newCode));
+      const room = { code: newCode, game: start(), quick: type === 'quick', version: 0, r: null, b: null };
+      rooms.set(newCode, room);
+      return attach(room, 'r', ws, name);
+    }
+    const side = ws.side;
+    if (current[side].socket !== ws) return;
+    if (type === 'leave') return remove(current, 'Your opponent left the room.');
+    if (!ready(current)) return error(ws, 'Wait for both players to connect.');
+    if (type === 'rematch') {
+      if (!current.game.gameOver) return error(ws, 'Finish this match before playing again.');
+      current[side].again = true;
+      if (current.r.again && current.b.again) {
+        current.game = start();
+        current.r.again = current.b.again = false;
+      }
+      return publish(current);
+    }
+    if (type !== 'move' || current.game.gameOver || side !== current.game.turn)
+      return error(ws, 'Wait for your turn.');
+    if (data.version !== current.version) return error(ws, 'The board changed. Try your move again.');
+    const game = advance(current.game, data.move);
+    if (!game) return error(ws, 'Choose a highlighted move.');
+    current.game = game;
+    publish(current);
+  }
+  sockets.on('connection', (ws) => {
+    ws.alive = true;
+    ws.on('pong', () => {
+      ws.alive = true;
+    });
+    ws.on('error', () => ws.terminate());
+    ws.on('message', (raw) => {
+      let data;
+      try {
+        data = JSON.parse(raw);
+      } catch {
+        return;
+      }
+      if (data && typeof data === 'object') handle(ws, data);
+    });
+    ws.on('close', () => {
+      const room = ws.room,
+        player = room?.[ws.side];
+      if (!player || player.socket !== ws) return;
+      player.socket = null;
+      player.timeout = setTimeout(() => remove(room, 'Your opponent did not reconnect in time.'), graceMs);
+      player.timeout.unref();
+      publish(room);
+    });
+  });
+  const heartbeat = setInterval(() => {
+    for (const ws of sockets.clients) {
+      if (!ws.alive) ws.terminate();
+      else if (ws.readyState === WebSocket.OPEN) {
+        ws.alive = false;
+        ws.ping();
+      }
+    }
+  }, 20000);
+  heartbeat.unref();
+  server.on('close', () => clearInterval(heartbeat));
+  return server;
+}
+if (require.main === module)
+  createServer().listen(process.env.PORT || 3000, '0.0.0.0', () => console.log('Checkers server running'));
+module.exports = { createServer };
