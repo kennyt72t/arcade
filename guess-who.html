@@ -30,10 +30,10 @@ em{color:var(--gold);font-style:normal}
 #statusText{flex:1 1 270px}
 #scoreText{font-weight:bold;color:var(--cyan);white-space:nowrap}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
-.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.1vw,14px)}
-.card{background:#f9f5ea;padding:5px;position:relative;border-radius:15px;box-shadow:0 5px #93a3c4,0 9px 12px #0003}
-.card svg{display:block;border-radius:11px;width:100%;background:var(--paper);aspect-ratio:1.13;max-height:18vh}
-.name{display:block;padding:5px 0 2px;line-height:1.1;font-size:1.06rem;letter-spacing:-.02em}
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 10px}
+.card{background:#f9f5ea;padding:4px;position:relative;border-radius:13px;box-shadow:0 4px #93a3c4,0 8px 10px #0003}
+.card svg{display:block;border-radius:9px;width:100%;background:var(--paper);aspect-ratio:1.06;max-height:clamp(78px,calc(20vh - 83px),131px)}
+.name{display:block;padding:4px 0 1px;line-height:1.1;font-size:1rem;letter-spacing:-.02em}
 .card:disabled{opacity:1}
 .card.out{opacity:.35;filter:grayscale(1);box-shadow:none;transform:translateY(3px)}
 .card.out:after{content:"×";display:grid;place-items:center;position:absolute;inset:0;border-radius:inherit;color:white;background:#101c3faa;font-size:4rem}
@@ -69,16 +69,25 @@ dialog button.primary,#passBtn{width:100%;margin:6px 0}
 #pass[open]{display:grid;place-items:center}
 #pass div{width:min(100%,370px)}
 #passBtn{font-size:1.02rem}
+@media(min-width:871px) and (max-height:870px){
+ main{padding:12px 22px}header{margin-bottom:10px}h1{font-size:2.4rem}
+ .status{margin-bottom:12px;padding:9px 14px}
+ .board{gap:10px}.card svg{max-height:clamp(72px,calc(20vh - 70px),106px)}
+ .panel{padding:13px}.side{gap:11px}.questions button{padding:9px 4px}
+ .log{max-height:76px}
+}
 @media(max-width:870px){
  .layout{grid-template-columns:1fr}.side{grid-template-columns:1.2fr 1fr;align-items:start}.side section:last-child{grid-column:1/-1}
- .card svg{max-height:15vh}.card{padding:4px}.board{gap:12px}
+ .card svg{max-height:13vh}.board{gap:10px}
 }
 @media(max-width:600px){
  header{margin-bottom:12px}.kicker{font-size:.75rem;letter-spacing:.07em}header button{padding:10px;font-size:.88rem}
  .layout,.side{gap:12px}.side{grid-template-columns:1fr}.status,.panel{padding:12px}
  .status{font-size:.92rem;margin-bottom:12px}#statusText{order:3;flex-basis:100%}#turnText{font-size:1rem}
- .board{gap:10px 7px}.card{padding:3px;border-radius:10px;box-shadow:0 3px #93a3c4}
- .card svg{border-radius:7px;aspect-ratio:1.02}.name{font-size:.87rem}
+ .board{gap:9px 6px}.card{padding:2px;border-radius:9px;box-shadow:0 3px #93a3c4}
+ .card svg{border-radius:7px;aspect-ratio:1}.name{font-size:clamp(.75rem,3.45vw,.92rem);letter-spacing:-.035em}
+ .card.out:after{font-size:2.8rem}
+ .card[aria-pressed=true]{box-shadow:0 0 0 3px var(--gold),0 5px #915c16}
  .questions button{padding:9px 4px}h2{margin-bottom:8px}
  .questions{gap:8px}.help{margin-top:9px}.art svg{width:22%}
 }
@@ -112,7 +121,7 @@ dialog button.primary,#passBtn{width:100%;margin:6px 0}
  <form id="setup">
   <div class="art" id="art" aria-hidden="true"></div>
   <h2 class="title" id="modalTitle">Guess <em>Who?</em></h2>
-  <p>Ask yes-or-no questions to find your mystery face before your opponent finds theirs.</p>
+  <p>25 faces. Ask yes-or-no questions to find your mystery face before your opponent finds theirs.</p>
   <div class="modes" role="group" aria-label="Game mode">
    <button type="button" id="singleBtn" aria-pressed="true">Single player</button>
    <button type="button" id="multiBtn" aria-pressed="false">2-player pass &amp; play</button>
@@ -127,18 +136,31 @@ dialog button.primary,#passBtn{width:100%;margin:6px 0}
 <dialog id="finish" aria-labelledby="winner"><div class="art" id="resultArt"></div><h2 id="winner"></h2><p id="recap"></p><button id="replay" class="primary">Play again</button><button id="change" class="secondary">Change players</button></dialog>
 <script>
 const people=[
- {name:'Alex',hair:'dark',glasses:1,hat:0,beard:0,smile:1,shirt:'#df343b',color:'red'},
- {name:'Bailey',hair:'red',glasses:0,hat:0,beard:0,smile:1,shirt:'#2275ed',color:'blue'},
- {name:'Casey',hair:'dark',glasses:1,hat:1,beard:1,smile:0,shirt:'#a483ff',color:'purple'},
- {name:'Drew',hair:'brown',glasses:0,hat:1,beard:0,smile:1,shirt:'#ffb545',color:'orange'},
- {name:'Emery',hair:'red',glasses:1,hat:0,beard:1,smile:1,shirt:'#52d49b',color:'green'},
- {name:'Frankie',hair:'blonde',glasses:0,hat:0,beard:0,smile:0,shirt:'#f06de0',color:'pink'},
- {name:'Gray',hair:'dark',glasses:1,hat:1,beard:1,smile:0,shirt:'#3058c7',color:'blue'},
- {name:'Harper',hair:'blonde',glasses:0,hat:0,beard:0,smile:1,shirt:'#e13741',color:'red'},
- {name:'Indigo',hair:'none',glasses:1,hat:0,beard:0,smile:1,shirt:'#f5ce4e',color:'yellow'},
- {name:'Jordan',hair:'brown',glasses:0,hat:1,beard:0,smile:0,shirt:'#45d6d0',color:'teal'},
- {name:'Kai',hair:'blonde',glasses:0,hat:0,beard:1,smile:1,shirt:'#ff8d4c',color:'orange'},
- {name:'Logan',hair:'red',glasses:1,hat:1,beard:0,smile:0,shirt:'#8dd96b',color:'green'}
+ {name:'Alex',hair:'dark',glasses:1,hat:0,beard:0,smile:1,shirt:'#df343b',color:'red',skin:'#e6a16b',paper:'#98d6da',style:'spikes'},
+ {name:'Bailey',hair:'red',glasses:0,hat:0,beard:0,smile:1,shirt:'#2275ed',color:'blue',skin:'#f4c29e',paper:'#ffc27d',long:true},
+ {name:'Casey',hair:'dark',glasses:1,hat:1,beard:1,smile:0,shirt:'#a483ff',color:'purple',skin:'#905333',paper:'#a7b0ec',trim:'#1c8492'},
+ {name:'Drew',hair:'brown',glasses:0,hat:1,beard:0,smile:1,shirt:'#ffb545',color:'orange',skin:'#efad82',paper:'#f9a4aa',long:true,trim:'#4367ba'},
+ {name:'Emery',hair:'red',glasses:1,hat:0,beard:1,smile:1,shirt:'#52d49b',color:'green',skin:'#a8643f',paper:'#fdc094'},
+ {name:'Frankie',hair:'blonde',glasses:0,hat:0,beard:0,smile:0,shirt:'#f06de0',color:'pink',skin:'#b97b55',paper:'#8fd6cd',long:true,style:'bangs'},
+ {name:'Gray',hair:'dark',glasses:1,hat:1,beard:1,smile:0,shirt:'#3058c7',color:'blue',skin:'#eeb487',paper:'#a2ddbf',trim:'#df526c'},
+ {name:'Harper',hair:'blonde',glasses:0,hat:0,beard:0,smile:1,shirt:'#e13741',color:'red',skin:'#9e573d',paper:'#ffb9ad',long:true},
+ {name:'Indigo',hair:'none',glasses:1,hat:0,beard:0,smile:1,shirt:'#f5ce4e',color:'yellow',skin:'#f2c5a2',paper:'#a5c5f4'},
+ {name:'Jordan',hair:'brown',glasses:0,hat:1,beard:0,smile:0,shirt:'#45d6d0',color:'teal',skin:'#78402b',paper:'#d5b4fa',long:true,trim:'#00877e'},
+ {name:'Kai',hair:'blonde',glasses:0,hat:0,beard:1,smile:1,shirt:'#ff8d4c',color:'orange',skin:'#d79960',paper:'#9ad8ed'},
+ {name:'Logan',hair:'red',glasses:1,hat:1,beard:0,smile:0,shirt:'#8dd96b',color:'green',skin:'#ce875e',paper:'#ffd985',long:true,trim:'#1c8492'},
+ {name:'Maya',hair:'dark',glasses:0,hat:0,beard:0,smile:1,shirt:'#20af6d',color:'green',skin:'#a76240',paper:'#ffb7b9',style:'buns',studs:true},
+ {name:'Nico',hair:'brown',glasses:1,hat:0,beard:1,smile:0,shirt:'#e02d3c',color:'red',skin:'#efb882',paper:'#a1d7ea',style:'quiff',round:true},
+ {name:'Olive',hair:'blonde',glasses:1,hat:1,beard:0,smile:1,shirt:'#245bd7',color:'blue',skin:'#995332',paper:'#bce2a8',trim:'#cc3973',cap:'beret',long:true},
+ {name:'Paz',hair:'red',glasses:0,hat:0,beard:0,smile:0,shirt:'#ef2e3d',color:'red',skin:'#ffceaa',paper:'#97ded0',style:'sweep',long:true,freckles:true},
+ {name:'Quinn',hair:'dark',glasses:1,hat:0,beard:0,smile:0,shirt:'#fabe2b',color:'yellow',skin:'#814630',paper:'#e7b1e7',style:'curls',round:true},
+ {name:'Ravi',hair:'dark',glasses:0,hat:1,beard:1,smile:1,shirt:'#116bed',color:'blue',skin:'#be754e',paper:'#f4c37c',trim:'#f2b62f',cap:'fedora'},
+ {name:'Sasha',hair:'blonde',glasses:1,hat:0,beard:0,smile:0,shirt:'#1d58cc',color:'blue',skin:'#f6b68d',paper:'#ebaccd',style:'pixie',round:true,studs:true},
+ {name:'Theo',hair:'none',glasses:0,hat:0,beard:1,smile:0,shirt:'#149b57',color:'green',skin:'#ac603d',paper:'#99caf4',beardColor:'#422a2a'},
+ {name:'Uma',hair:'brown',glasses:0,hat:1,beard:0,smile:0,shirt:'#236ae9',color:'blue',skin:'#d79a67',paper:'#fff09f',trim:'#7242b1',cap:'beret',long:true,studs:true},
+ {name:'Vince',hair:'red',glasses:1,hat:1,beard:1,smile:1,shirt:'#fec52d',color:'yellow',skin:'#f2b390',paper:'#8fdbdf',trim:'#2457a5',cap:'knit',round:true},
+ {name:'Wren',hair:'red',glasses:0,hat:1,beard:0,smile:1,shirt:'#23ad68',color:'green',skin:'#fbd0a5',paper:'#c9b9ff',trim:'#edbb3a',cap:'knit',style:'braids',freckles:true},
+ {name:'Xavi',hair:'blonde',glasses:0,hat:0,beard:1,smile:0,shirt:'#d83641',color:'red',skin:'#df905e',paper:'#a5dbc4',style:'quiff'},
+ {name:'Yara',hair:'dark',glasses:1,hat:0,beard:0,smile:1,shirt:'#2460dc',color:'blue',skin:'#995533',paper:'#ffb794',style:'braids',round:true,studs:true}
 ];
 const qs=[['Glasses?', 'glasses'],['Wearing a hat?', 'hat'],['Facial hair?', 'beard'],['Smiling?', 'smile'],['Red hair?', 'hair:red'],['Blond hair?', 'hair:blonde'],['Red shirt?', 'color:red'],['Blue shirt?', 'color:blue']];
 const $=id=>document.getElementById(id);
@@ -155,17 +177,37 @@ function splits(list,q){
 // Draw the same features the answers use, independent of system emoji fonts.
 function portrait(i){
  const p=people[i], ink='#241f38';
- const skin=['#e6a16b','#f4c29e','#905333','#efad82','#a8643f','#b97b55','#eeb487','#9e573d','#f2c5a2','#78402b','#d79960','#ce875e'][i];
- const paper=['#98d6da','#ffc27d','#a7b0ec','#f9a4aa','#fdc094','#8fd6cd','#a2ddbf','#ffb9ad','#a5c5f4','#d5b4fa','#9ad8ed','#ffd985'][i];
+ const {skin,paper,style,trim}=p;
  const hair={red:'#c74924',dark:'#302843',blonde:'#ffcf53',brown:'#6f392a',none:skin}[p.hair];
- const long=[1,3,5,7,9,11].includes(i);
- const hatColor=['#1c8492','#4367ba','#df526c','#00877e'][[2,3,6,9,11].indexOf(i)%4];
- const layers=long?'<path d="M19 86 Q11 79 22 47 C17 1 82 -1 79 45 Q91 83 80 87Z" fill="'+hair+'"/>':'';
- const fringe=p.hair==='none'?'':p.hat?
- '<path d="M22 50V28H78V51L71 39Q47 42 30 36L26 51Z" fill="'+hair+'"/>':
- i===0?'<path d="M23 46Q12 32 21 24L17 13L30 16Q45 0 73 10L68 16Q88 15 77 47L69 31Q45 40 32 29Z" fill="'+hair+'"/>':
- i===5?'<path d="M21 46Q12 11 45 9Q78 4 79 46L69 34L63 38L54 30L52 37L28 36Z" fill="'+hair+'"/>':
- '<path d="M22 48C8 25 30 5 49 10C71 3 89 30 78 49Q70 44 65 27Q54 42 31 37L26 49Z" fill="'+hair+'"/>';
+ let layers=p.long?'<path d="M19 86 Q11 79 22 47 C17 1 82 -1 79 45 Q91 83 80 87Z" fill="'+hair+'"/>':'';
+ if(style==='buns')layers=`<g fill="${hair}"><circle cx="22" cy="20" r="15"/><circle cx="78" cy="20" r="15"/><path d="M17 26L29 15M71 15L83 26" stroke="#ffbe56" stroke-width="4"/></g>`;
+ if(style==='braids')layers=[0,1].map(side=>`<g fill="${hair}" transform="${side?'translate(100 0) scale(-1 1)':''}">
+   <path d="M32 34Q10 33 20 59Q10 66 18 72Q10 77 17 84L13 94Q23 95 25 85Q33 82 27 73Q34 69 27 59Z"/>
+   <path d="M17 84L25 85" stroke="#ff6b92" stroke-width="4"/></g>`).join('');
+ const cuts={
+  spikes:'M23 46Q12 32 21 24L17 13L30 16Q45 0 73 10L68 16Q88 15 77 47L69 31Q45 40 32 29Z',
+  bangs:'M21 46Q12 11 45 9Q78 4 79 46L69 34L63 38L54 30L52 37L28 36Z',
+  quiff:'M24 48Q13 34 24 18Q19 11 24 5Q30 12 47 7Q78 -3 78 23Q85 33 76 48L70 31Q55 38 32 29Z',
+  sweep:'M24 51C3 20 33 1 57 10C79 9 88 40 76 52L67 24Q60 40 29 39Z',
+  pixie:'M24 47L15 30L22 31L15 16L28 18L26 10L41 12Q73 -4 82 27L77 46L69 29L57 36L56 28L35 38L37 30Z',
+  curls:'M24 46Q7 42 16 28Q10 15 25 15Q30 2 43 9Q54 -1 63 9Q78 3 79 18Q94 23 84 34Q88 42 77 48L70 35Q60 41 54 35Q46 43 37 34Q32 40 26 36Z',
+  buns:'M23 48Q12 7 50 11Q88 8 77 48Q63 42 50 25Q44 37 29 39Z',
+  braids:'M22 48C11 18 34 5 50 12C71 5 89 25 78 48Q68 44 50 26Q40 39 26 42Z',
+  underHat:'M22 50V28H78V51L71 39Q47 42 30 36L26 51Z',
+  classic:'M22 48C8 25 30 5 49 10C71 3 89 30 78 49Q70 44 65 27Q54 42 31 37L26 49Z'
+ };
+ const fringe=p.hair==='none'?'':`<path d="${p.hat?cuts.underHat:cuts[style]||cuts.classic}" fill="${hair}"/>`;
+ let hat='';
+ if(p.hat){
+  const hats={
+   fedora:'<path d="M23 28L30 8L50 13L70 8L77 28Z"/><path d="M25 23H75V32H25Z" fill="#493353"/><path d="M8 26Q50 32 92 26Q86 41 50 37Q14 41 8 26Z"/>',
+   beret:'<path d="M53 11L57 5" stroke-width="5"/><path d="M23 34Q1 31 13 17Q27 5 55 10Q80 13 79 31Z"/><path d="M23 30L78 27L77 35L24 38Z"/><circle cx="31" cy="21" r="4" fill="#ffe48e"/>',
+   knit:'<circle cx="50" cy="10" r="8" fill="#fff8e2"/><path d="M21 32Q21 13 50 13Q79 13 79 32Z"/><path d="M24 23H76" stroke="white" stroke-width="4"/><rect x="17" y="28" width="66" height="10" rx="4"/>',
+   classic:'<path d="M21 32Q20 10 43 9H57Q80 11 79 32Z"/><rect x="16" y="27" width="68" height="10" rx="5"/><path d="M47 18H53" stroke="white" stroke-width="4"/>'
+  };
+  hat=`<g fill="${trim}">${hats[p.cap||'classic']}</g>`;
+ }
+ const lenses=p.round?'<circle cx="37" cy="52" r="10.5"/><circle cx="63" cy="52" r="10.5"/>':'<rect x="26" y="44" width="21" height="17" rx="7"/><rect x="53" y="44" width="21" height="17" rx="7"/>';
  return `<svg viewBox="0 0 100 100" aria-hidden="true" style="--paper:${paper}" xmlns="http://www.w3.org/2000/svg">
  <circle cx="50" cy="64" r="43" fill="white" opacity=".26"/>
  <g stroke="${ink}" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">
@@ -176,13 +218,15 @@ function portrait(i){
  <g fill="${skin}"><circle cx="24" cy="53" r="7"/><circle cx="76" cy="53" r="7"/>
  <rect x="24" y="16" width="52" height="64" rx="${i%2?25:21}"/></g>
  ${fringe}
- ${p.hat?`<path fill="${hatColor}" d="M21 32Q20 10 43 9H57Q80 11 79 32Z"/><rect x="16" y="27" width="68" height="10" rx="5" fill="${hatColor}"/><path d="M47 18H53" stroke="white" stroke-width="4"/>`:''}
- ${p.beard?`<path fill="${hair}" d="M24 55Q30 65 37 61Q50 57 63 61Q70 65 76 55Q78 81 50 83Q22 81 24 55Z"/>`:''}
+ ${hat}
+ ${p.studs?'<g fill="#ffdf62"><circle cx="19" cy="60" r="3.7"/><circle cx="81" cy="60" r="3.7"/></g>':''}
+ ${p.freckles?'<path d="M30 59h.2M34 62h.2M38 59h.2M62 59h.2M66 62h.2M70 59h.2" stroke="#a35337" stroke-width="2.5"/>':''}
+ ${p.beard?`<path fill="${p.beardColor||hair}" d="M24 55Q30 65 37 61Q50 57 63 61Q70 65 76 55Q78 81 50 83Q22 81 24 55Z"/>`:''}
  <path d="M32 44Q37 41 42 44M58 44Q63 41 68 44" fill="none"/>
  <g fill="${ink}" stroke="none"><ellipse cx="37" cy="52" rx="2.9" ry="3.7"/><ellipse cx="63" cy="52" rx="2.9" ry="3.7"/></g>
  <path d="M49 54L47 59L51 60" stroke="#753b31" opacity=".58" fill="none"/>
- ${p.glasses?'<g fill="#f2ffff" fill-opacity=".16" stroke-width="3"><rect x="26" y="44" width="21" height="17" rx="7"/><rect x="53" y="44" width="21" height="17" rx="7"/><path d="M47 50Q50 48 53 50M26 48H21M74 48H79" fill="none"/></g>':''}
- ${p.smile?'<path d="M41 65Q50 67 59 65Q51 79 41 65Z" fill="white" stroke-width="1.8"/>':'<path d="M44 68H56" stroke="'+(p.beard?'#ffd9b1':ink)+'" stroke-width="2.8"/>'}
+ ${p.glasses?`<g fill="#f2ffff" fill-opacity=".16" stroke-width="3">${lenses}<path d="M47 50Q50 48 53 50M26 48H21M74 48H79" fill="none"/></g>`:''}
+ ${p.smile?'<path d="M41 65Q50 67 59 65Q51 79 41 65Z" fill="white" stroke-width="1.8"/>':'<path d="M44 68H56" stroke="'+(p.beard&&p.hair!=='blonde'?'#ffd9b1':ink)+'" stroke-width="2.8"/>'}
  </g></svg>`;
 }
 const portraits=all.map(portrait);
