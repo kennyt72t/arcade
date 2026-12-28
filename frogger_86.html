@@ -69,7 +69,7 @@
 </style></head><body>
 <header><div><small>NOCTURNAL_KEN'S 80'S RETRO ARCADE</small><h1>🐸 FROGGY 86</h1></div><a href="https://arcade-gtvq.onrender.com/">← Return to Arcade</a></header>
 <main class="wrap"><div class="hud"><div class="stat"><span>Score</span><strong id="score">00000</strong></div><div class="stat"><span>High score</span><strong id="best">00000</strong></div><div class="stat"><span>Lives</span><strong id="lives">♥ ♥ ♥</strong></div><div class="stat"><span>Level</span><strong id="level">01 / 05</strong></div><div class="stat"><span>Fireflies</span><strong id="fireflyCount"></strong><div id="fireflyDots" role="img"></div></div><div class="stat"><span>Time</span><strong id="time">60</strong><div class="timebar"><i id="meter"></i></div></div></div>
-<div class="stage"><canvas id="game" width="1100" height="680" aria-label="Three-dimensional frog crossing game"></canvas><div id="toast" class="toast" aria-live="polite"></div><div id="overlay" class="overlay"><div class="panel"><img id="trophy" src="golden-frog-trophy.webp" width="860" height="860" alt="Golden frog in sunglasses catching a fly atop a gold lily pad"><div><div class="big" id="symbol">🐸</div><h2 id="heading">Midnight Marsh Run</h2><p id="message">Dodge traffic and ride logs and turtles to the rescue dock. Catch all <b id="goal"></b> fireflies across five crossings to earn the Golden Frog Trophy. Look for two on each bank.</p>
+<div class="stage"><canvas id="game" width="1100" height="680" aria-label="Three-dimensional frog crossing game"></canvas><div id="toast" class="toast" aria-live="polite"></div><div id="overlay" class="overlay"><div class="panel"><img id="trophy" src="golden-frog-trophy.webp" width="860" height="860" alt="Golden frog in sunglasses catching a fly atop a gold lily pad"><div><div class="big" id="symbol">🐸</div><h2 id="heading">Midnight Marsh Run</h2><p id="message">Dodge traffic and ride logs and turtles to the rescue dock. Catch all <b id="goal"></b> fireflies across five crossings to earn the Golden Frog Trophy. Find two at the start and two at the checkpoint on each level.</p>
 <div id="results"><span>Final score<strong id="finalScore"></strong></span><span>High score<strong id="finalBest"></strong></span></div>
 <div class="choices">
  <button id="start" class="primary"><span id="actionText">▶ START GAME</span><small>Enter / Xbox A</small></button>
@@ -82,7 +82,7 @@
 const $=id=>document.getElementById(id), c=$('game'), ctx=c.getContext('2d');
 const W=1100,H=680, LIMIT=6.4, LAST=11, MAXLEVEL=5, TAU=Math.PI*2;
 let mode='ready', score=0, best=0, lives=3, level=1, time=60, clock=0, stageClock=0, lanes=[], frog, fireflies=[], hop=null, invul=0, maxRow=0, checkpoint=false, queued=null, muted=false, ac=null, notice=0, last=0, padState={dir:'',a:false,x:false,start:false}, prevMode='playing', delay=0, particles=[];
-const banks=[0,5,LAST], perBank=2, perLevel=banks.length*perBank, fireflyGoal=MAXLEVEL*perLevel;
+const banks=[0,5], perBank=2, perLevel=banks.length*perBank, fireflyGoal=MAXLEVEL*perLevel;
 let caught=0;
 $('goal').textContent=fireflyGoal;
 const dots=Array.from({length:perLevel},()=>$('fireflyDots').appendChild(document.createElement('i')));
@@ -127,8 +127,7 @@ function seedStage(){
  for(let z=1;z<LAST;z++){const type=stageSpecs[level-1][z-1];if(type==='safe')continue;const dir=(z+level)%2?1:-1;const water=type==='water';const species=water?(['log','turtle','log','gator','turtle'][(z-6+level-1)%5]):'car';const speed=(water? .61+(z%3)*.17 : 1.4+(z%3)*.36)*(1+(level-1)*.17)*dir;
  const spacing=water?5.25:5.6-(level-1)*.22;const items=[];for(let j=0;j<4;j++){let kind=species;if(!water)kind=(j+z)%3===0?'truck':'car';let len=kind==='truck'?2.45:kind==='car'?1.65:kind==='gator'?3.5:kind==='turtle'?3.45:3.7;items.push({x:-10+j*spacing+((z*1.67+level*.7)%spacing),len,kind,phase:j*1.7+z,color:['#f35f85','#22c9de','#ffb84c','#af75ff','#e6eedd'][(j+z*2)%5]})}lanes.push({z,type,dir,speed,spacing,items})}
  for(const z of banks)for(let j=0;j<perBank;j++){
-  // The dock ends a crossing on contact. Keep the far pair together on one side.
-  const x=z===LAST?(level%2?1:-1)*(3+2*j):((z*3+j*7+level*3)%11)-5;
+  const x=((z*3+j*7+level*3)%11)-5;
   fireflies.push({x,z,got:false,phase:j+z})
  }
  fireflyHud();
@@ -178,7 +177,7 @@ function die(reason){if(mode!=='playing')return;lives--;mode='dying';delay=.8;ho
 function land(){const row=Math.round(frog.z),l=laneAt(row);if(l&&l.type==='water'&&!support(l,frog.x)){die('Splash! Find a safe floating platform.');return}if(l&&l.type==='road'&&l.items.some(it=>Math.abs(frog.x-it.x)<it.len/2+.28)){die('Watch the traffic!');return}if(row>maxRow){add((row-maxRow)*20);maxRow=row}if(row===5&&!checkpoint){checkpoint=true;add(100);notify('Checkpoint reached!')}
  if(row===LAST){
   if(Math.abs(frog.x)<=2.2)finishCrossing();
-  else if(notice<=0&&!fireflies.some(f=>f.z===LAST&&!f.got))notify('Hop toward the glowing dock at center.')
+  else if(notice<=0)notify('Hop toward the glowing dock at center.')
  }
 }
 function finishCrossing(){
