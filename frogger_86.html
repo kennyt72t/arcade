@@ -28,7 +28,7 @@ function add(v){score+=v;if(score>best){best=score;try{localStorage.setItem('nk-
 function hud(){$('score').textContent=String(score).padStart(5,'0');$('best').textContent=String(best).padStart(5,'0');$('lives').textContent='♥ '.repeat(lives).trim()||'—';$('level').textContent=String(level).padStart(2,'0')+' / 05';$('time').textContent=Math.ceil(Math.max(0,time));$('meter').style.width=100*Math.max(0,time)/(65-3*level)+'%';$('meter').style.background=time<12?'#ff5570':'#a4ff68'}
 function overlay(icon,title,msg,button,sub){$('symbol').textContent=icon;$('heading').textContent=title;$('message').textContent=msg;$('start').textContent=button;$('sub').textContent=sub;$('overlay').hidden=false}
 function seedStage(){
- stageClock=0;time=65-3*level;maxRow=0;checkpoint=false;hop=null;queued=null;invul=0;particles=[];frog={x:0,z:0,y:0,face:0};lanes=[];fireflies=[];
+ stageClock=0;time=65-3*level;maxRow=0;checkpoint=false;hop=null;queued=null;invul=0;particles=[];frog={x:0,z:0,y:0,faceX:0,faceZ:-1};lanes=[];fireflies=[];
  for(let z=1;z<LAST;z++){const type=stageSpecs[level-1][z-1];if(type==='safe')continue;const dir=(z+level)%2?1:-1;const water=type==='water';const species=water?(['log','turtle','log','gator','turtle'][(z-6+level-1)%5]):'car';const speed=(water? .61+(z%3)*.17 : 1.4+(z%3)*.36)*(1+(level-1)*.17)*dir;
  const spacing=water?5.25:5.6-(level-1)*.22;const items=[];for(let j=0;j<4;j++){let kind=species;if(!water)kind=(j+z)%3===0?'truck':'car';let len=kind==='truck'?2.45:kind==='car'?1.65:kind==='gator'?3.5:kind==='turtle'?3.45:3.7;items.push({x:-10+j*spacing+((z*1.67+level*.7)%spacing),len,kind,phase:j*1.7+z,color:['#f35f85','#22c9de','#ffb84c','#af75ff','#e6eedd'][(j+z*2)%5]})}lanes.push({z,type,dir,speed,spacing,items})}
  for(let z of [0,5,11])for(let j=0;j<2;j++){const x=((z*3+j*7+level*3)%11)-5;fireflies.push({x,z,got:false,phase:j+z})}
@@ -41,7 +41,8 @@ function move(dx,dz){
  if(mode!=='playing')return;
  if(hop){queued=[dx,dz];return}
  // Turn when this input takes effect, including at a blocked edge.
- frog.face=dx;
+ frog.faceX=dx;
+ frog.faceZ=dz;
  const nx=clamp(frog.x+dx,-LIMIT,LIMIT), nz=clamp(frog.z+dz,0,LAST);
  if(nx===frog.x&&nz===frog.z)return;
  hop={x:frog.x,z:frog.z,nx,nz,t:0};
@@ -56,7 +57,7 @@ function land(){const row=Math.round(frog.z),l=laneAt(row);if(l&&l.type==='water
 function update(dt){clock+=dt;if(notice>0){notice-=dt;if(notice<=0)$('toast').classList.remove('show')}if(mode==='paused'||mode==='clear'||mode==='win'||mode==='over')return;
  stageClock+=dt;for(const l of lanes)for(const it of l.items){it.x+=l.speed*dt;const span=l.spacing*l.items.length;if(it.x>span/2)it.x-=span;if(it.x< -span/2)it.x+=span}
  if(mode==='ready')return;
- if(mode==='dying'){for(const p of particles){p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.vy-=7*dt;p.life-=dt}delay-=dt;if(delay<=0){if(lives<=0){mode='over';overlay('🐸','Game over','Final score: '+score.toLocaleString()+' • High score: '+best.toLocaleString(),'TRY AGAIN','Xbox A or Enter to restart')}else{frog={x:0,z:checkpoint?5:0,y:0,face:0};invul=.35;time=Math.max(20,time);mode='playing';particles=[];notify(checkpoint?'Back at checkpoint':'Try again!')}}return}
+ if(mode==='dying'){for(const p of particles){p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.vy-=7*dt;p.life-=dt}delay-=dt;if(delay<=0){if(lives<=0){mode='over';overlay('🐸','Game over','Final score: '+score.toLocaleString()+' • High score: '+best.toLocaleString(),'TRY AGAIN','Xbox A or Enter to restart')}else{frog={x:0,z:checkpoint?5:0,y:0,faceX:0,faceZ:-1};invul=.35;time=Math.max(20,time);mode='playing';particles=[];notify(checkpoint?'Back at checkpoint':'Try again!')}}return}
  time-=dt;invul=Math.max(0,invul-dt);if(time<=0){die('Time ran out!');return}
  if(hop){hop.t+=dt/.24;const f=clamp(hop.t,0,1);frog.x=hop.x+(hop.nx-hop.x)*f;frog.z=hop.z+(hop.nz-hop.z)*f;frog.y=Math.sin(f*Math.PI)*.85;if(f>=1){frog.x=hop.nx;frog.z=hop.nz;frog.y=0;hop=null;land();if(mode==='playing'&&queued){const q=queued;queued=null;move(...q)}}}else{const l=laneAt(frog.z);if(l&&l.type==='water'){if(support(l,frog.x)){frog.x+=l.speed*dt;if(Math.abs(frog.x)>LIMIT+.2)die('Drifted off the river!')}else die('Splash! The platform sank or slipped away.')}if(l&&l.type==='road'&&invul<=0&&l.items.some(it=>Math.abs(it.x-frog.x)<it.len/2+.28))die('Watch the traffic!')}
  if(mode==='playing')for(const f of fireflies)if(!f.got&&Math.abs(f.x-frog.x)<.65&&Math.abs(f.z-frog.z)<.35){f.got=true;add(75);sound('coin');notify('+75 Firefly!')}
@@ -97,13 +98,38 @@ function drawFrogProfile(x,base,z,dir,stretch){
  line([x+dir*.23,base+.26,z],[x+dir*.33,base+.21,z],'#345f28',1.5);
  line([x+dir*.33,base+.21,z],[x+dir*.55,base+.25,z],'#345f28',1.5)
 }
+function drawFrogRear(x,base,z,stretch){
+ // The head and forefeet are on the far side of the back.
+ for(const side of [-1,1]){
+  ball(x+side*.26,base+.10,z+.16+.07*stretch,.11,.09,'#5aa739');
+  ball(x+side*.32,base+.055,z+.20+.13*stretch,.13,.085,'#9cdb58');
+  ball(x+side*.21,base+.47,z+.19,.135,.135,'#7acb3e');
+ }
+ ball(x,base+.34,z+.18,.325,.20,'#91ef58');
+ ball(x,base+.215,z-.045,.37,.276,'#72d441');
+ for(const side of [-1,1]){
+  ellipse(x+side*.16,base+.35,z-.02,.06,.055,'#4ca039');
+  ellipse(x+side*.085,base+.22,z-.055,.045,.04,'#489637');
+  // Unfold the hind legs and fan the toes behind the frog in mid-hop.
+  const knee=x+side*(.345-.075*stretch);
+  const foot=x+side*(.435-.16*stretch), heel=z-.265-.34*stretch;
+  const thigh=z-.145-.10*stretch;
+  ball((knee+foot)/2,base+.067,(thigh+heel)/2,.115,.095+.12*stretch,'#469d35');
+  ball(knee,base+.115,thigh,.21,.155,'#59b839');
+  ball(foot,base+.02,heel,.134,.068,'#80c84a');
+  for(let toe=-1;toe<=1;toe++){
+   ball(foot+toe*.088,base+.005,heel-.10+.028*Math.abs(toe),.052,.04,'#a4e55d');
+  }
+ }
+}
 function drawFrog(){
- const {x,z,y,face}=frog;
+ const {x,z,y,faceX,faceZ}=frog;
  if(mode==='dying')return;
  const base=y+.12;
  ellipse(x,.025,z,.44,.25,'#00150e88');
  const stretch=hop?Math.sin(clamp(hop.t,0,1)*Math.PI):0;
- if(face)return drawFrogProfile(x,base,z,face,stretch);
+ if(faceX)return drawFrogProfile(x,base,z,faceX,stretch);
+ if(faceZ>0)return drawFrogRear(x,base,z,stretch);
  for(const side of [-1,1]){ball(x+side*.35,base+.04,z-.16-stretch*.12,.23,.12,'#3b973c');ball(x+side*.48,base+.015,z-.26,.19,.075,'#80c84a');ball(x+side*.28,base+.04,z+.19,.13,.10,'#9cdb58')}ball(x,base+.20,z,.36,.25,'#72d441');ball(x,base+.10,z-.05,.24,.13,'#e2ed8c');ball(x,base+.34,z+.16,.31,.20,'#91ef58');for(const side of [-1,1]){ball(x+side*.21,base+.49,z+.16,.13,.13,'#eaffbb');ball(x+side*.21,base+.52,z+.14,.067,.085,'#102823');ball(x+side*.23,base+.55,z+.14,.025,.027,'#ffffff')}line([x-.19,base+.30,z+.1],[x+.19,base+.30,z+.1],'#345f28',1.5)}
 function draw(){
  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1b2150');g.addColorStop(.42,'#102b47');g.addColorStop(1,'#0a111e');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
