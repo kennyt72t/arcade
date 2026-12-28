@@ -28,7 +28,7 @@ function add(v){score+=v;if(score>best){best=score;try{localStorage.setItem('nk-
 function hud(){$('score').textContent=String(score).padStart(5,'0');$('best').textContent=String(best).padStart(5,'0');$('lives').textContent='♥ '.repeat(lives).trim()||'—';$('level').textContent=String(level).padStart(2,'0')+' / 05';$('time').textContent=Math.ceil(Math.max(0,time));$('meter').style.width=100*Math.max(0,time)/(65-3*level)+'%';$('meter').style.background=time<12?'#ff5570':'#a4ff68'}
 function overlay(icon,title,msg,button,sub){$('symbol').textContent=icon;$('heading').textContent=title;$('message').textContent=msg;$('start').textContent=button;$('sub').textContent=sub;$('overlay').hidden=false}
 function seedStage(){
- stageClock=0;time=65-3*level;maxRow=0;checkpoint=false;hop=null;queued=null;invul=0;particles=[];frog={x:0,z:0,y:0,face:1};lanes=[];fireflies=[];
+ stageClock=0;time=65-3*level;maxRow=0;checkpoint=false;hop=null;queued=null;invul=0;particles=[];frog={x:0,z:0,y:0,face:0};lanes=[];fireflies=[];
  for(let z=1;z<LAST;z++){const type=stageSpecs[level-1][z-1];if(type==='safe')continue;const dir=(z+level)%2?1:-1;const water=type==='water';const species=water?(['log','turtle','log','gator','turtle'][(z-6+level-1)%5]):'car';const speed=(water? .61+(z%3)*.17 : 1.4+(z%3)*.36)*(1+(level-1)*.17)*dir;
  const spacing=water?5.25:5.6-(level-1)*.22;const items=[];for(let j=0;j<4;j++){let kind=species;if(!water)kind=(j+z)%3===0?'truck':'car';let len=kind==='truck'?2.45:kind==='car'?1.65:kind==='gator'?3.5:kind==='turtle'?3.45:3.7;items.push({x:-10+j*spacing+((z*1.67+level*.7)%spacing),len,kind,phase:j*1.7+z,color:['#f35f85','#22c9de','#ffb84c','#af75ff','#e6eedd'][(j+z*2)%5]})}lanes.push({z,type,dir,speed,spacing,items})}
  for(let z of [0,5,11])for(let j=0;j<2;j++){const x=((z*3+j*7+level*3)%11)-5;fireflies.push({x,z,got:false,phase:j+z})}
@@ -37,7 +37,16 @@ function seedStage(){
 function startGame(){score=0;lives=3;level=1;seedStage();mode='playing';$('overlay').hidden=true;sound('start');notify('Crossing 1 — reach the rescue dock!')}
 function action(){if(mode==='ready'||mode==='over'||mode==='win')startGame();else if(mode==='clear'){level++;seedStage();mode='playing';$('overlay').hidden=true;notify('Crossing '+level+' — faster traffic!')}else if(mode==='paused'){mode=prevMode;$('overlay').hidden=true;$('pause').textContent='⏸ Pause'}else if(mode==='playing')move(0,1)}
 function pause(){if(mode==='playing'||mode==='dying'){prevMode=mode;mode='paused';overlay('⏸','Paused','Catch your breath. Your crossing is saved.','▶ RESUME','Xbox A / Start or P to resume');$('pause').textContent='▶ Resume'}else if(mode==='paused')action()}
-function move(dx,dz){if(mode!=='playing')return;if(hop){queued=[dx,dz];return}const nx=clamp(frog.x+dx,-LIMIT,LIMIT), nz=clamp(frog.z+dz,0,LAST);if(nx===frog.x&&nz===frog.z)return;hop={x:frog.x,z:frog.z,nx,nz,t:0};if(dx)frog.face=dx; sound('hop')}
+function move(dx,dz){
+ if(mode!=='playing')return;
+ if(hop){queued=[dx,dz];return}
+ // Turn when this input takes effect, including at a blocked edge.
+ frog.face=dx;
+ const nx=clamp(frog.x+dx,-LIMIT,LIMIT), nz=clamp(frog.z+dz,0,LAST);
+ if(nx===frog.x&&nz===frog.z)return;
+ hop={x:frog.x,z:frog.z,nx,nz,t:0};
+ sound('hop')
+}
 function laneAt(z){return lanes.find(l=>l.z===Math.round(z))}
 function turtleDown(it){return Math.sin(stageClock*.67+it.phase)>.91}
 function turtleWarn(it){return Math.sin(stageClock*.67+it.phase)>.74}
@@ -47,7 +56,7 @@ function land(){const row=Math.round(frog.z),l=laneAt(row);if(l&&l.type==='water
 function update(dt){clock+=dt;if(notice>0){notice-=dt;if(notice<=0)$('toast').classList.remove('show')}if(mode==='paused'||mode==='clear'||mode==='win'||mode==='over')return;
  stageClock+=dt;for(const l of lanes)for(const it of l.items){it.x+=l.speed*dt;const span=l.spacing*l.items.length;if(it.x>span/2)it.x-=span;if(it.x< -span/2)it.x+=span}
  if(mode==='ready')return;
- if(mode==='dying'){for(const p of particles){p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.vy-=7*dt;p.life-=dt}delay-=dt;if(delay<=0){if(lives<=0){mode='over';overlay('🐸','Game over','Final score: '+score.toLocaleString()+' • High score: '+best.toLocaleString(),'TRY AGAIN','Xbox A or Enter to restart')}else{frog={x:0,z:checkpoint?5:0,y:0,face:1};invul=.35;time=Math.max(20,time);mode='playing';particles=[];notify(checkpoint?'Back at checkpoint':'Try again!')}}return}
+ if(mode==='dying'){for(const p of particles){p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.vy-=7*dt;p.life-=dt}delay-=dt;if(delay<=0){if(lives<=0){mode='over';overlay('🐸','Game over','Final score: '+score.toLocaleString()+' • High score: '+best.toLocaleString(),'TRY AGAIN','Xbox A or Enter to restart')}else{frog={x:0,z:checkpoint?5:0,y:0,face:0};invul=.35;time=Math.max(20,time);mode='playing';particles=[];notify(checkpoint?'Back at checkpoint':'Try again!')}}return}
  time-=dt;invul=Math.max(0,invul-dt);if(time<=0){die('Time ran out!');return}
  if(hop){hop.t+=dt/.24;const f=clamp(hop.t,0,1);frog.x=hop.x+(hop.nx-hop.x)*f;frog.z=hop.z+(hop.nz-hop.z)*f;frog.y=Math.sin(f*Math.PI)*.85;if(f>=1){frog.x=hop.nx;frog.z=hop.nz;frog.y=0;hop=null;land();if(mode==='playing'&&queued){const q=queued;queued=null;move(...q)}}}else{const l=laneAt(frog.z);if(l&&l.type==='water'){if(support(l,frog.x)){frog.x+=l.speed*dt;if(Math.abs(frog.x)>LIMIT+.2)die('Drifted off the river!')}else die('Splash! The platform sank or slipped away.')}if(l&&l.type==='road'&&invul<=0&&l.items.some(it=>Math.abs(it.x-frog.x)<it.len/2+.28))die('Watch the traffic!')}
  if(mode==='playing')for(const f of fireflies)if(!f.got&&Math.abs(f.x-frog.x)<.65&&Math.abs(f.z-frog.z)<.35){f.got=true;add(75);sound('coin');notify('+75 Firefly!')}
@@ -67,7 +76,35 @@ function drawCar(l,it){const x=it.x,z=l.z,d=l.dir,L=it.len;ellipse(x,.01,z,L*.55
 function drawPlatform(l,it){const x=it.x,z=l.z,L=it.len;if(it.kind==='log'){ellipse(x,.01,z,L*.55,.37,'#78c5ca44');box(x,.07,z,L,.24,.70,'#94522c');for(let i=0;i<5;i++){line([x-L/2+.15,.32,z-.30+i*.14],[x+L/2-.15,.32,z-.30+i*.14],'#5c301e',1)}for(const sign of [-1,1])box(x+sign*(L/2-.11),.09,z,.15,.24,.67,'#d39c5a')}
  else if(it.kind==='turtle'){const down=turtleDown(it), warn=turtleWarn(it);for(let j=-1;j<=1;j++){let xx=x+j*1.13;ellipse(xx,.02,z,.63,.31,'#b2ddeb55');if(down){ellipse(xx,.01,z,.47,.22,'#286c76');continue}for(let side of [-1,1])for(let k of [-1,1])ball(xx+k*.30,.08,z+side*.30,.18,.08,'#668e59');ball(xx,.23,z,.48,.25,warn&&Math.sin(clock*17)>0?'#df8f43':'#467b54');ball(xx+l.dir*.52,.16,z,.20,.12,'#92ac67');line([xx-.25,.43,z],[xx+.25,.43,z],'#a0ba6a',2)}}
  else{ellipse(x,0,z,L*.58,.30,'#7bd0cd33');box(x-l.dir*.15,.06,z,L*.82,.15,.48,'#416a37');for(let j=0;j<7;j++)box(x-l.dir*.15-L*.30+j*L*.10,.21,z,.14,.12,.18,'#779a4d');const head=x+l.dir*(L/2-.35);ball(head,.19,z,.37,.19,'#7c9f4c');for(const s of [-1,1]){ball(head-l.dir*.19,.34,z+s*.16,.10,.09,'#d5dc74');ball(head-l.dir*.15,.37,z+s*.16,.045,.045,'#101f14')}box(head+l.dir*.20,.13,z,.24,.05,.42,'#1b271d');for(let j=0;j<4;j++)box(head-l.dir*.03+j*l.dir*.08,.14,z-.22,.045,.07,.07,'#ffebbf')}}
-function drawFrog(){const {x,z,y}=frog;if(mode==='dying')return;const base=y+.12;ellipse(x,.025,z,.44,.25,'#00150e88');const stretch=hop?Math.sin(clamp(hop.t,0,1)*Math.PI):0;for(const side of [-1,1]){ball(x+side*.35,base+.04,z-.16-stretch*.12,.23,.12,'#3b973c');ball(x+side*.48,base+.015,z-.26,.19,.075,'#80c84a');ball(x+side*.28,base+.04,z+.19,.13,.10,'#9cdb58')}ball(x,base+.20,z,.36,.25,'#72d441');ball(x,base+.10,z-.05,.24,.13,'#e2ed8c');ball(x,base+.34,z+.16,.31,.20,'#91ef58');for(const side of [-1,1]){ball(x+side*.21,base+.49,z+.16,.13,.13,'#eaffbb');ball(x+side*.21,base+.52,z+.14,.067,.085,'#102823');ball(x+side*.23,base+.55,z+.14,.025,.027,'#ffffff')}line([x-.19,base+.30,z+.1],[x+.19,base+.30,z+.1],'#345f28',1.5)}
+function drawFrogProfile(x,base,z,dir,stretch){
+ // Offsets are measured toward the snout. Draw the far feet behind the body.
+ const part=(offset,height,depth,w,h,color)=>ball(x+dir*offset,base+height,z+depth,w,h,color);
+ const kick=.17*stretch, reach=.10*stretch;
+ part(-.41-kick,.01,.15,.17,.07,'#3b973c');
+ part(.29+reach,.02,.14,.13,.08,'#70b543');
+ part(-.11,.20,0,.35,.25,'#72d441');
+ part(.07,.12,-.04,.28,.14,'#e2ed8c');
+ part(-.37-kick,.025,-.14,.20,.07,'#80c84a');
+ part(-.24-kick*.5,.16,-.12,.21,.17,'#56b738');
+ part(.15+reach*.5,.14,-.13,.09,.15,'#72d441');
+ part(.24+reach,.015,-.15,.15,.07,'#9cdb58');
+ part(.26,.32,0,.33,.20,'#91ef58');
+ part(.22,.49,0,.15,.15,'#72d441');
+ part(.24,.50,-.015,.125,.13,'#eaffbb');
+ part(.285,.50,-.025,.067,.085,'#102823');
+ part(.305,.535,-.025,.024,.027,'#ffffff');
+ part(.49,.37,0,.023,.021,'#345f28');
+ line([x+dir*.23,base+.26,z],[x+dir*.33,base+.21,z],'#345f28',1.5);
+ line([x+dir*.33,base+.21,z],[x+dir*.55,base+.25,z],'#345f28',1.5)
+}
+function drawFrog(){
+ const {x,z,y,face}=frog;
+ if(mode==='dying')return;
+ const base=y+.12;
+ ellipse(x,.025,z,.44,.25,'#00150e88');
+ const stretch=hop?Math.sin(clamp(hop.t,0,1)*Math.PI):0;
+ if(face)return drawFrogProfile(x,base,z,face,stretch);
+ for(const side of [-1,1]){ball(x+side*.35,base+.04,z-.16-stretch*.12,.23,.12,'#3b973c');ball(x+side*.48,base+.015,z-.26,.19,.075,'#80c84a');ball(x+side*.28,base+.04,z+.19,.13,.10,'#9cdb58')}ball(x,base+.20,z,.36,.25,'#72d441');ball(x,base+.10,z-.05,.24,.13,'#e2ed8c');ball(x,base+.34,z+.16,.31,.20,'#91ef58');for(const side of [-1,1]){ball(x+side*.21,base+.49,z+.16,.13,.13,'#eaffbb');ball(x+side*.21,base+.52,z+.14,.067,.085,'#102823');ball(x+side*.23,base+.55,z+.14,.025,.027,'#ffffff')}line([x-.19,base+.30,z+.1],[x+.19,base+.30,z+.1],'#345f28',1.5)}
 function draw(){
  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1b2150');g.addColorStop(.42,'#102b47');g.addColorStop(1,'#0a111e');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
  const sky=ctx.createLinearGradient(0,0,0,140);sky.addColorStop(0,'#261c55');sky.addColorStop(1,'#ff7b7340');ctx.fillStyle=sky;ctx.fillRect(0,0,W,140);ctx.fillStyle='#f5bf8b';ctx.beginPath();ctx.arc(855,68,41,0,TAU);ctx.fill();for(let i=0;i<70;i++){ctx.fillStyle=i%5?'#ffffff70':'#7cf2ff';ctx.fillRect((i*173)%W,(i*47)%96,2,2)}
