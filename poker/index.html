@@ -115,12 +115,12 @@ function clearVoiceState(){stopVoice();voiceHand=-1;voiceLog=[];voiceTurn='';voi
 function spokenWinner(s){const winners=s.winners.map(i=>s.players[i]).filter(Boolean);if(!winners.length)return 'Hand complete.';if(winners.length===1){const w=winners[0];return w.name+' wins the hand'+(w.rank?' with '+w.rank:'')+'. '+w.won+' chips.'}return 'The winners of this hand are '+winners.map(w=>w.name+', '+w.won+' chips').join(', and ')+'.'}
 function speakLog(line){if(/^(Hand \d+|Draw round:)/i.test(line))return '';if(/ (checks|folds|calls \d+|bets \d+|raises to \d+)\.$/i.test(line))return line;let d=line.match(/^(.+) drew (\d+)\.$/i);if(d)return d[1]+' draws '+d[2]+(d[2]==='1'?' card.':' cards.');let k=line.match(/^(.+) stand pat\.$/i);if(k)return k[1]+' keeps all five cards.';return ''}
 function announceState(s){
- const log=s.log||[],newHand=voiceHand!==s.handNo;
+ const log=s.log||[],newHand=voiceHand!==s.handNo,wasMyTurn=!newHand&&voiceTurn.endsWith(':'+me);
  if(s.phase==='lobby'){voiceHand=s.handNo;voiceLog=log.slice();voiceTurn='';voiceEnded=false;instantFold=false;return}
  if(instantFold&&s.phase==='end'){stopVoice();say((s.players[me]?.name||name())+' folds. '+spokenWinner(s));voiceHand=s.handNo;voiceLog=log.slice();voiceTurn='end';voiceEnded=true;instantFold=false;return}
- if(newHand){voiceHand=s.handNo;voiceLog=[];voiceTurn='';voiceEnded=false;say('Hand '+s.handNo+'. Cards dealt.')}
+ if(newHand){voiceHand=s.handNo;voiceLog=[];voiceTurn='';voiceEnded=false}
  let overlap=Math.min(voiceLog.length,log.length);for(;overlap>0;overlap--){if(voiceLog.slice(-overlap).every((v,i)=>v===log[i]))break}
- const lines=log.slice(overlap).map(speakLog).filter(Boolean);if(lines.length)say(lines.join(' '));voiceLog=log.slice();
+ const ownName=s.players[me]?.name||name();const ownAction=wasMyTurn?log.slice(overlap).find(line=>line.startsWith(ownName+' ')&&speakLog(line)):null;if(ownAction)say(speakLog(ownAction));voiceLog=log.slice();
  if(s.phase==='end'){if(!voiceEnded){say(spokenWinner(s));voiceEnded=true}voiceTurn='end';return}
  const turn=s.phase+':'+s.turn;if(voiceTurn!==turn&&s.turn===me&&s.legal?.turn){const who=s.players[me]?.name||name();say(who+', it’s your turn. '+(s.phase==='draw'?'Draw round. Select up to three cards, then draw, or keep all five.':s.legal.need?'Call, raise, or fold.':'Check, bet, or fold.'))}voiceTurn=turn
 }
