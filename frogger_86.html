@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Froggy 86 | Nocturnal_Ken's 80's Retro Arcade</title>
 <style>
-*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#060b19;color:#dfffea;font-family:Arial,system-ui,sans-serif;min-height:100dvh}button,a{font:inherit;touch-action:manipulation}button:focus-visible,a:focus-visible{outline:3px solid #fff}header{max-width:1220px;margin:auto;padding:15px 18px 10px;display:flex;align-items:center;justify-content:space-between;gap:12px}header small{color:#90a8bc;font-size:11px;font-weight:bold;letter-spacing:2px}h1{margin:3px 0;font-size:clamp(26px,4.2vw,44px);font-style:italic;letter-spacing:-2px;color:#a4ff68;text-shadow:0 0 18px #46ff7a66}a,button{border:1px solid #39526a;color:#e3f8ff;background:#14273a;border-radius:9px;padding:11px 15px;text-decoration:none;cursor:pointer;font-weight:750}button:hover,a:hover{background:#21465a}.wrap{max-width:1220px;margin:auto;padding:0 14px 15px}.hud{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;padding:8px 0}.stat{background:#111c2d;border:1px solid #223c4b;border-radius:8px;padding:8px 12px;min-width:0}.stat span{display:block;font-size:10px;text-transform:uppercase;color:#a4b4c7;letter-spacing:1.2px}.stat strong{display:block;font-size:clamp(16px,3vw,25px);white-space:nowrap;color:#a4ff68;font-variant-numeric:tabular-nums}.stage{position:relative;overflow:hidden;border:1px solid #355b70;border-radius:16px;background:#081324;box-shadow:0 18px 55px #0009}canvas{display:block;width:100%;height:auto;aspect-ratio:1100/680;max-height:72vh;object-fit:contain}.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#030912b8;backdrop-filter:blur(3px);padding:12px}.overlay[hidden]{display:none}.panel{width:min(450px,96%);max-height:100%;overflow:auto;background:#101f30f2;border:1px solid #59a6a9;padding:clamp(15px,4vw,32px);text-align:center;border-radius:18px;box-shadow:0 16px 80px #000b}.panel .big{font-size:clamp(37px,7vw,70px);line-height:1}.panel h2{font-size:clamp(23px,5vw,36px);margin:12px 0;color:#b3ff6f}.panel p{font-size:14px;line-height:1.5;color:#c4dbdf}.primary{background:#a4f765;color:#13230c;border-color:#a4f765;font-size:17px;min-width:180px;padding:13px 22px}.primary:hover{background:#ceffaf}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;flex-wrap:wrap}.toolbar .hint{font-size:13px;color:#b3c9d8}.controls{display:flex;gap:6px;align-items:center}.controls button{min-width:44px;padding:10px 12px}.touch{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}.touch button{min-width:44px;padding:10px 14px}.touch .jump{background:#a4f765;color:#122410}.toast{position:absolute;left:50%;top:9%;transform:translateX(-50%);background:#0c2038dc;border:1px solid #9cf76a;padding:8px 16px;border-radius:8px;pointer-events:none;white-space:nowrap;font-weight:800;opacity:0;transition:opacity .15s}.toast.show{opacity:1}.timebar{height:4px;background:#26364b;margin-top:5px;border-radius:3px;overflow:hidden}.timebar i{display:block;width:100%;height:100%;background:#a4ff68}.legend{font-size:12px;color:#a5bbcd;text-align:center;padding:5px 0}@media(max-width:600px){header{padding:8px 10px}header small{font-size:8px;letter-spacing:1px}header a{font-size:11px;padding:9px}.wrap{padding:0 5px 8px}.stat{padding:7px 5px}.stat span{font-size:8px;letter-spacing:0}.toolbar{justify-content:center}.toolbar .hint{text-align:center;font-size:11px}.panel p{font-size:12px;margin:6px}.panel .big{font-size:32px}.panel h2{margin:5px 0}.primary{padding:8px 15px;font-size:14px}.panel{padding:10px}.legend{font-size:10px}}
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#060b19;color:#dfffea;font-family:Arial,system-ui,sans-serif;min-height:100dvh}button,a{font:inherit;touch-action:manipulation}button:focus-visible,a:focus-visible{outline:3px solid #fff}header{max-width:1220px;margin:auto;padding:15px 18px 10px;display:flex;align-items:center;justify-content:space-between;gap:12px}header small{color:#90a8bc;font-size:11px;font-weight:bold;letter-spacing:2px}h1{margin:3px 0;font-size:clamp(26px,4.2vw,44px);font-style:italic;letter-spacing:-2px;color:#a4ff68;text-shadow:0 0 18px #46ff7a66}a,button{border:1px solid #39526a;color:#e3f8ff;background:#14273a;border-radius:9px;padding:11px 15px;text-decoration:none;cursor:pointer;font-weight:750}button:hover,a:hover{background:#21465a}.wrap{max-width:1220px;margin:auto;padding:0 14px 15px}.hud{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;padding:8px 0}.stat{background:#111c2d;border:1px solid #223c4b;border-radius:8px;padding:8px 12px;min-width:0}.stat span{display:block;font-size:10px;text-transform:uppercase;color:#a4b4c7;letter-spacing:1.2px}.stat strong{display:block;font-size:clamp(16px,3vw,25px);white-space:nowrap;color:#a4ff68;font-variant-numeric:tabular-nums}.stage{position:relative;overflow:hidden;border:1px solid #355b70;border-radius:16px;background:#081324;box-shadow:0 18px 55px #0009}canvas{display:block;width:100%;height:auto;aspect-ratio:1100/680;max-height:72vh;object-fit:contain}.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#030912b8;backdrop-filter:blur(3px);padding:12px}.overlay[hidden]{display:none}.panel{width:min(450px,96%);max-height:100%;overflow:auto;background:#101f30f2;border:1px solid #59a6a9;padding:clamp(15px,4vw,32px);text-align:center;border-radius:18px;box-shadow:0 16px 80px #000b}.panel .big{font-size:clamp(37px,7vw,70px);line-height:1}.panel h2{font-size:clamp(23px,5vw,36px);margin:12px 0;color:#b3ff6f}.panel p{font-size:14px;line-height:1.5;color:#c4dbdf}.primary{background:#a4f765;color:#13230c;border-color:#a4f765;font-size:17px;min-width:180px;padding:13px 22px}.primary:hover{background:#ceffaf}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;flex-wrap:wrap}.toolbar .hint{font-size:13px;color:#b3c9d8}.controls{display:flex;gap:6px;align-items:center}.controls button{min-width:44px;padding:10px 12px}.touch{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}.touch button{min-width:44px;padding:10px 14px}.touch .jump{background:#a4f765;color:#122410}.toast{position:absolute;left:50%;top:9%;transform:translateX(-50%);background:#0c2038dc;border:1px solid #9cf76a;padding:8px 16px;border-radius:8px;pointer-events:none;white-space:nowrap;font-weight:800;opacity:0;transition:opacity .15s}.toast.show{opacity:1}.timebar{height:4px;background:#26364b;margin-top:5px;border-radius:3px;overflow:hidden}.timebar i{display:block;width:100%;height:100%;background:#a4ff68}.legend{font-size:12px;color:#a5bbcd;text-align:center;padding:5px 0}@media(max-width:600px){header{padding:8px 10px}header small{font-size:8px;letter-spacing:1px}header a{font-size:11px;padding:9px}.wrap{padding:0 5px 8px}.stat{padding:7px 5px}.stat span{font-size:8px;letter-spacing:0}.toolbar{justify-content:center}.toolbar .hint{text-align:center;font-size:11px}.panel p{font-size:12px;margin:6px}.panel .big{font-size:32px}.panel h2{margin:5px 0}.primary{padding:8px 15px;font-size:14px}.panel{padding:10px}.legend{font-size:10px}}
 
 .choices small{display:none}
 .game-over .choices{display:grid;grid-template-columns:1.35fr 1fr;gap:10px}
@@ -18,13 +18,63 @@
  .game-over .choices button{font-size:13px;padding:7px 2px}
  .game-over .choices small{font-size:11px;margin-top:3px}
 }
+
+#fireflyCount{color:#ffdb6e}
+#fireflyDots{display:flex;gap:4px;margin-top:3px}
+#fireflyDots i{flex:0 1 7px;aspect-ratio:1;border-radius:50%;background:#394558}
+#fireflyDots .caught{background:#ffe880;box-shadow:0 0 6px #ffbd3d99}
+.toast.unlocked{display:flex;align-items:center;gap:10px;border-color:#ffcf56;color:#ffde80}
+.toast.unlocked::before{content:"";width:42px;height:42px;border-radius:7px;background:url(golden-frog-trophy.webp) center/cover}
+#trophy,#results{display:none}
+.win #results{display:flex;justify-content:center;gap:2em;margin:16px 0 20px}
+#results span{color:#b0c6cd;font-size:11px;text-transform:uppercase;letter-spacing:1px}
+#results strong{display:block;color:#fff;font-size:22px;letter-spacing:0;font-variant-numeric:tabular-nums}
+.perfect{container-type:size;background:#020611d9}
+.perfect .panel{display:grid;grid-template-columns:min(46%,84cqh) 1fr;align-items:center;gap:clamp(10px,2.6cqw,30px);width:min(820px,100%);padding:clamp(8px,2.1cqw,22px);border-color:#f6c457;background:linear-gradient(130deg,#253046,#101c32 60%,#10172b);box-shadow:0 0 40px #ffc84726}
+.perfect #trophy{display:block;width:100%;height:auto;border-radius:12px;border:1px solid #ffdc84}
+.perfect .big{color:#ffe5a2;letter-spacing:3px;text-transform:uppercase;font-size:12px;font-weight:bold}
+.perfect h2{color:#ffda72;font-size:clamp(22px,3.45cqw,36px);margin:10px 0 6px}
+.perfect #message{color:#fff;font-size:clamp(14px,1.9cqw,19px);margin:0}
+.perfect .primary{background:#ffdb75;border-color:#ffe296;color:#332007;min-width:0}
+.perfect .primary:hover{background:#ffedb8}
+.win #sub{margin:9px 0 0;font-size:12px}
+@media(max-width:600px){
+ .hud{gap:3px;grid-template-columns:1.05fr 1.15fr .94fr 1.08fr 1fr .8fr}
+ .stat{padding:5px 3px}
+ .stat strong{font-size:clamp(11px,3.5vw,16px)}
+ .stat span{font-size:clamp(7px,2vw,9px);white-space:nowrap}
+ #fireflyDots{gap:2px}
+ .toast{font-size:12px;padding:6px 8px}
+ .toast.unlocked::before{width:27px;height:27px}
+}
+@media(max-width:700px),(max-height:510px){
+ .overlay:not(.win):not(.game-over){padding:5px}
+ .overlay:not(.win):not(.game-over) .panel{padding:9px}
+ .overlay:not(.win) .big{display:none}
+ .overlay:not(.win) h2{margin:0;font-size:21px}
+ .overlay:not(.win) p{margin:6px 0;font-size:12px;line-height:1.25}
+ .overlay:not(.win) #sub{margin-bottom:0}
+ .win{padding:5px}
+ .win .big{display:none}
+ .win h2{margin:0 0 4px;font-size:clamp(17px,4.6vw,24px)}
+ .win #message{margin:0;font-size:clamp(11px,3.1vw,14px);line-height:1.25}
+ .win #results{margin:8px 0;gap:15px}
+ #results span{font-size:9px;letter-spacing:.5px}
+ #results strong{font-size:16px}
+ .win .primary{font-size:13px;padding:8px 15px}
+ .win #sub{display:none}
+ .perfect .panel{grid-template-columns:min(44%,83cqh) 1fr}
+ .perfect #trophy{border-radius:8px}
+}
 </style></head><body>
 <header><div><small>NOCTURNAL_KEN'S 80'S RETRO ARCADE</small><h1>🐸 FROGGY 86</h1></div><a href="https://arcade-gtvq.onrender.com/">← Return to Arcade</a></header>
-<main class="wrap"><div class="hud"><div class="stat"><span>Score</span><strong id="score">00000</strong></div><div class="stat"><span>High score</span><strong id="best">00000</strong></div><div class="stat"><span>Lives</span><strong id="lives">♥ ♥ ♥</strong></div><div class="stat"><span>Level</span><strong id="level">01 / 05</strong></div><div class="stat"><span>Time</span><strong id="time">60</strong><div class="timebar"><i id="meter"></i></div></div></div>
-<div class="stage"><canvas id="game" width="1100" height="680" aria-label="Three-dimensional frog crossing game"></canvas><div id="toast" class="toast" aria-live="polite"></div><div id="overlay" class="overlay"><div class="panel"><div class="big" id="symbol">🐸</div><h2 id="heading">Midnight Marsh Run</h2><p id="message">Cross the midnight traffic, ride floating logs and turtles, avoid alligator jaws, and reach the illuminated rescue dock. Collect fireflies for bonus points. Clear five increasingly fast crossings to earn the Golden Frog Trophy!</p><div class="choices">
+<main class="wrap"><div class="hud"><div class="stat"><span>Score</span><strong id="score">00000</strong></div><div class="stat"><span>High score</span><strong id="best">00000</strong></div><div class="stat"><span>Lives</span><strong id="lives">♥ ♥ ♥</strong></div><div class="stat"><span>Level</span><strong id="level">01 / 05</strong></div><div class="stat"><span>Fireflies</span><strong id="fireflyCount"></strong><div id="fireflyDots" role="img"></div></div><div class="stat"><span>Time</span><strong id="time">60</strong><div class="timebar"><i id="meter"></i></div></div></div>
+<div class="stage"><canvas id="game" width="1100" height="680" aria-label="Three-dimensional frog crossing game"></canvas><div id="toast" class="toast" aria-live="polite"></div><div id="overlay" class="overlay"><div class="panel"><img id="trophy" src="golden-frog-trophy.webp" width="860" height="860" alt="Golden frog in sunglasses catching a fly atop a gold lily pad"><div><div class="big" id="symbol">🐸</div><h2 id="heading">Midnight Marsh Run</h2><p id="message">Dodge traffic and ride logs and turtles to the rescue dock. Catch all <b id="goal"></b> fireflies across five crossings to earn the Golden Frog Trophy. Look for two on each bank.</p>
+<div id="results"><span>Final score<strong id="finalScore"></strong></span><span>High score<strong id="finalBest"></strong></span></div>
+<div class="choices">
  <button id="start" class="primary"><span id="actionText">▶ START GAME</span><small>Enter / Xbox A</small></button>
  <button id="restart" hidden>NEW GAME<small>R / Xbox X</small></button>
-</div><p id="sub">Xbox A or Enter to start</p></div></div></div>
+</div><p id="sub">Xbox A or Enter to start</p></div></div></div></div>
 <div class="toolbar"><div class="hint" id="pad">Keyboard: arrows / WASD to hop · Space to jump forward · P to pause</div><div class="controls"><button id="mute" aria-pressed="false">🔊 Sound</button><button id="pause">⏸ Pause</button></div></div>
 <div class="touch" aria-label="Touch controls"><button data-d="-1,0" aria-label="Hop left">←</button><button data-d="0,1" aria-label="Hop forward">↑</button><button data-d="1,0" aria-label="Hop right">→</button><button data-d="0,-1" aria-label="Hop back">↓</button><button class="jump" data-d="0,1">A · Jump</button></div><div class="legend">Watch for blinking turtles before they dive. Ride the backs of alligators, not their mouths. Make it to the bright rescue dock!</div></main>
 <script>
@@ -32,6 +82,16 @@
 const $=id=>document.getElementById(id), c=$('game'), ctx=c.getContext('2d');
 const W=1100,H=680, LIMIT=6.4, LAST=11, MAXLEVEL=5, TAU=Math.PI*2;
 let mode='ready', score=0, best=0, lives=3, level=1, time=60, clock=0, stageClock=0, lanes=[], frog, fireflies=[], hop=null, invul=0, maxRow=0, checkpoint=false, queued=null, muted=false, ac=null, notice=0, last=0, padState={dir:'',a:false,x:false,start:false}, prevMode='playing', delay=0, particles=[];
+const banks=[0,5,LAST], perBank=2, perLevel=banks.length*perBank, fireflyGoal=MAXLEVEL*perLevel;
+let caught=0;
+$('goal').textContent=fireflyGoal;
+const dots=Array.from({length:perLevel},()=>$('fireflyDots').appendChild(document.createElement('i')));
+function fireflyHud(){
+ const count=fireflies.filter(f=>f.got).length;
+ $('fireflyCount').textContent=caught+'/'+fireflyGoal;
+ $('fireflyDots').setAttribute('aria-label',count+' of '+perLevel+' fireflies this crossing');
+ dots.forEach((dot,i)=>dot.classList.toggle('caught',i<count))
+}
 try{best=Number(localStorage.getItem('nk-frogger86-best'))||0}catch{}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const stageSpecs=[
@@ -42,22 +102,39 @@ const stageSpecs=[
  ['road','road','road','road','safe','water','water','water','water','water']
 ];
 function sound(kind){if(muted)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{});const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;const vals={hop:[270,610,.12],coin:[760,1100,.16],hit:[170,55,.32],clear:[420,1200,.45],start:[220,550,.25]};const [a,b,d]=vals[kind]||vals.hop;o.type=kind==='hit'?'sawtooth':'triangle';o.frequency.setValueAtTime(a,n);o.frequency.exponentialRampToValueAtTime(b,n+d);g.gain.setValueAtTime(.001,n);g.gain.exponentialRampToValueAtTime(.13,n+.02);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g);g.connect(ac.destination);o.start(n);o.stop(n+d+.02)}catch{}}
-function notify(msg){$('toast').textContent=msg;$('toast').classList.add('show');notice=1.75}
+function notify(msg,unlocked=false){
+ $('toast').textContent=msg;
+ $('toast').classList.toggle('unlocked',unlocked);
+ $('toast').classList.add('show');
+ notice=unlocked?3:1.75
+}
 function add(v){score+=v;if(score>best){best=score;try{localStorage.setItem('nk-frogger86-best',String(best))}catch{}}hud()}
 function levelTime(){return 65-3*level}
 function hud(){$('score').textContent=String(score).padStart(5,'0');$('best').textContent=String(best).padStart(5,'0');$('lives').textContent='♥ '.repeat(lives).trim()||'—';$('level').textContent=String(level).padStart(2,'0')+' / 05';$('time').textContent=Math.ceil(Math.max(0,time));$('meter').style.width=100*Math.max(0,time)/levelTime()+'%';$('meter').style.background=time<12?'#ff5570':'#a4ff68'}
 function overlay(icon,title,msg,button,sub){$('symbol').textContent=icon;$('heading').textContent=title;$('message').textContent=msg;$('actionText').textContent=button;
  $('overlay').classList.toggle('game-over',mode==='over');
+ $('overlay').classList.toggle('win',mode==='win');
+ $('overlay').classList.toggle('perfect',mode==='win'&&caught===fireflyGoal);
+ if(mode==='win'){
+  $('finalScore').textContent=score.toLocaleString();
+  $('finalBest').textContent=best.toLocaleString()
+ }
+ $('overlay').querySelector('.panel').scrollTop=0;
  $('restart').hidden=mode!=='over';
  $('sub').textContent=sub;$('overlay').hidden=false}
 function seedStage(){
  stageClock=0;time=levelTime();maxRow=0;checkpoint=false;hop=null;queued=null;invul=0;particles=[];frog={x:0,z:0,y:0,faceX:0,faceZ:-1};lanes=[];fireflies=[];
  for(let z=1;z<LAST;z++){const type=stageSpecs[level-1][z-1];if(type==='safe')continue;const dir=(z+level)%2?1:-1;const water=type==='water';const species=water?(['log','turtle','log','gator','turtle'][(z-6+level-1)%5]):'car';const speed=(water? .61+(z%3)*.17 : 1.4+(z%3)*.36)*(1+(level-1)*.17)*dir;
  const spacing=water?5.25:5.6-(level-1)*.22;const items=[];for(let j=0;j<4;j++){let kind=species;if(!water)kind=(j+z)%3===0?'truck':'car';let len=kind==='truck'?2.45:kind==='car'?1.65:kind==='gator'?3.5:kind==='turtle'?3.45:3.7;items.push({x:-10+j*spacing+((z*1.67+level*.7)%spacing),len,kind,phase:j*1.7+z,color:['#f35f85','#22c9de','#ffb84c','#af75ff','#e6eedd'][(j+z*2)%5]})}lanes.push({z,type,dir,speed,spacing,items})}
- for(let z of [0,5,11])for(let j=0;j<2;j++){const x=((z*3+j*7+level*3)%11)-5;fireflies.push({x,z,got:false,phase:j+z})}
+ for(const z of banks)for(let j=0;j<perBank;j++){
+  // The dock ends a crossing on contact. Keep the far pair together on one side.
+  const x=z===LAST?(level%2?1:-1)*(3+2*j):((z*3+j*7+level*3)%11)-5;
+  fireflies.push({x,z,got:false,phase:j+z})
+ }
+ fireflyHud();
  hud()
 }
-function startGame(){score=0;lives=3;level=1;seedStage();mode='playing';$('overlay').hidden=true;sound('start');notify('Crossing 1 — reach the rescue dock!')}
+function startGame(){score=0;caught=0;lives=3;level=1;seedStage();mode='playing';$('overlay').hidden=true;sound('start');notify('Crossing 1 — reach the rescue dock!')}
 function respawn(){
  frog={x:0,z:checkpoint?5:0,y:0,faceX:0,faceZ:-1};
  invul=.35;time=Math.max(20,time);mode='playing';particles=[];
@@ -98,14 +175,46 @@ function turtleDown(it){return Math.sin(stageClock*.67+it.phase)>.91}
 function turtleWarn(it){return Math.sin(stageClock*.67+it.phase)>.74}
 function support(l,x){return l.items.find(it=>Math.abs(x-it.x)<it.len/2-.16&&!(it.kind==='turtle'&&turtleDown(it))&&!(it.kind==='gator'&&(x-it.x)*l.dir>it.len/2-.85))}
 function die(reason){if(mode!=='playing')return;lives--;mode='dying';delay=.8;hop=null;queued=null;particles=Array.from({length:15},(_,i)=>({x:frog.x,z:frog.z,y:.35,vx:Math.cos(i*2.4)*2,vz:Math.sin(i*2.4)*1.8,vy:1+Math.random()*2,life:.7}));sound('hit');notify(reason);hud()}
-function land(){const row=Math.round(frog.z),l=laneAt(row);if(l&&l.type==='water'&&!support(l,frog.x)){die('Splash! Find a safe floating platform.');return}if(l&&l.type==='road'&&l.items.some(it=>Math.abs(frog.x-it.x)<it.len/2+.28)){die('Watch the traffic!');return}if(row>maxRow){add((row-maxRow)*20);maxRow=row}if(row===5&&!checkpoint){checkpoint=true;add(100);notify('Checkpoint reached!')}if(row===LAST){if(Math.abs(frog.x)<=2.2){add(500+Math.ceil(time)*10);sound('clear');mode=level===MAXLEVEL?'win':'clear';if(mode==='win'){add(1000);overlay('🏆','Golden Frog Trophy!','All five crossings rescued! Final score: '+score.toLocaleString()+' • High score: '+best.toLocaleString(),'PLAY AGAIN','Xbox A or Enter to play again')}else overlay('🌟','Crossing '+level+' cleared!','Rescue successful! Score: '+score.toLocaleString()+'. The next crossing is faster.','NEXT LEVEL','Xbox A or Enter to continue')}else notify('Hop toward the glowing dock at center.')} }
+function land(){const row=Math.round(frog.z),l=laneAt(row);if(l&&l.type==='water'&&!support(l,frog.x)){die('Splash! Find a safe floating platform.');return}if(l&&l.type==='road'&&l.items.some(it=>Math.abs(frog.x-it.x)<it.len/2+.28)){die('Watch the traffic!');return}if(row>maxRow){add((row-maxRow)*20);maxRow=row}if(row===5&&!checkpoint){checkpoint=true;add(100);notify('Checkpoint reached!')}
+ if(row===LAST){
+  if(Math.abs(frog.x)<=2.2)finishCrossing();
+  else if(notice<=0&&!fireflies.some(f=>f.z===LAST&&!f.got))notify('Hop toward the glowing dock at center.')
+ }
+}
+function finishCrossing(){
+ add(500+Math.ceil(time)*10);
+ sound('clear');
+ mode=level===MAXLEVEL?'win':'clear';
+ if(mode==='clear'){
+  const count=fireflies.filter(f=>f.got).length;
+  overlay('🌟','Crossing '+level+' cleared!',count+'/'+perLevel+' fireflies this crossing • Score '+score.toLocaleString(),'NEXT LEVEL','Xbox A or Enter to continue');
+  return
+ }
+ add(1000);
+ const perfect=caught===fireflyGoal;
+ overlay(perfect?'Perfect run':'🏁',perfect?'Golden Frog Trophy':'All crossings cleared!',
+  perfect?'All '+fireflyGoal+' fireflies collected!':caught+'/'+fireflyGoal+' fireflies collected. Catch them all to earn the Golden Frog Trophy.',
+  'PLAY AGAIN','Xbox A or Enter to play again')
+}
+function collectFireflies(){
+ for(const f of fireflies){
+  if(f.got||Math.abs(f.x-frog.x)>=.65||Math.abs(f.z-frog.z)>=.35)continue;
+  f.got=true;
+  caught++;
+  fireflyHud();
+  add(75);
+  sound('coin');
+  if(caught===fireflyGoal)notify('Golden Frog unlocked!',true);
+  else notify('+75 Firefly!')
+ }
+}
 function update(dt){clock+=dt;if(notice>0){notice-=dt;if(notice<=0)$('toast').classList.remove('show')}if(mode==='paused'||mode==='clear'||mode==='win'||mode==='over')return;
  stageClock+=dt;for(const l of lanes)for(const it of l.items){it.x+=l.speed*dt;const span=l.spacing*l.items.length;if(it.x>span/2)it.x-=span;if(it.x< -span/2)it.x+=span}
  if(mode==='ready')return;
  if(mode==='dying'){for(const p of particles){p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.vy-=7*dt;p.life-=dt}delay-=dt;if(delay<=0){if(lives<=0)gameOver();else respawn()}return}
  time-=dt;invul=Math.max(0,invul-dt);if(time<=0){die('Time ran out!');return}
  if(hop){hop.t+=dt/.24;const f=clamp(hop.t,0,1);frog.x=hop.x+(hop.nx-hop.x)*f;frog.z=hop.z+(hop.nz-hop.z)*f;frog.y=Math.sin(f*Math.PI)*.85;if(f>=1){frog.x=hop.nx;frog.z=hop.nz;frog.y=0;hop=null;land();if(mode==='playing'&&queued){const q=queued;queued=null;move(...q)}}}else{const l=laneAt(frog.z);if(l&&l.type==='water'){if(support(l,frog.x)){frog.x+=l.speed*dt;if(Math.abs(frog.x)>LIMIT+.2)die('Drifted off the river!')}else die('Splash! The platform sank or slipped away.')}if(l&&l.type==='road'&&invul<=0&&l.items.some(it=>Math.abs(it.x-frog.x)<it.len/2+.28))die('Watch the traffic!')}
- if(mode==='playing')for(const f of fireflies)if(!f.got&&Math.abs(f.x-frog.x)<.65&&Math.abs(f.z-frog.z)<.35){f.got=true;add(75);sound('coin');notify('+75 Firefly!')}
+ if(mode==='playing')collectFireflies();
  hud()
 }
 // Original, dependency-free 3D perspective projection and polygon renderer.
@@ -176,6 +285,17 @@ function drawFrog(){
  if(faceX)return drawFrogProfile(x,base,z,faceX,stretch);
  if(faceZ>0)return drawFrogRear(x,base,z,stretch);
  for(const side of [-1,1]){ball(x+side*.35,base+.04,z-.16-stretch*.12,.23,.12,'#3b973c');ball(x+side*.48,base+.015,z-.26,.19,.075,'#80c84a');ball(x+side*.28,base+.04,z+.19,.13,.10,'#9cdb58')}ball(x,base+.20,z,.36,.25,'#72d441');ball(x,base+.10,z-.05,.24,.13,'#e2ed8c');ball(x,base+.34,z+.16,.31,.20,'#91ef58');for(const side of [-1,1]){ball(x+side*.21,base+.49,z+.16,.13,.13,'#eaffbb');ball(x+side*.21,base+.52,z+.14,.067,.085,'#102823');ball(x+side*.23,base+.55,z+.14,.025,.027,'#ffffff')}line([x-.19,base+.30,z+.1],[x+.19,base+.30,z+.1],'#345f28',1.5)}
+function drawFirefly(f){
+ const y=.36+Math.sin(clock*4+f.phase)*.09;
+ const [x,py]=project(f.x,y,f.z);
+ const radius=24+3*Math.sin(clock*5+f.phase);
+ const glow=ctx.createRadialGradient(x,py,0,x,py,radius);
+ glow.addColorStop(0,'#fffba7');glow.addColorStop(.4,'#ffdb3688');glow.addColorStop(1,'#ffcd2400');
+ ctx.fillStyle=glow;
+ ctx.fillRect(x-radius,py-radius,2*radius,2*radius);
+ for(const side of [-1,1])ellipse(f.x+.12*side,y+.10+.04*Math.sin(clock*26),f.z,.085,.075,'#ffffdfdc');
+ ball(f.x,y,f.z,.12,.13,'#ffdb38')
+}
 function draw(){
  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1b2150');g.addColorStop(.42,'#102b47');g.addColorStop(1,'#0a111e');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
  const sky=ctx.createLinearGradient(0,0,0,140);sky.addColorStop(0,'#261c55');sky.addColorStop(1,'#ff7b7340');ctx.fillStyle=sky;ctx.fillRect(0,0,W,140);ctx.fillStyle='#f5bf8b';ctx.beginPath();ctx.arc(855,68,41,0,TAU);ctx.fill();for(let i=0;i<70;i++){ctx.fillStyle=i%5?'#ffffff70':'#7cf2ff';ctx.fillRect((i*173)%W,(i*47)%96,2,2)}
@@ -190,7 +310,7 @@ function draw(){
  poly([[-2.2,.02,10.55],[2.2,.02,10.55],[2.2,.02,11.48],[-2.2,.02,11.48]],'#79a747');for(let x=-2.1;x<=2.2;x+=.35)line([x,.04,10.55],[x,.04,11.48],'#a4f765',2);
  for(let x of [-2.25,2.25]){box(x,0,11.18,.23,.78,.23,'#a4f765');ball(x,.92,11.18,.18,.16,'#f6ffbc')}box(0,.78,11.18,4.65,.17,.21,'#43883c');label(0,.86,11.03,'RESCUE DOCK','#e7ffc8',15);
  label(0,.05,5,'CHECKPOINT','#b4f9cf',16);label(0,.05,-.31,'START BANK','#b4f9cf',14);
- let objects=[];for(const l of lanes)for(const it of l.items)if(Math.abs(it.x)<9)objects.push({z:l.z,f:()=>l.type==='road'?drawCar(l,it):drawPlatform(l,it)});for(const f of fireflies)if(!f.got)objects.push({z:f.z+.01,f:()=>{let y=.36+Math.sin(clock*4+f.phase)*.09;ellipse(f.x,.01,f.z,.20,.12,'#ffe47b55');ball(f.x,y,f.z,.105,.10,'#fff199')}});objects.push({z:frog.z-.05,f:drawFrog});objects.sort((a,b)=>b.z-a.z);ctx.save();ctx.beginPath();const a=project(-7.25,-.02,-.6),b=project(7.25,-.02,-.6),d=project(7.25,2,11.6),e=project(-7.25,2,11.6);ctx.moveTo(...a);ctx.lineTo(...b);ctx.lineTo(...d);ctx.lineTo(...e);ctx.closePath();ctx.clip();for(const o of objects)o.f();ctx.restore();for(const p of particles)if(p.life>0)ball(p.x,Math.max(.02,p.y),p.z,.08,.07,'#c2ff74');
+ let objects=[];for(const l of lanes)for(const it of l.items)if(Math.abs(it.x)<9)objects.push({z:l.z,f:()=>l.type==='road'?drawCar(l,it):drawPlatform(l,it)});for(const f of fireflies)if(!f.got)objects.push({z:f.z+.01,f:()=>drawFirefly(f)});objects.push({z:frog.z-.05,f:drawFrog});objects.sort((a,b)=>b.z-a.z);ctx.save();ctx.beginPath();const a=project(-7.25,-.02,-.6),b=project(7.25,-.02,-.6),d=project(7.25,2,11.6),e=project(-7.25,2,11.6);ctx.moveTo(...a);ctx.lineTo(...b);ctx.lineTo(...d);ctx.lineTo(...e);ctx.closePath();ctx.clip();for(const o of objects)o.f();ctx.restore();for(const p of particles)if(p.life>0)ball(p.x,Math.max(.02,p.y),p.z,.08,.07,'#c2ff74');
  ctx.fillStyle='#a8e8df';ctx.font='bold 13px Arial';ctx.textAlign='left';ctx.fillText('MIDNIGHT MARSH  /  CROSSING '+level,24,25);ctx.textAlign='right';ctx.fillStyle='#b6a4cd';ctx.fillText('1986 • ORIGINAL ARCADE EDITION',W-24,25)
 }
 const keys={ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],ArrowUp:[0,1],w:[0,1],ArrowDown:[0,-1],s:[0,-1]};
