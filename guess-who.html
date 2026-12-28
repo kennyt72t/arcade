@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101934">
+<title>Guess Who? · Nocturnal_Ken’s Arcade</title>
+<style>
+:root{color-scheme:dark;--gold:#ffd45c;--cyan:#75f1e4;--ink:#101934;--line:#40547d;--muted:#c1cde7}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 25% 5%,#293e75 0,transparent 60%),linear-gradient(125deg,#111e42,#090d25);color:white;font:1rem/1.4 system-ui,sans-serif}
+button,select,input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:12px;padding:.68em .9em;background:#111d3c;min-width:0}
+button{background:var(--gold);color:var(--ink);font-weight:800;border:0;box-shadow:0 4px #ae731d;cursor:pointer;transition:transform .15s,filter .15s}
+button:enabled:hover{filter:brightness(1.1);transform:translateY(-2px)}
+button:enabled:active{transform:translateY(1px)}
+button:disabled{cursor:default;opacity:.48}
+button.secondary,.questions button,.modes button{color:white;background:#30477b;box-shadow:0 3px #101936}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+[hidden]{display:none!important}
+main{max-width:1130px;margin:auto;padding:clamp(12px,2.5vw,32px)}
+header,.status,.row,.guessbox,.modes{display:flex;align-items:center;gap:12px;justify-content:space-between}
+header{margin-bottom:20px}
+h1,h2,p{margin:0}
+h1,.title{font-size:clamp(2rem,5.5vw,3.5rem);font-weight:1000;line-height:1.1;letter-spacing:-.055em;text-shadow:0 4px 0 #091126}
+em{color:var(--gold);font-style:normal}
+.kicker{font-size:.77rem;letter-spacing:.15em;text-transform:uppercase;color:var(--cyan);font-weight:850;margin-bottom:5px}
+.panel,.status{background:#19294ef2;border:1px solid var(--line);border-radius:18px;padding:18px}
+.status{margin-bottom:18px;border-left:5px solid var(--cyan);flex-wrap:wrap;gap:6px 16px;padding:13px 18px}
+#turnText{color:var(--gold);font-weight:850;font-size:1.12rem;overflow-wrap:anywhere}
+#statusText{flex:1 1 270px}
+#scoreText{font-weight:bold;color:var(--cyan);white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.1vw,14px)}
+.card{background:#f9f5ea;padding:5px;position:relative;border-radius:15px;box-shadow:0 5px #93a3c4,0 9px 12px #0003}
+.card svg{display:block;border-radius:11px;width:100%;background:var(--paper);aspect-ratio:1.13;max-height:18vh}
+.name{display:block;padding:5px 0 2px;line-height:1.1;font-size:1.06rem;letter-spacing:-.02em}
+.card:disabled{opacity:1}
+.card.out{opacity:.35;filter:grayscale(1);box-shadow:none;transform:translateY(3px)}
+.card.out:after{content:"×";display:grid;place-items:center;position:absolute;inset:0;border-radius:inherit;color:white;background:#101c3faa;font-size:4rem}
+.card[aria-pressed=true]{box-shadow:0 0 0 4px var(--gold),0 6px #915c16;background:var(--gold)}
+.side{display:grid;gap:14px}
+h2{font-size:1.16rem;margin-bottom:12px}
+.questions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.questions button{font-size:.94rem;padding:11px 5px;font-weight:700}
+.questions .answered{opacity:1;color:var(--cyan);background:#101e3c}
+.help,.log,dialog p{color:var(--muted)}
+.help,.log{font-size:.9rem;line-height:1.5}
+.help{margin-top:12px}
+.log{max-height:125px;overflow:auto;overflow-wrap:anywhere}
+.log div+div{margin-top:7px;padding-top:7px;border-top:1px solid var(--line)}
+.guessbox select{flex:1;width:0;appearance:none;padding-right:26px;background:#101d3c url("data:image/svg+xml,%3Csvg width='12' height='8' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m1 1 5 5 5-5' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E") right 11px center no-repeat}
+dialog{width:min(440px,94vw);padding:clamp(18px,4vw,30px);color:white;background:linear-gradient(155deg,#203762,#121f40);border:1px solid #6888bb;border-radius:24px;text-align:center;box-shadow:0 25px 70px #030923a0;overflow-wrap:anywhere}
+dialog::backdrop{background:#070e25c9;backdrop-filter:blur(4px)}
+dialog h2{font-size:1.8rem;line-height:1.15}
+dialog p{margin:10px auto 18px}
+.modes{gap:6px;background:#0e1b39;padding:5px;border-radius:15px;margin:20px 0 15px}
+.modes button{font-size:.93rem;flex:1;padding:12px 2px;background:transparent;box-shadow:none}
+.modes [aria-pressed=true]{color:var(--ink);background:var(--cyan)}
+form label{display:block;text-align:left;font-weight:700;font-size:.92rem;margin:12px 0}
+input{font-size:1rem;width:100%;margin-top:6px}
+input::placeholder{color:#aab9d7}
+dialog button.primary,#passBtn{width:100%;margin:6px 0}
+.art{display:flex;justify-content:center;align-items:flex-end;margin:0 auto 16px;padding-top:6px}
+.art svg{width:24%;background:var(--paper);border-radius:14px;border:4px solid white;box-shadow:0 4px 0 #0003}
+.art svg:first-child{transform:rotate(-12deg) translate(7px,4px)}
+.art svg:last-child{transform:rotate(12deg) translate(-7px,4px)}
+.art svg:nth-child(2){width:27%;z-index:1;transform:translateY(-5px)}
+#pass{max-width:none;max-height:none;width:100vw;height:100dvh;margin:0;border:0;border-radius:0}
+#pass[open]{display:grid;place-items:center}
+#pass div{width:min(100%,370px)}
+#passBtn{font-size:1.02rem}
+@media(max-width:870px){
+ .layout{grid-template-columns:1fr}.side{grid-template-columns:1.2fr 1fr;align-items:start}.side section:last-child{grid-column:1/-1}
+ .card svg{max-height:15vh}.card{padding:4px}.board{gap:12px}
+}
+@media(max-width:600px){
+ header{margin-bottom:12px}.kicker{font-size:.75rem;letter-spacing:.07em}header button{padding:10px;font-size:.88rem}
+ .layout,.side{gap:12px}.side{grid-template-columns:1fr}.status,.panel{padding:12px}
+ .status{font-size:.92rem;margin-bottom:12px}#statusText{order:3;flex-basis:100%}#turnText{font-size:1rem}
+ .board{gap:10px 7px}.card{padding:3px;border-radius:10px;box-shadow:0 3px #93a3c4}
+ .card svg{border-radius:7px;aspect-ratio:1.02}.name{font-size:.87rem}
+ .questions button{padding:9px 4px}h2{margin-bottom:8px}
+ .questions{gap:8px}.help{margin-top:9px}.art svg{width:22%}
+}
+@media(max-height:560px){.art{display:none}.card svg{max-height:none}dialog{padding:15px}dialog p{margin:7px 0}.modes{margin:9px 0}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><div class="kicker">Nocturnal_Ken’s Arcade</div><h1>Guess <em>Who?</em></h1></div>
+ <button class="secondary" id="newGame">New game</button>
+</header>
+<div class="status" role="status"><span id="turnText"></span><span id="statusText"></span><span id="scoreText"></span></div>
+<section class="layout">
+ <div class="board" id="board" aria-label="Character board"></div>
+ <aside class="side">
+  <section class="panel"><h2>Ask a question</h2><div class="questions" id="questions"></div>
+   <p class="help">Each answer rules out faces for you. Grayed-out questions won’t narrow the field.</p>
+   <button id="passBtn" hidden>Pass device</button>
+  </section>
+  <section class="panel"><h2>Make a guess</h2>
+   <div class="guessbox"><select id="guessSelect" aria-label="Choose a face"></select><button id="guessBtn">Guess</button></div>
+   <p class="help">Pick a face, then press Guess. A wrong guess costs a turn.</p>
+  </section>
+  <section class="panel"><h2>Game log</h2><div class="log" id="log"></div></section>
+ </aside>
+</section>
+</main>
+<dialog id="overlay" aria-labelledby="modalTitle">
+ <form id="setup">
+  <div class="art" id="art" aria-hidden="true"></div>
+  <h2 class="title" id="modalTitle">Guess <em>Who?</em></h2>
+  <p>Ask yes-or-no questions to find your mystery face before your opponent finds theirs.</p>
+  <div class="modes" role="group" aria-label="Game mode">
+   <button type="button" id="singleBtn" aria-pressed="true">Single player</button>
+   <button type="button" id="multiBtn" aria-pressed="false">2-player pass &amp; play</button>
+  </div>
+  <label><span id="firstLabel">Your name</span><input id="nameInput" placeholder="Player 1" maxlength="18" autocomplete="off" autofocus></label>
+  <label hidden id="secondLabel">Player 2’s name<input id="secondName" placeholder="Player 2" maxlength="18" autocomplete="off"></label>
+  <button class="primary" id="modalBtn" type="submit">Start game</button>
+  <p id="errorText" role="alert" hidden></p>
+ </form>
+</dialog>
+<dialog id="pass" aria-labelledby="passTitle"><div><p class="kicker">Pass the device to</p><h2 id="passTitle"></h2><button id="ready" class="primary">Show my board</button></div></dialog>
+<dialog id="finish" aria-labelledby="winner"><div class="art" id="resultArt"></div><h2 id="winner"></h2><p id="recap"></p><button id="replay" class="primary">Play again</button><button id="change" class="secondary">Change players</button></dialog>
+<script>
+const people=[
+ {name:'Alex',hair:'dark',glasses:1,hat:0,beard:0,smile:1,shirt:'#df343b',color:'red'},
+ {name:'Bailey',hair:'red',glasses:0,hat:0,beard:0,smile:1,shirt:'#2275ed',color:'blue'},
+ {name:'Casey',hair:'dark',glasses:1,hat:1,beard:1,smile:0,shirt:'#a483ff',color:'purple'},
+ {name:'Drew',hair:'brown',glasses:0,hat:1,beard:0,smile:1,shirt:'#ffb545',color:'orange'},
+ {name:'Emery',hair:'red',glasses:1,hat:0,beard:1,smile:1,shirt:'#52d49b',color:'green'},
+ {name:'Frankie',hair:'blonde',glasses:0,hat:0,beard:0,smile:0,shirt:'#f06de0',color:'pink'},
+ {name:'Gray',hair:'dark',glasses:1,hat:1,beard:1,smile:0,shirt:'#3058c7',color:'blue'},
+ {name:'Harper',hair:'blonde',glasses:0,hat:0,beard:0,smile:1,shirt:'#e13741',color:'red'},
+ {name:'Indigo',hair:'none',glasses:1,hat:0,beard:0,smile:1,shirt:'#f5ce4e',color:'yellow'},
+ {name:'Jordan',hair:'brown',glasses:0,hat:1,beard:0,smile:0,shirt:'#45d6d0',color:'teal'},
+ {name:'Kai',hair:'blonde',glasses:0,hat:0,beard:1,smile:1,shirt:'#ff8d4c',color:'orange'},
+ {name:'Logan',hair:'red',glasses:1,hat:1,beard:0,smile:0,shirt:'#8dd96b',color:'green'}
+];
+const qs=[['Glasses?', 'glasses'],['Wearing a hat?', 'hat'],['Facial hair?', 'beard'],['Smiling?', 'smile'],['Red hair?', 'hair:red'],['Blond hair?', 'hair:blonde'],['Red shirt?', 'color:red'],['Blue shirt?', 'color:blue']];
+const $=id=>document.getElementById(id);
+const all=people.map((_,i)=>i);
+function answer(key,p){
+ const [field,value]=key.split(':');
+ return value===undefined?Boolean(p[field]):p[field]===value;
+}
+function splits(list,q){
+ const n=list.filter(i=>answer(qs[q][1],people[i])).length;
+ return Math.min(n,list.length-n);
+}
+
+// Draw the same features the answers use, independent of system emoji fonts.
+function portrait(i){
+ const p=people[i], ink='#241f38';
+ const skin=['#e6a16b','#f4c29e','#905333','#efad82','#a8643f','#b97b55','#eeb487','#9e573d','#f2c5a2','#78402b','#d79960','#ce875e'][i];
+ const paper=['#98d6da','#ffc27d','#a7b0ec','#f9a4aa','#fdc094','#8fd6cd','#a2ddbf','#ffb9ad','#a5c5f4','#d5b4fa','#9ad8ed','#ffd985'][i];
+ const hair={red:'#c74924',dark:'#302843',blonde:'#ffcf53',brown:'#6f392a',none:skin}[p.hair];
+ const long=[1,3,5,7,9,11].includes(i);
+ const hatColor=['#1c8492','#4367ba','#df526c','#00877e'][[2,3,6,9,11].indexOf(i)%4];
+ const layers=long?'<path d="M19 86 Q11 79 22 47 C17 1 82 -1 79 45 Q91 83 80 87Z" fill="'+hair+'"/>':'';
+ const fringe=p.hair==='none'?'':p.hat?
+ '<path d="M22 50V28H78V51L71 39Q47 42 30 36L26 51Z" fill="'+hair+'"/>':
+ i===0?'<path d="M23 46Q12 32 21 24L17 13L30 16Q45 0 73 10L68 16Q88 15 77 47L69 31Q45 40 32 29Z" fill="'+hair+'"/>':
+ i===5?'<path d="M21 46Q12 11 45 9Q78 4 79 46L69 34L63 38L54 30L52 37L28 36Z" fill="'+hair+'"/>':
+ '<path d="M22 48C8 25 30 5 49 10C71 3 89 30 78 49Q70 44 65 27Q54 42 31 37L26 49Z" fill="'+hair+'"/>';
+ return `<svg viewBox="0 0 100 100" aria-hidden="true" style="--paper:${paper}" xmlns="http://www.w3.org/2000/svg">
+ <circle cx="50" cy="64" r="43" fill="white" opacity=".26"/>
+ <g stroke="${ink}" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">
+ ${layers}
+ <path d="M8 105Q8 80 43 77H57Q92 80 92 105Z" fill="${p.shirt}"/>
+ <path d="M39 71V80Q50 97 61 80V71" fill="${skin}"/>
+ <path d="M32 81Q50 107 68 81" stroke="white" opacity=".66" fill="none"/>
+ <g fill="${skin}"><circle cx="24" cy="53" r="7"/><circle cx="76" cy="53" r="7"/>
+ <rect x="24" y="16" width="52" height="64" rx="${i%2?25:21}"/></g>
+ ${fringe}
+ ${p.hat?`<path fill="${hatColor}" d="M21 32Q20 10 43 9H57Q80 11 79 32Z"/><rect x="16" y="27" width="68" height="10" rx="5" fill="${hatColor}"/><path d="M47 18H53" stroke="white" stroke-width="4"/>`:''}
+ ${p.beard?`<path fill="${hair}" d="M24 55Q30 65 37 61Q50 57 63 61Q70 65 76 55Q78 81 50 83Q22 81 24 55Z"/>`:''}
+ <path d="M32 44Q37 41 42 44M58 44Q63 41 68 44" fill="none"/>
+ <g fill="${ink}" stroke="none"><ellipse cx="37" cy="52" rx="2.9" ry="3.7"/><ellipse cx="63" cy="52" rx="2.9" ry="3.7"/></g>
+ <path d="M49 54L47 59L51 60" stroke="#753b31" opacity=".58" fill="none"/>
+ ${p.glasses?'<g fill="#f2ffff" fill-opacity=".16" stroke-width="3"><rect x="26" y="44" width="21" height="17" rx="7"/><rect x="53" y="44" width="21" height="17" rx="7"/><path d="M47 50Q50 48 53 50M26 48H21M74 48H79" fill="none"/></g>':''}
+ ${p.smile?'<path d="M41 65Q50 67 59 65Q51 79 41 65Z" fill="white" stroke-width="1.8"/>':'<path d="M44 68H56" stroke="'+(p.beard?'#ffd9b1':ink)+'" stroke-width="2.8"/>'}
+ </g></svg>`;
+}
+const portraits=all.map(portrait);
+function description(i){
+ const p=people[i];
+ return [p.name,p.hair==='none'?'bald':p.hair+' hair',p.color+' shirt',p.glasses?'glasses':'',p.hat?'hat':'',p.beard?'beard':'',p.smile?'smiling':'neutral expression'].filter(Boolean).join(', ');
+}
+let mode='single', players=[], turn=0, phase='setup', timer, selected=null;
+function selectMode(m){
+ mode=m;
+ $('singleBtn').setAttribute('aria-pressed',m==='single');
+ $('multiBtn').setAttribute('aria-pressed',m==='multi');
+ $('firstLabel').textContent=m==='single'?'Your name':'Player 1’s name';
+ $('secondLabel').hidden=m==='single';
+}
+function setup(){
+ clearTimeout(timer);
+ phase='setup';
+ $('finish').close();
+ $('errorText').hidden=true;
+ $('overlay').showModal();
+ $('nameInput').focus();
+}
+function player(name,target){
+ return {name,target,left:all.slice(),answers:{},history:[],status:'Ask a question or make a guess.'};
+}
+function start(){
+ clearTimeout(timer);
+ const a=Math.floor(Math.random()*people.length);
+ const b=(a+1+Math.floor(Math.random()*(people.length-1)))%people.length;
+ players=[player($('nameInput').value.trim()||'Player 1',a),
+          player(mode==='single'?'Computer':$('secondName').value.trim()||'Player 2',b)];
+ if(players[0].name===players[1].name)players[1].name+=' (2)';
+ phase='play';turn=0;selected=null;
+ render();
+ $('finish').close();$('overlay').close();
+ window.scrollTo(0,0);
+}
+function render(){
+ const p=players[turn],active=phase==='play';
+ $('turnText').textContent=phase==='computer'?'Computer’s turn':phase==='handoff'?'Turn complete':p.name+'’s turn';
+ $('statusText').textContent=p.status;
+ $('scoreText').textContent=p.left.length+' of '+people.length+' left';
+ $('board').innerHTML=people.map((person,i)=>{
+  const out=!p.left.includes(i);
+  return `<button class="card${out?' out':''}" data-i="${i}" aria-label="${description(i)}" aria-pressed="${selected===i}" ${out||!active?'disabled':''}>${portraits[i]}<span class="name">${person.name}</span></button>`;
+ }).join('');
+ $('questions').innerHTML=qs.map(([title],q)=>{
+   const known=q in p.answers;
+   const disabled=!active||known||!splits(p.left,q);
+   return `<button class="${known?'answered':''}" data-q="${q}" ${disabled?'disabled':''}>${title}${known?' '+p.answers[q]:''}</button>`;
+ }).join('');
+ $('guessSelect').replaceChildren(new Option('Pick a face',''),...p.left.map(i=>new Option(people[i].name,i)));
+ $('guessSelect').value=selected===null?'':String(selected);
+ $('guessSelect').disabled=!active;
+ $('guessBtn').disabled=!active||selected===null;
+ $('passBtn').hidden=phase!=='handoff';
+ $('log').replaceChildren(...(p.history.length?p.history:['No questions yet.']).map(s=>{
+  const item=document.createElement('div');item.textContent=s;return item;
+ }));
+}
+function choose(i){
+ if(phase!=='play'||(i!==null&&!players[turn].left.includes(i)))return;
+ selected=i;
+ $('guessSelect').value=i===null?'':String(i);
+ $('guessBtn').disabled=i===null;
+ for(const card of $('board').children)card.setAttribute('aria-pressed',Number(card.dataset.i)===i);
+ $('statusText').textContent=i===null?players[turn].status:'Press Guess to choose '+people[i].name+'.';
+}
+function ask(p,q){
+ const [label,key]=qs[q];
+ const yes=answer(key,people[p.target]);
+ p.left=p.left.filter(i=>answer(key,people[i])===yes);
+ p.answers[q]=yes?'Yes':'No';
+ p.status=label+' '+p.answers[q]+'.'+(p.left.length===1?' One face left. Make your guess!':'');
+ p.history.unshift(p.status);
+}
+function finish(w){
+ clearTimeout(timer);
+ phase='finished';
+ const winner=players[w],other=players[1-w];
+ $('winner').textContent=winner.name+' wins!';
+ $('recap').textContent=winner.name+' found '+people[winner.target].name+'. '+other.name+' was looking for '+people[other.target].name+'.';
+ $('resultArt').innerHTML=portraits[winner.target];
+ $('finish').showModal();
+}
+function computerTurn(){
+ if(phase!=='computer')return;
+ const cpu=players[1];
+ if(cpu.left.length===1)return finish(1);
+ const options=qs.map((_,q)=>({q,score:splits(cpu.left,q)})).filter(o=>o.score>0).sort((a,b)=>b.score-a.score);
+ const {q}=options[Math.floor(Math.random()*Math.min(options.length,3))];
+ ask(cpu,q);
+ players[0].history.unshift('Computer · '+qs[q][0]+' '+cpu.answers[q]+' · '+cpu.left.length+' left');
+ phase='play';render();
+}
+function endTurn(){
+ selected=null;
+ if(mode==='single'){
+  phase='computer';
+  timer=setTimeout(computerTurn,1050);
+ }else{
+  phase='handoff';
+  $('passBtn').textContent='Pass to '+players[1-turn].name;
+ }
+ render();
+}
+$('questions').onclick=e=>{
+ const btn=e.target.closest('button[data-q]');
+ if(!btn||btn.disabled||phase!=='play')return;
+ ask(players[turn],Number(btn.dataset.q));
+ endTurn();
+};
+$('board').onclick=e=>{
+ const btn=e.target.closest('button[data-i]');
+ if(btn)choose(Number(btn.dataset.i));
+};
+$('guessSelect').onchange=e=>choose(e.target.value===''?null:Number(e.target.value));
+$('guessBtn').onclick=()=>{
+ if(phase!=='play'||selected===null)return;
+ const p=players[turn];
+ if(selected===p.target)return finish(turn);
+ p.left=p.left.filter(i=>i!==selected);
+ p.status=people[selected].name+' was ruled out. You lose this turn.';
+ p.history.unshift(p.status);
+ endTurn();
+};
+$('passBtn').onclick=()=>{
+ if(phase!=='handoff')return;
+ $('passTitle').textContent=players[1-turn].name;
+ $('pass').showModal();
+ document.querySelector('main').hidden=true;
+};
+$('ready').onclick=()=>{
+ turn=1-turn;phase='play';render();
+ document.querySelector('main').hidden=false;
+ $('pass').close();window.scrollTo(0,0);
+};
+$('singleBtn').onclick=()=>selectMode('single');
+$('multiBtn').onclick=()=>selectMode('multi');
+$('newGame').onclick=setup;
+$('change').onclick=setup;
+$('replay').onclick=start;
+$('setup').onsubmit=e=>{
+ e.preventDefault();
+ try{start()}catch(error){
+  $('errorText').hidden=false;
+  $('errorText').textContent='Could not start the game. '+error.message;
+ }
+};
+for(const dialog of document.querySelectorAll('dialog'))dialog.oncancel=e=>e.preventDefault();
+$('art').innerHTML=[1,2,7].map(i=>portraits[i]).join('');
+players=[player('Player 1',0)];
+render();
+setup();
+</script>
+</body>
+</html>
