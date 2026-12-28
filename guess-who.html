@@ -69,6 +69,37 @@ dialog button.primary,#passBtn{width:100%;margin:6px 0}
 #pass[open]{display:grid;place-items:center}
 #pass div{width:min(100%,370px)}
 #passBtn{font-size:1.02rem}
+#overlay{width:min(490px,95vw)}
+#overlay.online #art{display:none}
+#overlay.online .title{font-size:2.3rem}
+#overlay.online .modes{margin:15px 0}
+#onlineBtn:not([aria-pressed=true]){color:var(--cyan)}
+#lobby .row{gap:8px}
+#joinCode{flex:1;width:100%;margin:0;text-transform:uppercase;letter-spacing:.1em}
+#joinCode::placeholder{letter-spacing:normal;text-transform:none}
+#publicLabel{display:flex;justify-content:center;align-items:center;gap:7px;font-size:.92rem}
+#isPublic{accent-color:var(--cyan);width:18px;height:18px;margin:0}
+#findRooms{width:100%;margin-top:6px}
+#roomList{display:grid;gap:7px;max-height:150px;overflow:auto;padding:4px 0}
+#roomList button{font-size:.95rem;overflow-wrap:anywhere}
+#errorText,.networkError{color:#ffcbaf;margin:12px 0 0}
+#waitingCode{font-size:clamp(1.8rem,8vw,2.65rem);letter-spacing:.12em;font-weight:900;color:var(--cyan);display:block;user-select:all}
+#inviteLink{user-select:all;font-size:.95rem}
+#cancelRoom{margin-top:10px}
+#roomInfo{font-size:.94rem;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}
+#roomInfo strong{color:var(--cyan)}
+#secretRow{background:#0e1a35;padding:10px;border-radius:12px;margin-bottom:12px;display:flex;align-items:center;gap:10px}
+#secretRow svg{width:55px;border-radius:8px;background:var(--paper);display:block}
+#secretRow strong{display:block;color:var(--cyan);font-size:1.08rem}
+#pickHelp{margin-bottom:12px;line-height:1.45}
+#lockFace{width:100%;margin-bottom:5px}
+#network{margin:8px 0}
+#leaveConfirm .row button{flex:1}
+@media(max-width:490px){
+ .modes{gap:3px}.modes button{font-size:.87rem;line-height:1.24;min-height:54px;padding:9px 4px}
+ #overlay{padding:18px 13px}
+ #roomInfo{font-size:.85rem}
+}
 @media(min-width:871px) and (max-height:870px){
  main{padding:12px 22px}header{margin-bottom:10px}h1{font-size:2.4rem}
  .status{margin-bottom:12px;padding:9px 14px}
@@ -98,18 +129,24 @@ dialog button.primary,#passBtn{width:100%;margin:6px 0}
 <body>
 <main>
 <header>
- <div><div class="kicker">Nocturnal_Ken’s Arcade</div><h1>Guess <em>Who?</em></h1></div>
+ <div><div class="kicker">Nocturnal_Ken’s Arcade</div><h1>Guess <em>Who?</em></h1>
+ <div id="roomInfo" hidden>Room <strong id="roomCode"></strong> · <span id="matchup"></span></div></div>
  <button class="secondary" id="newGame">New game</button>
 </header>
 <div class="status" role="status"><span id="turnText"></span><span id="statusText"></span><span id="scoreText"></span></div>
+<p id="network" class="networkError" role="status" hidden></p>
 <section class="layout">
  <div class="board" id="board" aria-label="Character board"></div>
  <aside class="side">
-  <section class="panel"><h2>Ask a question</h2><div class="questions" id="questions"></div>
+  <section class="panel">
+   <div id="secretRow" hidden><div id="faceIcon"></div><div>Your secret face<strong id="secretName"></strong></div></div>
+   <div id="pickPanel" hidden><h2>Choose your secret face</h2><p id="pickHelp">Pick a portrait for your friend to guess. Only you can see your choice.</p><button id="lockFace" disabled>Lock in face</button></div>
+   <div id="askPanel"><h2>Ask a question</h2><div class="questions" id="questions"></div>
    <p class="help">Each answer rules out faces for you. Grayed-out questions won’t narrow the field.</p>
    <button id="passBtn" hidden>Pass device</button>
+   </div>
   </section>
-  <section class="panel"><h2>Make a guess</h2>
+  <section id="guessPanel" class="panel"><h2>Make a guess</h2>
    <div class="guessbox"><select id="guessSelect" aria-label="Choose a face"></select><button id="guessBtn">Guess</button></div>
    <p class="help">Pick a face, then press Guess. A wrong guess costs a turn.</p>
   </section>
@@ -121,19 +158,43 @@ dialog button.primary,#passBtn{width:100%;margin:6px 0}
  <form id="setup">
   <div class="art" id="art" aria-hidden="true"></div>
   <h2 class="title" id="modalTitle">Guess <em>Who?</em></h2>
-  <p>25 faces. Ask yes-or-no questions to find your mystery face before your opponent finds theirs.</p>
+  <p id="intro">25 faces. Ask yes-or-no questions to find your mystery face before your opponent finds theirs.</p>
   <div class="modes" role="group" aria-label="Game mode">
    <button type="button" id="singleBtn" aria-pressed="true">Single player</button>
-   <button type="button" id="multiBtn" aria-pressed="false">2-player pass &amp; play</button>
+   <button type="button" id="multiBtn" aria-pressed="false">Pass &amp; play</button>
+   <button type="button" id="onlineBtn" aria-pressed="false">Online</button>
   </div>
   <label><span id="firstLabel">Your name</span><input id="nameInput" placeholder="Player 1" maxlength="18" autocomplete="off" autofocus></label>
   <label hidden id="secondLabel">Player 2’s name<input id="secondName" placeholder="Player 2" maxlength="18" autocomplete="off"></label>
+  <div id="lobby" hidden>
+   <label for="joinCode">Join a friend</label>
+   <div class="row">
+    <input id="joinCode" placeholder="Room code" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="12">
+    <button type="button" id="joinBtn" class="secondary">Join room</button>
+   </div>
+   <button id="findRooms" class="secondary" type="button">Find public rooms</button>
+   <div id="roomList" aria-live="polite"></div>
+   <label id="publicLabel"><input type="checkbox" id="isPublic"> List my room publicly</label>
+  </div>
   <button class="primary" id="modalBtn" type="submit">Start game</button>
   <p id="errorText" role="alert" hidden></p>
  </form>
 </dialog>
+<dialog id="waiting" aria-labelledby="waitingTitle">
+ <div class="kicker" id="privacy"></div><h2 id="waitingTitle">Waiting for a friend</h2>
+ <p>Send this code or the invite link to your friend. The game starts when they join.</p>
+ <strong id="waitingCode"></strong>
+ <button id="copyInvite" class="primary">Copy invite link</button>
+ <input id="inviteLink" aria-label="Invite link" readonly hidden>
+ <p id="waitNote" role="status"></p>
+ <button id="cancelRoom" class="secondary">Leave room</button>
+</dialog>
+<dialog id="leaveConfirm" aria-labelledby="leaveTitle"><h2 id="leaveTitle">Leave this match?</h2>
+ <p>This closes the room for both players.</p>
+ <div class="row"><button id="stay" class="secondary">Keep playing</button><button id="leave">Leave room</button></div>
+</dialog>
 <dialog id="pass" aria-labelledby="passTitle"><div><p class="kicker">Pass the device to</p><h2 id="passTitle"></h2><button id="ready" class="primary">Show my board</button></div></dialog>
-<dialog id="finish" aria-labelledby="winner"><div class="art" id="resultArt"></div><h2 id="winner"></h2><p id="recap"></p><button id="replay" class="primary">Play again</button><button id="change" class="secondary">Change players</button></dialog>
+<dialog id="finish" aria-labelledby="winner"><div class="art" id="resultArt"></div><h2 id="winner"></h2><p id="recap"></p><button id="replay" class="primary">Play again</button><button id="change" class="secondary">Change players</button><p class="networkError" id="rematchNote" hidden role="status"></p></dialog>
 <script>
 const people=[
  {name:'Alex',hair:'dark',glasses:1,hat:0,beard:0,smile:1,shirt:'#df343b',color:'red',skin:'#e6a16b',paper:'#98d6da',style:'spikes'},
@@ -235,19 +296,38 @@ function description(i){
  return [p.name,p.hair==='none'?'bald':p.hair+' hair',p.color+' shirt',p.glasses?'glasses':'',p.hat?'hat':'',p.beard?'beard':'',p.smile?'smiling':'neutral expression'].filter(Boolean).join(', ');
 }
 let mode='single', players=[], turn=0, phase='setup', timer, selected=null;
+const localIntro=$('intro').textContent;
 function selectMode(m){
  mode=m;
+ const online=m==='online';
+ $('overlay').classList.toggle('online',online);
+ $('lobby').hidden=!online;
+ $('onlineBtn').setAttribute('aria-pressed',online);
+ $('intro').textContent=online?'Play on two devices. Enter a code to join or create a room and share your link.':localIntro;
+ $('modalBtn').textContent=online?'Create room':'Start game';
+ $('modalBtn').hidden=false;
+ if(online)updateCode();
+ $('errorText').hidden=true;
+ $('roomList').replaceChildren();
  $('singleBtn').setAttribute('aria-pressed',m==='single');
  $('multiBtn').setAttribute('aria-pressed',m==='multi');
- $('firstLabel').textContent=m==='single'?'Your name':'Player 1’s name';
- $('secondLabel').hidden=m==='single';
+ $('firstLabel').textContent=m==='multi'?'Player 1’s name':'Your name';
+ $('secondLabel').hidden=m!=='multi';
 }
 function setup(){
  clearTimeout(timer);
  phase='setup';
  $('finish').close();
+ $('waiting').close();
+ $('leaveConfirm').close();
+ $('newGame').textContent='New game';
+ $('replay').textContent='Play again';
+ $('replay').disabled=false;
+ $('change').textContent='Change players';
+ $('network').hidden=$('roomInfo').hidden=$('secretRow').hidden=$('pickPanel').hidden=true;
+ $('askPanel').hidden=$('guessPanel').hidden=false;
  $('errorText').hidden=true;
- $('overlay').showModal();
+ if(!$('overlay').open)$('overlay').showModal();
  $('nameInput').focus();
 }
 function player(name,target){
@@ -266,7 +346,7 @@ function start(){
  window.scrollTo(0,0);
 }
 function render(){
- const p=players[turn],active=phase==='play';
+ const p=players[turn],active=phase==='play'||phase==='pick';
  $('turnText').textContent=phase==='computer'?'Computer’s turn':phase==='handoff'?'Turn complete':p.name+'’s turn';
  $('statusText').textContent=p.status;
  $('scoreText').textContent=p.left.length+' of '+people.length+' left';
@@ -289,11 +369,17 @@ function render(){
  }));
 }
 function choose(i){
- if(phase!=='play'||(i!==null&&!players[turn].left.includes(i)))return;
+ if(!['play','pick'].includes(phase)||(i!==null&&!players[turn].left.includes(i)))return;
  selected=i;
  $('guessSelect').value=i===null?'':String(i);
  $('guessBtn').disabled=i===null;
  for(const card of $('board').children)card.setAttribute('aria-pressed',Number(card.dataset.i)===i);
+ if(phase==='pick'){
+  $('lockFace').disabled=i===null;
+  $('lockFace').textContent=i===null?'Lock in face':'Lock in '+people[i].name;
+  $('statusText').textContent=i===null?'Pick a portrait.':'Confirm your choice with Lock in '+people[i].name+'.';
+  return;
+ }
  $('statusText').textContent=i===null?players[turn].status:'Press Guess to choose '+people[i].name+'.';
 }
 function ask(p,q){
@@ -337,6 +423,7 @@ function endTurn(){
 $('questions').onclick=e=>{
  const btn=e.target.closest('button[data-q]');
  if(!btn||btn.disabled||phase!=='play')return;
+ if(mode==='online')return sendMove('ask',Number(btn.dataset.q));
  ask(players[turn],Number(btn.dataset.q));
  endTurn();
 };
@@ -347,6 +434,7 @@ $('board').onclick=e=>{
 $('guessSelect').onchange=e=>choose(e.target.value===''?null:Number(e.target.value));
 $('guessBtn').onclick=()=>{
  if(phase!=='play'||selected===null)return;
+ if(mode==='online')return sendMove('guess',selected);
  const p=players[turn];
  if(selected===p.target)return finish(turn);
  p.left=p.left.filter(i=>i!==selected);
@@ -367,21 +455,281 @@ $('ready').onclick=()=>{
 };
 $('singleBtn').onclick=()=>selectMode('single');
 $('multiBtn').onclick=()=>selectMode('multi');
-$('newGame').onclick=setup;
-$('change').onclick=setup;
-$('replay').onclick=start;
+$('onlineBtn').onclick=()=>selectMode('online');
+$('newGame').onclick=()=>session?$('leaveConfirm').showModal():setup();
+$('change').onclick=()=>session?exitRoom():setup();
+$('replay').onclick=()=>session?sendMove('again'):start();
 $('setup').onsubmit=e=>{
  e.preventDefault();
+ if(mode==='online')return enterRoom(roomCode($('joinCode').value)?'join':'create');
  try{start()}catch(error){
   $('errorText').hidden=false;
   $('errorText').textContent='Could not start the game. '+error.message;
  }
 };
-for(const dialog of document.querySelectorAll('dialog'))dialog.oncancel=e=>e.preventDefault();
+for(const dialog of document.querySelectorAll('dialog'))if(dialog.id!=='leaveConfirm')dialog.oncancel=e=>e.preventDefault();
+// The arcade is static. Only the online mode needs the room service.
+const roomAPI='https://nocturnal-guess-who.onrender.com/arcade/rooms';
+const roomKey='arcade.guess.v1';
+let session=null, current=null, tick, pending=false, sending=false, pollSerial=0;
+const roomCode=s=>s.toUpperCase().replace(/[\s-]/g,'');
+function lobbyMessage(message){
+ $('errorText').textContent=message;
+ $('errorText').hidden=!message;
+}
+function lobbyBusy(flag){
+ pending=flag;
+ for(const el of $('setup').elements)el.disabled=flag;
+}
+async function requestRoom(data,timeout=12000){
+ const controller=new AbortController();
+ const timeoutId=setTimeout(()=>controller.abort(),timeout);
+ try{
+  const response=await fetch(roomAPI,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',
+   headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(data),signal:controller.signal});
+  const reply=await response.json();
+  if(!response.ok)throw Object.assign(new Error(reply.error||'Unable to reach the room.'),{status:response.status});
+  if(!reply||typeof reply!=='object')throw new Error();
+  return reply;
+ }catch(error){
+  if(error.status)throw error;
+  throw new Error('The room server is waking up or offline. Try again in a moment.');
+ }finally{clearTimeout(timeoutId)}
+}
+async function connect(data){
+ lobbyBusy(true);
+ lobbyMessage('Connecting… The first connection can take a minute.');
+ try{
+  for(let attempt=0;;attempt++){
+   try{return await requestRoom(data,45000)}
+   catch(error){
+    if(error.status||attempt>=2)throw error;
+    await new Promise(resolve=>setTimeout(resolve,2200));
+   }
+  }
+ }finally{lobbyBusy(false)}
+}
+function linkFor(code){
+ const url=new URL(location.href);
+ url.hash='';url.search='';url.searchParams.set('room',code);
+ return url.href;
+}
+function remember(){
+ try{
+  if(session)sessionStorage.setItem(roomKey,JSON.stringify(session));
+  else sessionStorage.removeItem(roomKey);
+ }catch{}
+}
+async function enterRoom(action){
+ if(pending||session)return;
+ const name=$('nameInput').value.trim(),code=roomCode($('joinCode').value);
+ if(!name){lobbyMessage('Enter your name to play online.');$('nameInput').focus();return}
+ if(action==='join'&&!/^[A-HJ-NP-Z2-9]{7}$/.test(code)){
+  lobbyMessage('Enter the 7-character room code.');$('joinCode').focus();return;
+ }
+ const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+ try{
+  const s=await connect({action,name,code,token,public:$('isPublic').checked});
+  session={code:s.code,token};
+  remember();
+  history.replaceState(null,'',linkFor(s.code));
+  applyRoom(s);
+  schedulePoll();
+ }catch(error){lobbyMessage(error.message)}
+}
+async function findRooms(){
+ if(pending||session)return;
+ const box=$('roomList');
+ box.replaceChildren();
+ try{
+  const {rooms}=await connect({action:'list'});
+  lobbyMessage('');
+  if(!rooms.length)box.textContent='No public rooms are waiting. You can create one below.';
+  for(const r of rooms){
+   const btn=document.createElement('button');
+   btn.type='button';btn.className='secondary';btn.textContent='Join '+r.name+' · '+r.code;
+   btn.onclick=()=>{$('joinCode').value=r.code;updateCode();enterRoom('join')};
+   box.append(btn);
+  }
+ }catch(error){lobbyMessage(error.message)}
+}
+function updateCode(){
+ const joining=!!roomCode($('joinCode').value);
+ $('joinBtn').classList.toggle('secondary',!joining);
+ $('modalBtn').hidden=$('publicLabel').hidden=joining;
+ $('roomList').replaceChildren();
+ $('errorText').hidden=true;
+}
+function playMessage(s,entry){
+ const who=entry.seat===s.seat?'You':s.names[entry.seat];
+ const clue=entry.q!==undefined?qs[entry.q][0]+' '+entry.answer:
+  'Guessed '+people[entry.guess].name+(entry.correct?' · Correct!':' · Miss');
+ return who+' · '+clue+' · '+entry.remaining+' left';
+}
+function applyRoom(s){
+ if(!session||s.code!==session.code||current&&s.version<current.version)return;
+ const previous=current;
+ current=s;
+ $('overlay').close();
+ if(s.names.length===1){
+  phase='waiting';
+  $('privacy').textContent=s.public?'Public room':'Private room';
+  $('waitingCode').textContent=s.code;
+  $('inviteLink').value=linkFor(s.code);
+  if(!$('waiting').open)$('waiting').showModal();
+  return;
+ }
+ const me=s.seat,opp=1-me,other=s.names[opp],fresh=previous?.round!==s.round||previous.names.length===1;
+ $('waiting').close();
+ if(fresh){
+  $('finish').close();
+  $('leaveConfirm').close();
+  selected=null;
+  window.scrollTo(0,0);
+ }
+ if(s.winner!==null){
+  phase='finished';
+  const won=s.winner===me;
+  $('winner').textContent=won?'You win!':other+' wins!';
+  $('resultArt').innerHTML=portraits[won?s.reveal:s.secret];
+  $('recap').textContent=other+' chose '+people[s.reveal].name+'. You chose '+people[s.secret].name+'.';
+  $('replay').disabled=s.again;
+  $('replay').textContent=s.again?'Waiting for '+other+'…':s.requested?'Accept rematch':'Play again';
+  $('change').textContent='Leave room';
+  if(!$('finish').open){$('leaveConfirm').close();$('finish').showModal()}
+  return;
+ }
+ const picking=s.secret===null,ready=s.ready.every(Boolean),mine=ready&&s.turn===me;
+ phase=picking?'pick':mine?'play':'watch';
+ if(!picking||previous?.secret!==null)selected=null;
+ const log=s.log.map(e=>playMessage(s,e));
+ const last=s.log[0];
+ const info=picking?'Select a face for your friend to figure out.':!ready?'Waiting for '+other+' to choose a secret face.':
+  mine&&s.left.length===1?'One face left. Make your guess!':
+  last?log[0]:mine?'Ask a question or make a guess.':'Waiting for '+other+' to play.';
+ turn=0;
+ players=[{name:s.names[me],left:s.left,answers:s.answers,history:log,status:info}];
+ $('newGame').textContent='Leave room';
+ $('roomInfo').hidden=false;
+ $('roomCode').textContent=s.code;
+ $('matchup').textContent=s.names[me]+' vs '+other+' · Round '+s.round;
+ $('pickPanel').hidden=!picking;
+ $('askPanel').hidden=$('guessPanel').hidden=picking;
+ $('secretRow').hidden=picking;
+ if(!picking){
+  $('faceIcon').innerHTML=portraits[s.secret];
+  $('secretName').textContent=people[s.secret].name;
+ }
+ render();
+ $('turnText').textContent=picking?'Choose your secret':!ready?'Face locked':mine?'Your turn':other+'’s turn';
+ if(picking)choose(selected);
+}
+function notice(msg){
+ $('network').textContent=msg;
+ $('network').hidden=!msg;
+ $('waitNote').textContent=msg;
+ if($('finish').open){
+  $('rematchNote').textContent=msg;
+  $('rematchNote').hidden=!msg;
+ }
+}
+function schedulePoll(delay=1350){
+ clearTimeout(tick);
+ if(session)tick=setTimeout(pollRoom,delay);
+}
+async function pollRoom(){
+ if(!session||sending)return;
+ const seq=++pollSerial;
+ try{
+  const s=await requestRoom({...session,action:'state'});
+  if(seq!==pollSerial)return;
+  if(s.version!==current?.version)applyRoom(s);
+  else current=s;
+  notice(s.names.length===2&&!s.online?s.names[1-s.seat]+' may be disconnected. Waiting for them to return…':'');
+  schedulePoll();
+ }catch(error){
+  if(seq!==pollSerial)return;
+  if(error.status===410)return exitRoom(error.message);
+  notice('Connection lost. Reconnecting…');
+  schedulePoll(3000);
+ }
+}
+async function sendMove(action,id){
+ if(!session||!current||sending)return;
+ sending=true;
+ clearTimeout(tick);
+ const seq=++pollSerial;
+ for(const el of document.querySelectorAll('#questions button,#guessBtn,#guessSelect,#lockFace,#replay,.card'))el.disabled=true;
+ try{
+  const s=await requestRoom({...session,action,id,round:current.round,version:current.version});
+  if(seq!==pollSerial)return;
+  notice('');
+  applyRoom(s);
+ }catch(error){
+  if(seq!==pollSerial)return;
+  if(error.status===410)return exitRoom(error.message);
+  applyRoom(current);
+  notice(error.message);
+ }finally{
+  if(seq===pollSerial){sending=false;schedulePoll()}
+ }
+}
+function exitRoom(reason=''){
+ const previous=session;
+ ++pollSerial;clearTimeout(tick);
+ session=null;current=null;sending=false;selected=null;
+ remember();
+ if(previous&&!reason)requestRoom({...previous,action:'leave'}).catch(()=>{});
+ history.replaceState(null,'',location.pathname+'?online=1');
+ $('joinCode').value='';$('isPublic').checked=false;
+ $('inviteLink').hidden=true;$('copyInvite').textContent='Copy invite link';
+ $('waitNote').textContent='';
+ $('rematchNote').hidden=true;
+ players=[player('Player 1',0)];turn=0;
+ setup();selectMode('online');updateCode();render();
+ lobbyMessage(reason);
+}
+function initOnline(){
+ $('joinCode').oninput=updateCode;
+ $('joinBtn').onclick=()=>enterRoom('join');
+ $('findRooms').onclick=findRooms;
+ $('lockFace').onclick=()=>{if(phase==='pick'&&selected!==null)sendMove('select',selected)};
+ $('stay').onclick=()=>$('leaveConfirm').close();
+ $('leave').onclick=$('cancelRoom').onclick=()=>exitRoom();
+ $('copyInvite').onclick=async()=>{
+  const input=$('inviteLink');
+  input.hidden=false;input.select();
+  try{await navigator.clipboard.writeText(input.value);$('copyInvite').textContent='Link copied!'}
+  catch{$('copyInvite').textContent='Select and copy the link below'}
+ };
+ $('setup').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&mode==='online'&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'){
+   e.preventDefault();enterRoom(roomCode($('joinCode').value)?'join':'create');
+  }
+ });
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&session&&!sending)schedulePoll(0);
+ });
+ const params=new URLSearchParams(location.search),code=roomCode(params.get('room')||'');
+ if(!code&&!params.has('online'))return;
+ selectMode('online');
+ $('joinCode').value=code;updateCode();
+ let saved;
+ try{saved=JSON.parse(sessionStorage.getItem(roomKey))}catch{}
+ if(code&&saved?.code===code&&saved?.token){
+  session=saved;
+  $('overlay').close();
+  $('privacy').textContent='Returning to your room';
+  $('waitingCode').textContent=code;
+  $('inviteLink').value=linkFor(code);
+  $('waiting').showModal();notice('Reconnecting…');pollRoom();
+ }
+}
 $('art').innerHTML=[1,2,7].map(i=>portraits[i]).join('');
 players=[player('Player 1',0)];
 render();
 setup();
+initOnline();
 </script>
 </body>
 </html>
