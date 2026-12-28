@@ -2,17 +2,36 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Froggy 86 | Nocturnal_Ken's 80's Retro Arcade</title>
 <style>
 *{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#060b19;color:#dfffea;font-family:Arial,system-ui,sans-serif;min-height:100dvh}button,a{font:inherit;touch-action:manipulation}button:focus-visible,a:focus-visible{outline:3px solid #fff}header{max-width:1220px;margin:auto;padding:15px 18px 10px;display:flex;align-items:center;justify-content:space-between;gap:12px}header small{color:#90a8bc;font-size:11px;font-weight:bold;letter-spacing:2px}h1{margin:3px 0;font-size:clamp(26px,4.2vw,44px);font-style:italic;letter-spacing:-2px;color:#a4ff68;text-shadow:0 0 18px #46ff7a66}a,button{border:1px solid #39526a;color:#e3f8ff;background:#14273a;border-radius:9px;padding:11px 15px;text-decoration:none;cursor:pointer;font-weight:750}button:hover,a:hover{background:#21465a}.wrap{max-width:1220px;margin:auto;padding:0 14px 15px}.hud{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;padding:8px 0}.stat{background:#111c2d;border:1px solid #223c4b;border-radius:8px;padding:8px 12px;min-width:0}.stat span{display:block;font-size:10px;text-transform:uppercase;color:#a4b4c7;letter-spacing:1.2px}.stat strong{display:block;font-size:clamp(16px,3vw,25px);white-space:nowrap;color:#a4ff68;font-variant-numeric:tabular-nums}.stage{position:relative;overflow:hidden;border:1px solid #355b70;border-radius:16px;background:#081324;box-shadow:0 18px 55px #0009}canvas{display:block;width:100%;height:auto;aspect-ratio:1100/680;max-height:72vh;object-fit:contain}.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#030912b8;backdrop-filter:blur(3px);padding:12px}.overlay[hidden]{display:none}.panel{width:min(450px,96%);max-height:100%;overflow:auto;background:#101f30f2;border:1px solid #59a6a9;padding:clamp(15px,4vw,32px);text-align:center;border-radius:18px;box-shadow:0 16px 80px #000b}.panel .big{font-size:clamp(37px,7vw,70px);line-height:1}.panel h2{font-size:clamp(23px,5vw,36px);margin:12px 0;color:#b3ff6f}.panel p{font-size:14px;line-height:1.5;color:#c4dbdf}.primary{background:#a4f765;color:#13230c;border-color:#a4f765;font-size:17px;min-width:180px;padding:13px 22px}.primary:hover{background:#ceffaf}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;flex-wrap:wrap}.toolbar .hint{font-size:13px;color:#b3c9d8}.controls{display:flex;gap:6px;align-items:center}.controls button{min-width:44px;padding:10px 12px}.touch{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}.touch button{min-width:44px;padding:10px 14px}.touch .jump{background:#a4f765;color:#122410}.toast{position:absolute;left:50%;top:9%;transform:translateX(-50%);background:#0c2038dc;border:1px solid #9cf76a;padding:8px 16px;border-radius:8px;pointer-events:none;white-space:nowrap;font-weight:800;opacity:0;transition:opacity .15s}.toast.show{opacity:1}.timebar{height:4px;background:#26364b;margin-top:5px;border-radius:3px;overflow:hidden}.timebar i{display:block;width:100%;height:100%;background:#a4ff68}.legend{font-size:12px;color:#a5bbcd;text-align:center;padding:5px 0}@media(max-width:600px){header{padding:8px 10px}header small{font-size:8px;letter-spacing:1px}header a{font-size:11px;padding:9px}.wrap{padding:0 5px 8px}.stat{padding:7px 5px}.stat span{font-size:8px;letter-spacing:0}.toolbar{justify-content:center}.toolbar .hint{text-align:center;font-size:11px}.panel p{font-size:12px;margin:6px}.panel .big{font-size:32px}.panel h2{margin:5px 0}.primary{padding:8px 15px;font-size:14px}.panel{padding:10px}.legend{font-size:10px}}
+
+.choices small{display:none}
+.game-over .choices{display:grid;grid-template-columns:1.35fr 1fr;gap:10px}
+.game-over .choices button{min-width:0;padding:13px 5px;font-size:15px}
+.game-over .choices small{display:block;margin-top:5px;font-size:12px;font-weight:600;opacity:.83}
+.game-over #sub{margin-bottom:0}
+@media(max-width:600px),(max-height:550px){
+ .overlay.game-over{padding:5px}
+ .game-over .panel{padding:10px}
+ .game-over .big{display:none}
+ .game-over h2{font-size:22px;margin:0}
+ .game-over p{font-size:12px;line-height:1.25;margin:6px 0}
+ .game-over .choices{gap:6px}
+ .game-over .choices button{font-size:13px;padding:7px 2px}
+ .game-over .choices small{font-size:11px;margin-top:3px}
+}
 </style></head><body>
 <header><div><small>NOCTURNAL_KEN'S 80'S RETRO ARCADE</small><h1>🐸 FROGGY 86</h1></div><a href="https://arcade-gtvq.onrender.com/">← Return to Arcade</a></header>
 <main class="wrap"><div class="hud"><div class="stat"><span>Score</span><strong id="score">00000</strong></div><div class="stat"><span>High score</span><strong id="best">00000</strong></div><div class="stat"><span>Lives</span><strong id="lives">♥ ♥ ♥</strong></div><div class="stat"><span>Level</span><strong id="level">01 / 05</strong></div><div class="stat"><span>Time</span><strong id="time">60</strong><div class="timebar"><i id="meter"></i></div></div></div>
-<div class="stage"><canvas id="game" width="1100" height="680" aria-label="Three-dimensional frog crossing game"></canvas><div id="toast" class="toast" aria-live="polite"></div><div id="overlay" class="overlay"><div class="panel"><div class="big" id="symbol">🐸</div><h2 id="heading">Midnight Marsh Run</h2><p id="message">Cross the midnight traffic, ride floating logs and turtles, avoid alligator jaws, and reach the illuminated rescue dock. Collect fireflies for bonus points. Clear five increasingly fast crossings to earn the Golden Frog Trophy!</p><button id="start" class="primary">▶ START GAME</button><p id="sub">Xbox A or Enter to start</p></div></div></div>
+<div class="stage"><canvas id="game" width="1100" height="680" aria-label="Three-dimensional frog crossing game"></canvas><div id="toast" class="toast" aria-live="polite"></div><div id="overlay" class="overlay"><div class="panel"><div class="big" id="symbol">🐸</div><h2 id="heading">Midnight Marsh Run</h2><p id="message">Cross the midnight traffic, ride floating logs and turtles, avoid alligator jaws, and reach the illuminated rescue dock. Collect fireflies for bonus points. Clear five increasingly fast crossings to earn the Golden Frog Trophy!</p><div class="choices">
+ <button id="start" class="primary"><span id="actionText">▶ START GAME</span><small>Enter / Xbox A</small></button>
+ <button id="restart" hidden>NEW GAME<small>R / Xbox X</small></button>
+</div><p id="sub">Xbox A or Enter to start</p></div></div></div>
 <div class="toolbar"><div class="hint" id="pad">Keyboard: arrows / WASD to hop · Space to jump forward · P to pause</div><div class="controls"><button id="mute" aria-pressed="false">🔊 Sound</button><button id="pause">⏸ Pause</button></div></div>
 <div class="touch" aria-label="Touch controls"><button data-d="-1,0" aria-label="Hop left">←</button><button data-d="0,1" aria-label="Hop forward">↑</button><button data-d="1,0" aria-label="Hop right">→</button><button data-d="0,-1" aria-label="Hop back">↓</button><button class="jump" data-d="0,1">A · Jump</button></div><div class="legend">Watch for blinking turtles before they dive. Ride the backs of alligators, not their mouths. Make it to the bright rescue dock!</div></main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), c=$('game'), ctx=c.getContext('2d');
 const W=1100,H=680, LIMIT=6.4, LAST=11, MAXLEVEL=5, TAU=Math.PI*2;
-let mode='ready', score=0, best=0, lives=3, level=1, time=60, clock=0, stageClock=0, lanes=[], frog, fireflies=[], hop=null, invul=0, maxRow=0, checkpoint=false, queued=null, muted=false, ac=null, notice=0, last=0, padState={dir:'',a:false,start:false}, prevMode='playing', delay=0, particles=[];
+let mode='ready', score=0, best=0, lives=3, level=1, time=60, clock=0, stageClock=0, lanes=[], frog, fireflies=[], hop=null, invul=0, maxRow=0, checkpoint=false, queued=null, muted=false, ac=null, notice=0, last=0, padState={dir:'',a:false,x:false,start:false}, prevMode='playing', delay=0, particles=[];
 try{best=Number(localStorage.getItem('nk-frogger86-best'))||0}catch{}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const stageSpecs=[
@@ -25,17 +44,43 @@ const stageSpecs=[
 function sound(kind){if(muted)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{});const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;const vals={hop:[270,610,.12],coin:[760,1100,.16],hit:[170,55,.32],clear:[420,1200,.45],start:[220,550,.25]};const [a,b,d]=vals[kind]||vals.hop;o.type=kind==='hit'?'sawtooth':'triangle';o.frequency.setValueAtTime(a,n);o.frequency.exponentialRampToValueAtTime(b,n+d);g.gain.setValueAtTime(.001,n);g.gain.exponentialRampToValueAtTime(.13,n+.02);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g);g.connect(ac.destination);o.start(n);o.stop(n+d+.02)}catch{}}
 function notify(msg){$('toast').textContent=msg;$('toast').classList.add('show');notice=1.75}
 function add(v){score+=v;if(score>best){best=score;try{localStorage.setItem('nk-frogger86-best',String(best))}catch{}}hud()}
-function hud(){$('score').textContent=String(score).padStart(5,'0');$('best').textContent=String(best).padStart(5,'0');$('lives').textContent='♥ '.repeat(lives).trim()||'—';$('level').textContent=String(level).padStart(2,'0')+' / 05';$('time').textContent=Math.ceil(Math.max(0,time));$('meter').style.width=100*Math.max(0,time)/(65-3*level)+'%';$('meter').style.background=time<12?'#ff5570':'#a4ff68'}
-function overlay(icon,title,msg,button,sub){$('symbol').textContent=icon;$('heading').textContent=title;$('message').textContent=msg;$('start').textContent=button;$('sub').textContent=sub;$('overlay').hidden=false}
+function levelTime(){return 65-3*level}
+function hud(){$('score').textContent=String(score).padStart(5,'0');$('best').textContent=String(best).padStart(5,'0');$('lives').textContent='♥ '.repeat(lives).trim()||'—';$('level').textContent=String(level).padStart(2,'0')+' / 05';$('time').textContent=Math.ceil(Math.max(0,time));$('meter').style.width=100*Math.max(0,time)/levelTime()+'%';$('meter').style.background=time<12?'#ff5570':'#a4ff68'}
+function overlay(icon,title,msg,button,sub){$('symbol').textContent=icon;$('heading').textContent=title;$('message').textContent=msg;$('actionText').textContent=button;
+ $('overlay').classList.toggle('game-over',mode==='over');
+ $('restart').hidden=mode!=='over';
+ $('sub').textContent=sub;$('overlay').hidden=false}
 function seedStage(){
- stageClock=0;time=65-3*level;maxRow=0;checkpoint=false;hop=null;queued=null;invul=0;particles=[];frog={x:0,z:0,y:0,faceX:0,faceZ:-1};lanes=[];fireflies=[];
+ stageClock=0;time=levelTime();maxRow=0;checkpoint=false;hop=null;queued=null;invul=0;particles=[];frog={x:0,z:0,y:0,faceX:0,faceZ:-1};lanes=[];fireflies=[];
  for(let z=1;z<LAST;z++){const type=stageSpecs[level-1][z-1];if(type==='safe')continue;const dir=(z+level)%2?1:-1;const water=type==='water';const species=water?(['log','turtle','log','gator','turtle'][(z-6+level-1)%5]):'car';const speed=(water? .61+(z%3)*.17 : 1.4+(z%3)*.36)*(1+(level-1)*.17)*dir;
  const spacing=water?5.25:5.6-(level-1)*.22;const items=[];for(let j=0;j<4;j++){let kind=species;if(!water)kind=(j+z)%3===0?'truck':'car';let len=kind==='truck'?2.45:kind==='car'?1.65:kind==='gator'?3.5:kind==='turtle'?3.45:3.7;items.push({x:-10+j*spacing+((z*1.67+level*.7)%spacing),len,kind,phase:j*1.7+z,color:['#f35f85','#22c9de','#ffb84c','#af75ff','#e6eedd'][(j+z*2)%5]})}lanes.push({z,type,dir,speed,spacing,items})}
  for(let z of [0,5,11])for(let j=0;j<2;j++){const x=((z*3+j*7+level*3)%11)-5;fireflies.push({x,z,got:false,phase:j+z})}
  hud()
 }
 function startGame(){score=0;lives=3;level=1;seedStage();mode='playing';$('overlay').hidden=true;sound('start');notify('Crossing 1 — reach the rescue dock!')}
-function action(){if(mode==='ready'||mode==='over'||mode==='win')startGame();else if(mode==='clear'){level++;seedStage();mode='playing';$('overlay').hidden=true;notify('Crossing '+level+' — faster traffic!')}else if(mode==='paused'){mode=prevMode;$('overlay').hidden=true;$('pause').textContent='⏸ Pause'}else if(mode==='playing')move(0,1)}
+function respawn(){
+ frog={x:0,z:checkpoint?5:0,y:0,faceX:0,faceZ:-1};
+ invul=.35;time=Math.max(20,time);mode='playing';particles=[];
+ notify(checkpoint?'Back at checkpoint':'Try again!');
+ hud()
+}
+function gameOver(){
+ mode='over';
+ const bank=checkpoint?'the checkpoint':'the start bank';
+ overlay('🐸','Game over','Score: '+score.toLocaleString()+' • High score: '+best.toLocaleString(),
+  'CONTINUE LEVEL '+level,'Keep your score and resume at '+bank+' with 3 lives and a full timer.');
+ $('start').focus({preventScroll:true})
+}
+function continueLevel(){
+ if(mode!=='over')return;
+ // Reuse the current crossing so earned points and collected fireflies stay counted.
+ lives=3;time=levelTime();
+ $('overlay').hidden=true;
+ respawn();
+ sound('start')
+}
+function newGame(){if(mode==='over')startGame()}
+function action(){if(mode==='over')continueLevel();else if(mode==='ready'||mode==='win')startGame();else if(mode==='clear'){level++;seedStage();mode='playing';$('overlay').hidden=true;notify('Crossing '+level+' — faster traffic!')}else if(mode==='paused'){mode=prevMode;$('overlay').hidden=true;$('pause').textContent='⏸ Pause'}else if(mode==='playing')move(0,1)}
 function pause(){if(mode==='playing'||mode==='dying'){prevMode=mode;mode='paused';overlay('⏸','Paused','Catch your breath. Your crossing is saved.','▶ RESUME','Xbox A / Start or P to resume');$('pause').textContent='▶ Resume'}else if(mode==='paused')action()}
 function move(dx,dz){
  if(mode!=='playing')return;
@@ -57,7 +102,7 @@ function land(){const row=Math.round(frog.z),l=laneAt(row);if(l&&l.type==='water
 function update(dt){clock+=dt;if(notice>0){notice-=dt;if(notice<=0)$('toast').classList.remove('show')}if(mode==='paused'||mode==='clear'||mode==='win'||mode==='over')return;
  stageClock+=dt;for(const l of lanes)for(const it of l.items){it.x+=l.speed*dt;const span=l.spacing*l.items.length;if(it.x>span/2)it.x-=span;if(it.x< -span/2)it.x+=span}
  if(mode==='ready')return;
- if(mode==='dying'){for(const p of particles){p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.vy-=7*dt;p.life-=dt}delay-=dt;if(delay<=0){if(lives<=0){mode='over';overlay('🐸','Game over','Final score: '+score.toLocaleString()+' • High score: '+best.toLocaleString(),'TRY AGAIN','Xbox A or Enter to restart')}else{frog={x:0,z:checkpoint?5:0,y:0,faceX:0,faceZ:-1};invul=.35;time=Math.max(20,time);mode='playing';particles=[];notify(checkpoint?'Back at checkpoint':'Try again!')}}return}
+ if(mode==='dying'){for(const p of particles){p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.vy-=7*dt;p.life-=dt}delay-=dt;if(delay<=0){if(lives<=0)gameOver();else respawn()}return}
  time-=dt;invul=Math.max(0,invul-dt);if(time<=0){die('Time ran out!');return}
  if(hop){hop.t+=dt/.24;const f=clamp(hop.t,0,1);frog.x=hop.x+(hop.nx-hop.x)*f;frog.z=hop.z+(hop.nz-hop.z)*f;frog.y=Math.sin(f*Math.PI)*.85;if(f>=1){frog.x=hop.nx;frog.z=hop.nz;frog.y=0;hop=null;land();if(mode==='playing'&&queued){const q=queued;queued=null;move(...q)}}}else{const l=laneAt(frog.z);if(l&&l.type==='water'){if(support(l,frog.x)){frog.x+=l.speed*dt;if(Math.abs(frog.x)>LIMIT+.2)die('Drifted off the river!')}else die('Splash! The platform sank or slipped away.')}if(l&&l.type==='road'&&invul<=0&&l.items.some(it=>Math.abs(it.x-frog.x)<it.len/2+.28))die('Watch the traffic!')}
  if(mode==='playing')for(const f of fireflies)if(!f.got&&Math.abs(f.x-frog.x)<.65&&Math.abs(f.z-frog.z)<.35){f.got=true;add(75);sound('coin');notify('+75 Firefly!')}
@@ -149,11 +194,20 @@ function draw(){
  ctx.fillStyle='#a8e8df';ctx.font='bold 13px Arial';ctx.textAlign='left';ctx.fillText('MIDNIGHT MARSH  /  CROSSING '+level,24,25);ctx.textAlign='right';ctx.fillStyle='#b6a4cd';ctx.fillText('1986 • ORIGINAL ARCADE EDITION',W-24,25)
 }
 const keys={ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],ArrowUp:[0,1],w:[0,1],ArrowDown:[0,-1],s:[0,-1]};
-addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(keys[k]||[' ','Enter','Escape','p'].includes(k)){e.preventDefault();if(e.repeat&&(!keys[k]&&k!==' '))return;if(keys[k])move(...keys[k]);else if(k==='p'||k==='Escape')pause();else action()}});
-$('start').onclick=action;$('pause').onclick=pause;$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇 Sound off':'🔊 Sound';$('mute').setAttribute('aria-pressed',String(muted));if(!muted)sound('start')};
+addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(mode==='over'&&(k==='r'||k==='Enter'||k===' ')){
+  if(k==='r'&&(e.ctrlKey||e.metaKey||e.altKey))return;
+  e.preventDefault();
+  if(e.repeat)return;
+  if(k==='r'||e.target===$('restart'))newGame();else continueLevel();
+  return
+ }
+ if(keys[k]||[' ','Enter','Escape','p'].includes(k)){e.preventDefault();if(e.repeat&&(!keys[k]&&k!==' '))return;if(keys[k])move(...keys[k]);else if(k==='p'||k==='Escape')pause();else action()}});
+$('start').onclick=action;$('restart').onclick=newGame;$('pause').onclick=pause;$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇 Sound off':'🔊 Sound';$('mute').setAttribute('aria-pressed',String(muted));if(!muted)sound('start')};
 document.querySelectorAll('[data-d]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();move(...b.dataset.d.split(',').map(Number))}));
-function pollPad(){let p;try{p=Array.from(navigator.getGamepads?.()||[]).find(Boolean)}catch{}if(!p){padState={dir:'',a:false,start:false};$('pad').textContent='Keyboard: arrows / WASD to hop · Space to jump forward · P to pause';return}
- $('pad').textContent='Xbox connected: D-pad / left stick to hop · A jump forward · Start pause';const pressed=i=>!!p.buttons[i]?.pressed;let x=p.axes[0]||0,z=p.axes[1]||0;if(pressed(14))x=-1;if(pressed(15))x=1;if(pressed(12))z=-1;if(pressed(13))z=1;const dir=Math.max(Math.abs(x),Math.abs(z))>.5?(Math.abs(x)>Math.abs(z)?(x>0?'r':'l'):(z>0?'d':'u')):'';const ds={r:[1,0],l:[-1,0],u:[0,1],d:[0,-1]};const A=pressed(0),start=pressed(9);if(start&&!padState.start){if(mode==='ready'||mode==='over'||mode==='clear'||mode==='win')action();else pause()}else if(A&&!padState.a){if(mode==='playing'&&dir)move(...ds[dir]);else action()}else if(dir&&dir!==padState.dir)move(...ds[dir]);padState={dir,a:A,start}}
+function pollPad(){let p;try{p=Array.from(navigator.getGamepads?.()||[]).find(Boolean)}catch{}if(!p){padState={dir:'',a:false,x:false,start:false};$('pad').textContent='Keyboard: arrows / WASD to hop · Space to jump forward · P to pause';return}
+ $('pad').textContent='Xbox connected: D-pad / left stick to hop · A jump forward · Start pause';const pressed=i=>!!p.buttons[i]?.pressed;let x=p.axes[0]||0,z=p.axes[1]||0;if(pressed(14))x=-1;if(pressed(15))x=1;if(pressed(12))z=-1;if(pressed(13))z=1;const dir=Math.max(Math.abs(x),Math.abs(z))>.5?(Math.abs(x)>Math.abs(z)?(x>0?'r':'l'):(z>0?'d':'u')):'';const ds={r:[1,0],l:[-1,0],u:[0,1],d:[0,-1]};const A=pressed(0),X=pressed(2),start=pressed(9);
+ if(mode==='over'&&X&&!padState.x)newGame();
+ else if(start&&!padState.start){if(mode==='ready'||mode==='over'||mode==='clear'||mode==='win')action();else pause()}else if(A&&!padState.a){if(mode==='playing'&&dir)move(...ds[dir]);else action()}else if(dir&&dir!==padState.dir)move(...ds[dir]);padState={dir,a:A,x:X,start}}
 addEventListener('blur',()=>{if(mode==='playing')pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='playing')pause()});
 function frame(t){const dt=last?Math.min(.05,(t-last)/1000):0;last=t;pollPad();update(dt);draw();requestAnimationFrame(frame)}
 seedStage();requestAnimationFrame(frame);
