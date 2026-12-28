@@ -1,0 +1,7 @@
+{
+ "name": "fleet-strike-rooms",
+ "version": "1.0.0",
+ "private": true,
+ "engines": { "node": "22.x" },
+ "scripts": { "start": "node server.cjs", "test": "node --test server.test.cjs" }
+}
