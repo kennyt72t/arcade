@@ -4281,7 +4281,7 @@ class RingsideCamera {
   update(rx,ry,dt){
     // Low values give fine adjustment, full travel rotates at 128 degrees/s.
     const response=v=>v*(.4+.6*Math.abs(v));
-    this.turn(response(rx)*dt*2.23,-response(ry)*dt*1.38);
+    this.turn(-response(rx)*dt*2.23,response(ry)*dt*1.38);
   }
   movement(x,z){
     const [across,depth]=normalize(x,z);
