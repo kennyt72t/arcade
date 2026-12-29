@@ -1633,7 +1633,7 @@ const tickPath=Array.from({length:48},(_,i)=>{
 by('ticks').innerHTML=tickPath.join('');
 let carLabel='',lastSpeed=-1,initialHints=true;
 function refreshKeys(){
- let items=driving?(padMode?[['RT','Gas'],['LT','Brake / drift'],['LB','Camera'],['B','Boost'],['Y','Exit car'],['View','Map']]:[['W A S D','Drive'],['Space','Handbrake'],['Shift','Boost'],['F','Exit car'],['M','Map']]):(padMode?[['LS','Move'],['RS','Look'],['A','Jump'],['B','Sprint'],['Y','Enter']]:[['W A S D','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['F','Enter car']]);
+ let items=driving?(padMode?[['RT','Gas'],['LT','Brake / drift'],['X','Camera'],['B','Boost'],['Y','Exit car'],['View','Map']]:[['W A S D','Drive'],['Space','Handbrake'],['Shift','Boost'],['F','Exit car'],['M','Map']]):(padMode?[['LS','Move'],['RS','Look'],['A','Jump'],['B','Sprint'],['Y','Enter']]:[['W A S D','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['F','Enter car']]);
  document.body.classList.toggle('controller',padMode);
  by('keys').innerHTML=items.map(([k,v])=>'<div>'+labelKey(k)+v+'</div>').join('');
  by('dash').hidden=!driving;by('keys').style.opacity=1;initialHints=true;
@@ -1665,7 +1665,7 @@ function hud(){
  let status=by('gameInfo');status.hidden=!details.length;
  if(details.length)status.innerHTML=details.join('');
  let prompt='',key='';
- if(near&&driving){prompt=near.name;key=padMode?'X':'E'}
+ if(near&&driving){prompt=near.name;key=padMode?'LB':'E'}
  if(!driving){let v=nearestCar();if(v){prompt='Enter '+models[v.type];key=padMode?'Y':'F'}}
  by('nearby').hidden=!prompt;
  if(prompt&&carLabel!==prompt+key){by('nearby').innerHTML=(touchDevice&&!padMode?'Tap':labelKey(key))+' '+prompt;carLabel=prompt+key}
@@ -1834,7 +1834,7 @@ function show(view){
     '<div id="plateKeys" hidden>'+[...plateKeys].map(letter=>button(letter,'type'+letter)).join('')+'</div>'+
     actions('<button class="primary" id="plateSave" data-do="plateSave">Drive</button>',button(save.plate?'Cancel':'Skip','resume'));
  }else if(mode==='pause'){
- const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Use marker','E','X'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','LB (L1)'],['Horn','H','D-pad ↑'],['Look back','Q','RB'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
+ const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Use marker','E','LB (L1)'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
  html='<h2>Nocturnal’s Arcade</h2><h1>Paused</h1><p>'+save.claimed.length+'/20 cash stashes &nbsp; · &nbsp; '+save.jobs.reduce((a,b)=>a+b,0)+' jobs completed</p>'+
  actions(button('Resume','resume',true),button('City map','map'),button('Recover car','reset'))+
  '<div class="guide">'+mapping.map((r,i)=>r.map(t=>i?'<span>'+t+'</span>':'<b>'+t+'</b>').join('')).join('')+'</div>'+
@@ -2022,8 +2022,8 @@ function readInput(dt){
   }
  }else if(gp&&!mode){
   if(tap(3))action('KeyF');
-  else if(tap(2))action('KeyE');
-  else if(tap(4))action('KeyC');
+  else if(tap(2))action('KeyC');
+  else if(tap(4))action('KeyE');
   else if(tap(13))action('KeyR');
   else if(tap(0)&&!preventHeld)action('Space');
   if(axis(3)){pitch=clamp(pitch+axis(3)*dt,-.118,.52);orbitTime=1.5}
@@ -2035,7 +2035,7 @@ function readInput(dt){
  const gas=max(+(held('KeyW')||held('ArrowUp')),driving?trigger(7):-axis(1),driving?0:-joystick[1]);
  const brake=max(+(held('KeyS')||held('ArrowDown')),driving?trigger(6):axis(1),driving?0:joystick[1]);
  if(!moved&&(gas||brake||turn)){moved=true;lastInput=clock}
- return {turn,gas,brake,leftTrigger:driving?trigger(6):0,boost:held('ShiftLeft')||held('ShiftRight')||(!preventHeld&&btn(1)),drift:held('Space')||(!preventHeld&&btn(0)),horn:held('KeyH')||btn(12),rear:held('KeyQ')||btn(5),look:axis(2)}
+ return {turn,gas,brake,leftTrigger:driving?trigger(6):0,boost:held('ShiftLeft')||held('ShiftRight')||(!preventHeld&&btn(1)),drift:held('Space')||(!preventHeld&&btn(0)),horn:held('KeyH')||btn(12),rear:held('KeyQ')||btn(11),look:axis(2)}
 }
 // Procedural engine, road noise, horn, collision and police sound effects.
 let ac,bus,motor,submotor,horn,horn2,siren,hiss;
