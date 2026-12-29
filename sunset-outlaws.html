@@ -733,10 +733,33 @@ function landscape(){
   beach(z);for(let x=WEST+60;x<0;x+=STEP)block(x,z)
  }
  B=new Batch();
+ // The playable verge extends 12 m past the outer streets. Keep even the
+ // widest point of each tilted mountain well beyond the verge and camera.
+ const margin=12+155;
  for(let i=0;i<80;i++){
-  let X=rnd(-960,410),Z=pick([-1,1])*rnd(635,795);
-  if(i%3===0){X=rnd(-910,-970);Z=rnd(-640,640)}
-  let h=rnd(48,128);if(X>90)h*=.7;rod([X,-45,Z],[X+rnd(-60,60),h,Z],rnd(138,256),rnd(1,18),pick([0x493c75,0x895485,0x705082]),7,10)
+  let X=rnd(-960,410),side=pick([-1,1]),distance=rnd(0,164),Z;
+  const west=i%3===0;
+  if(west){distance=rnd(0,115);Z=rnd(-640,640)}
+  let h=rnd(48,128),lean=rnd(-60,60),radius=rnd(138,256),peak=rnd(1,18);
+  if(west)X=WEST-margin-distance-max(radius,lean+peak);
+  else Z=(side<0?NORTH:SOUTH)+side*(margin+distance+max(radius,peak));
+  if(X>90)h*=.7;
+  // Offset each contour horizontally so the whole base stays underwater.
+  const color=pick([0x493c75,0x895485,0x705082]);
+  let lastRing;
+  for(let [r,t] of [[radius,0],[radius*.77,.21],[radius*.47,.59],[radius*.21,.87],[peak,.985]]){
+   const ring=[];
+   for(let j=0;j<10;j++){
+    let a=j*TAU/10,rad=r*(.934+.066*cos(3*a+i));
+    ring.push([X+lean*t+rad*cos(a),mix(-12,h,t),Z+rad*sin(a)])
+   }
+   if(lastRing)for(let j=0;j<10;j++){
+    const next=(j+1)%10;
+    Q(lastRing[j],ring[j],ring[next],lastRing[next],color,10)
+   }
+   lastRing=ring
+  }
+  for(let j=0;j<10;j++)Q(lastRing[j],[X+lean,h,Z],lastRing[(j+1)%10],null,color,10)
  }
  for(let i=0;i<20;i++){
   let x=rnd(106,373),z=rnd(-518,390);
@@ -1314,55 +1337,71 @@ function smokeStep(dt){
   puff.scale.setScalar(.73+puff.size*Math.pow(t,.77))
  }
 }
-function burnRubber(v,dt){
+function burnRubber(v,dt,light=false){
  smokeWait-=dt;if(smokeWait>0)return;
- smokeWait+=.049;
+ smokeWait+=light?.075:.049;
  let c=cos(v.a),s=sin(v.a);
  for(let side of [-1,1]){
   let puff=smoke[(plumeIndex++)%smoke.length],out=side*rnd(.75,1.81),trail=rnd(.62,1.47);
   let x=v.x+side*c*1.04-s*1.66,z=v.z+side*s*1.04+c*1.66;
-  puff.visible=true;puff.age=0;puff.life=rnd(1.28,1.71);
+  puff.visible=true;puff.age=0;puff.life=light?rnd(.48,.76):rnd(1.28,1.71);
   puff.position.set(x,ground(x,z)+rnd(.14,.39),z);
   puff.dx=out*c-trail*s;puff.dz=out*s+trail*c;
-  puff.size=rnd(2.69,3.89);puff.roll=rnd(-1.6,1.6);puff.material.rotation=rnd(0,TAU);
+  puff.size=light?rnd(1.1,1.75):rnd(2.69,3.89);puff.roll=rnd(-1.6,1.6);puff.material.rotation=rnd(0,TAU);
   puff.scale.setScalar(.67);puff.material.opacity=.29
  }
 }
 function resetTires(v){
- v.burning=0;v.burnLatch=false;v.brakeHold=false;v.smokeTail=0;smokeWait=0
+ v.burning=0;v.burnLatch=false;v.brakeHold=false;v.smokeTail=0;
+ v.slideTime=0;v.sliding=false;smokeWait=0;skidTimer=0
 }
 
 function drive(dt,input){
  let v=driving,absV=abs(v.v),off=ground(v.x,v.z)>.05||v.x>16.3;
+ const wasBurning=v.burning,lt=input.leftTrigger||0;
  const threshold=v.burnLatch?.15:.32;
  const both=input.gas>=threshold&&input.brake>=threshold;
  v.burnLatch=both;
- if(both)v.brakeHold=true;
+ // At speed, squeezing LT through a turn breaks rear traction. Allow time
+ // to countersteer across center without suddenly applying both brakes.
+ if(wasBurning||lt<.12||v.v<(v.sliding?3.5:5.25))v.slideTime=0;
+ else if(abs(input.turn)>.12)v.slideTime=.21;
+ else v.slideTime=max(0,(v.slideTime||0)-dt);
+ v.sliding=v.slideTime>0;
+ const drift=v.sliding?.5+.5*lt:input.drift?1:0;
+ if(both||v.sliding)v.brakeHold=true;
  if(input.brake<.12)v.brakeHold=false;
- let brakeOnly=v.brakeHold&&!both;
- let boost=!both&&!brakeOnly&&input.boost&&nitro>.012&&v.v>=0&&input.gas>0;
+ const braking=v.brakeHold&&!v.sliding;
+ let boost=!v.brakeHold&&input.boost&&nitro>.012&&v.v>=0&&input.gas>0;
  if(boost){nitro=max(0,nitro-dt*.246);spentBoost=1.32}
  else if((spentBoost-=dt)<0)nitro=min(1,nitro+dt*.097);
  boosting=boost;
  let power=[1,.89,.8,1.07,1][v.type]*(save.tuned?1.18:1);
  let top=[49,42,38,45,46][v.type]*(boost?1.53:1)*(off?.59:1)*(save.tuned?1.12:1);
- let throttle=input.gas-input.brake;
+ let throttle=v.sliding?input.gas:input.gas-input.brake;
  let accel=throttle>0?(v.v<-.2?33:(boost?28:12.35)*power):v.v>.25?27:9;
- if(both||brakeOnly){
+ if(braking){
   v.v=Math.sign(v.v)*max(0,absV-31*dt);v.drift*=Math.exp(-dt*15);
  }else v.v+=dt*throttle*accel;
- let wasBurning=v.burning;
- v.burning=both&&abs(v.v)<.7?input.gas:0;
+ v.burning=both&&!v.sliding&&(wasBurning||abs(v.v)<.7)?input.gas:0;
+ v.steer=mix(v.steer,input.turn,1-Math.exp(-dt*(v.burning?13:9.1)));
+ let yaw;
  if(v.burning){
-  v.v=v.drift=0;v.smokeTail=.48;
+  // A centered stick holds the car in place. Steering rolls the front
+  // around a tight circle while the spinning rear tires slide outward.
+  let steer=abs(v.steer)<.018?0:v.steer;
+  yaw=steer*(.85+.83*v.burning);
+  v.v=abs(yaw)*1.95;v.drift=.46*yaw;v.smokeTail=.48;
   if(!wasBurning){smokeWait=0;skidTimer=0}
- }else {if(wasBurning)skidTimer=0;v.smokeTail=max(0,(v.smokeTail||0)-dt)}
- let drag=(1.25+absV*.023+(off?2.3:0)+(input.drift?13:0)+(absV>top&&v.v>0?29:0))*dt;
- v.v=Math.sign(v.v)*max(0,abs(v.v)-drag);v.v=clamp(v.v,-14,82);
- v.steer=mix(v.steer,input.turn,1-Math.exp(-dt*9.1));
- let yaw=v.steer*clamp(v.v*.194,-1,1)*(2.04-min(.94,absV*.019))*(input.drift?1.68:1);
+ }else{
+  if(wasBurning)skidTimer=0;
+  v.smokeTail=max(0,(v.smokeTail||0)-dt);
+  let drag=(1.25+absV*.023+(off?2.3:0)+(v.sliding?4+6*lt:input.drift?13:0)+(absV>top&&v.v>0?29:0))*dt;
+  v.v=Math.sign(v.v)*max(0,abs(v.v)-drag);v.v=clamp(v.v,-14,82);
+  yaw=v.steer*clamp(v.v*.194,-1,1)*(2.04-min(.94,absV*.019))*(1+.68*drift);
+  v.drift=mix(v.drift,clamp(-yaw*absV*(.079+.411*drift),-17,17),1-Math.exp(-dt*(8-3*drift)));
+ }
  v.a=wrap(v.a+yaw*dt);
- v.drift=mix(v.drift,clamp(-yaw*absV*(input.drift?.49:.079),-17,17),1-Math.exp(-dt*(input.drift?5:8)));
  v.x+=(sin(v.a)*v.v+cos(v.a)*v.drift)*dt;v.z+=(-cos(v.a)*v.v+sin(v.a)*v.drift)*dt;
  let hit=0;
  for(let i of [-1.26,0,1.26])hit=max(hit,bump(v,v.x+sin(v.a)*i,v.z-cos(v.a)*i,1.04));
@@ -1370,13 +1409,18 @@ function drive(dt,input){
  if(hit)impact(v,hit);
  if(v.v>47&&clock-lastOffence>10)wanted(1);
  if(v.burning||v.smokeTail>.27&&v.v>.3)burnRubber(v,dt);
- slip=!!v.burning||v.smokeTail>0&&v.v>.4||absV>6&&(input.drift||abs(v.drift)>4.9);
+ else if(v.sliding&&abs(v.drift)>1.5)burnRubber(v,dt,true);
+ slip=!!v.burning||v.sliding||v.smokeTail>0&&v.v>.4||absV>6&&(input.drift||abs(v.drift)>4.9);
+ const turningBurnout=v.burning&&v.v>.05;
+ if(turningBurnout&&skidTimer>.045)skidTimer=0;
  if((skidTimer-=dt)<0&&slip){
   for(let s of [-1,1]){
    let m=tracks[(skidId++)%tracks.length];m.position.set(v.x+cos(v.a)*.99*s-sin(v.a)*1.545,ground(v.x,v.z)+.039,v.z+sin(v.a)*.99*s+cos(v.a)*1.545);
-   m.rotation.y=-v.a-atan2(v.drift,max(1,absV));m.scale.set(.294,v.burning?.78:absV*.045+.26,1);m.visible=true
+   let across=v.drift-1.545*yaw,along=abs(v.v-.99*s*yaw);
+   m.rotation.y=-v.a-atan2(across,max(.1,along));
+   m.scale.set(.294,v.burning?(turningBurnout?.44:.78):hypot(along,across)*.045+.26,1);m.visible=true
   }
-  skidTimer=v.burning?1:.029
+  skidTimer=v.burning?(turningBurnout?.042:1):.029
  }
  syncCar(v,dt)
 }
@@ -1589,7 +1633,7 @@ const tickPath=Array.from({length:48},(_,i)=>{
 by('ticks').innerHTML=tickPath.join('');
 let carLabel='',lastSpeed=-1,initialHints=true;
 function refreshKeys(){
- let items=driving?(padMode?[['RT','Gas'],['LT','Brake'],['A','Drift'],['B','Boost'],['Y','Exit car'],['View','Map']]:[['W A S D','Drive'],['Space','Handbrake'],['Shift','Boost'],['F','Exit car'],['M','Map']]):(padMode?[['LS','Move'],['RS','Look'],['A','Jump'],['B','Sprint'],['Y','Enter']]:[['W A S D','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['F','Enter car']]);
+ let items=driving?(padMode?[['RT','Gas'],['LT','Brake / drift'],['LB','Camera'],['B','Boost'],['Y','Exit car'],['View','Map']]:[['W A S D','Drive'],['Space','Handbrake'],['Shift','Boost'],['F','Exit car'],['M','Map']]):(padMode?[['LS','Move'],['RS','Look'],['A','Jump'],['B','Sprint'],['Y','Enter']]:[['W A S D','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['F','Enter car']]);
  document.body.classList.toggle('controller',padMode);
  by('keys').innerHTML=items.map(([k,v])=>'<div>'+labelKey(k)+v+'</div>').join('');
  by('dash').hidden=!driving;by('keys').style.opacity=1;initialHints=true;
@@ -1612,7 +1656,8 @@ function hud(){
  for(let i=0;i<5;i++)starBox.children[i].classList.toggle('on',heat>i);
  const text=district(p.x,p.z);if(by('street').lastChild.textContent!==text)by('street').lastChild.textContent=text;
  let details=[];
- if(driving?.burning)details.push('<b>BURNOUT</b>'+(padMode?'Release LT to launch':touchDevice?'Release Brake to launch':'Release S to launch'));
+ if(driving?.burning)details.push('<b>BURNOUT</b>'+(padMode?'Steer with LS · Release LT to launch':touchDevice?'Steer · Release Brake to launch':'Steer with A / D · Release S to launch'));
+ else if(driving?.sliding)details.push('<b>DRIFT</b>');
  if(job){
   let j=job;details.push('<b>'+j.site.name+' &nbsp; '+(j.goal?j.next+'/'+j.site.points.length:'Get clear')+' &nbsp; '+Math.ceil(j.time)+'s</b>')
  }
@@ -1789,7 +1834,7 @@ function show(view){
     '<div id="plateKeys" hidden>'+[...plateKeys].map(letter=>button(letter,'type'+letter)).join('')+'</div>'+
     actions('<button class="primary" id="plateSave" data-do="plateSave">Drive</button>',button(save.plate?'Cancel':'Skip','resume'));
  }else if(mode==='pause'){
- const mapping=[['Action','Keyboard','Xbox'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Use marker','E','X'],['Boost / sprint','Shift','B'],['Drift / jump','Space','A'],['Horn','H','LB'],['Camera','C','D-pad ↑'],['Look back','Q','RB'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
+ const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Use marker','E','X'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','LB (L1)'],['Horn','H','D-pad ↑'],['Look back','Q','RB'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
  html='<h2>Nocturnal’s Arcade</h2><h1>Paused</h1><p>'+save.claimed.length+'/20 cash stashes &nbsp; · &nbsp; '+save.jobs.reduce((a,b)=>a+b,0)+' jobs completed</p>'+
  actions(button('Resume','resume',true),button('City map','map'),button('Recover car','reset'))+
  '<div class="guide">'+mapping.map((r,i)=>r.map(t=>i?'<span>'+t+'</span>':'<b>'+t+'</b>').join('')).join('')+'</div>'+
@@ -1978,7 +2023,7 @@ function readInput(dt){
  }else if(gp&&!mode){
   if(tap(3))action('KeyF');
   else if(tap(2))action('KeyE');
-  else if(tap(12))action('KeyC');
+  else if(tap(4))action('KeyC');
   else if(tap(13))action('KeyR');
   else if(tap(0)&&!preventHeld)action('Space');
   if(axis(3)){pitch=clamp(pitch+axis(3)*dt,-.118,.52);orbitTime=1.5}
@@ -1990,7 +2035,7 @@ function readInput(dt){
  const gas=max(+(held('KeyW')||held('ArrowUp')),driving?trigger(7):-axis(1),driving?0:-joystick[1]);
  const brake=max(+(held('KeyS')||held('ArrowDown')),driving?trigger(6):axis(1),driving?0:joystick[1]);
  if(!moved&&(gas||brake||turn)){moved=true;lastInput=clock}
- return {turn,gas,brake,boost:held('ShiftLeft')||held('ShiftRight')||(!preventHeld&&btn(1)),drift:held('Space')||(!preventHeld&&btn(0)),horn:held('KeyH')||btn(4),rear:held('KeyQ')||btn(5),look:axis(2)}
+ return {turn,gas,brake,leftTrigger:driving?trigger(6):0,boost:held('ShiftLeft')||held('ShiftRight')||(!preventHeld&&btn(1)),drift:held('Space')||(!preventHeld&&btn(0)),horn:held('KeyH')||btn(12),rear:held('KeyQ')||btn(5),look:axis(2)}
 }
 // Procedural engine, road noise, horn, collision and police sound effects.
 let ac,bus,motor,submotor,horn,horn2,siren,hiss;
