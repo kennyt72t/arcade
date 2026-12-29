@@ -53,6 +53,8 @@
     .name{font-size:clamp(16px,1.65vw,30px);letter-spacing:-.03em}
     .health{height:clamp(10px,1vw,18px);background:#13172a;border:1px solid #cddcfbaa;transform:skew(-12deg);margin:4px 0}
     .health i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#1763f4,#35dcff);transition:width .2s}
+    #playerHealth.healing{background:linear-gradient(90deg,#137d68,#63ffb0);box-shadow:0 0 10px #43ffa16b}
+    #regen{color:#76ffbb;white-space:nowrap;font-weight:850;font-variant-numeric:tabular-nums}
     #enemyHealth{margin-left:auto;background:linear-gradient(90deg,#ff9e42,#f41842)}
     .opponent{text-align:right}
     .sub{font-size:14px;color:#e5eafa;font-weight:650}
@@ -259,7 +261,7 @@ body[data-phase="duelResult"] .controls{display:none}
   </header>
   <div id="gameHUD" hidden>
     <div><div class="name">The Challenger</div><div class="health"><i id="playerHealth"></i></div>
-      <div class="sub"><b id="playerHP"></b><span id="meter"><span id="segments"><i id="chargeFill"></i></span><span id="chargeText"></span></span><b id="guard" hidden>Blocking</b></div>
+      <div class="sub"><b id="playerHP"></b><span id="meter"><span id="segments"><i id="chargeFill"></i></span><span id="chargeText"></span></span><b id="guard" hidden>Blocking</b><b id="regen" hidden></b></div>
     </div>
     <div id="matchStatus"></div>
     <div class="opponent"><div id="enemyName" class="name"></div><div class="health"><i id="enemyHealth"></i></div><div class="sub"><span id="resist"></span><b id="hp"></b></div><span id="style"></span></div>
@@ -304,7 +306,8 @@ body[data-phase="duelResult"] .controls{display:none}
   <div id="pause" class="overlay" hidden><section>
     <div class="eyebrow" id="reason">Match paused</div><h2>Shiloh Hill’s Punch Out</h2>
     <p>Land four strikes to charge your finisher. Use it to break through a guard.</p>
-    <p>Climb at any corner, then punch or kick to dive. Climb again to step down.</p>
+    <p>Rest for 2 HP per second. Climb the ropes for 4 HP per second.</p>
+    <p>At the top, punch or kick to dive. Climb again to step down.</p>
     <p class="desktopHelp">Hold LT or Shift to block. For a perfect block, start guarding just before the red attack bar fills.</p>
     <p class="touchHelp">Move with the left pad. Swipe the ring to turn the camera. Hold Block just before the red bar fills for a perfect block.</p>
     <button id="resume"><kbd class="round a">A</kbd> Resume</button>
@@ -4141,6 +4144,8 @@ class RingsideCamera {
 }
 // Combat uses simulation time. Pausing freezes attacks, recovery and AI decisions.
 const MAX_CHARGE=4, STRIKE_RANGE=1.96, FINISH_RANGE=2.09;
+const IDLE_HP_PER_SECOND=2;
+let regenRate=0,regenProgress=0;
 const playerMoves={
   punch:{duration:.36, contact:.125, reach:1.79, damage:6.5},
   strike:{duration:.58, contact:.19, reach:STRIKE_RANGE, damage:10},
@@ -4151,6 +4156,7 @@ let move=null,stun=0,playerHurt=0,foeHurt=0,foeStep=0,guardSpark=0;
 let queuedStrike=0,queuedSpecial=0,queuedPunch=0,computer=null,corner=null;
 function resetCombat(){
   playerHP=enemyHP=100;
+  regenRate=regenProgress=0;
   charge=guardAge=guardDelay=stun=playerHurt=foeHurt=foeStep=guardSpark=0;
   queuedStrike=queuedSpecial=queuedPunch=0;
   corner=null;
@@ -4198,6 +4204,7 @@ function pushAway(target,distance){
 }
 function finishFight(won){
   move=null;guarding=false;
+  regenRate=regenProgress=0;
   player.userData.walk=rival().userData.walk=0;
   queuedStrike=queuedSpecial=queuedPunch=0;
   corner=null;
@@ -4368,6 +4375,23 @@ function stepEnemy(dt){
   }
   separate();
 }
+function stepRegen(dt,input){
+  regenRate=0;
+  if(phase!=='fight'||playerHP<=0||playerHP>=100)return;
+  const onRopes=corner?.phase==='up'||corner?.phase==='top';
+  const idle=!corner&&!move&&!guarding&&!stun&&!playerHurt&&
+    !input.vx&&!input.vz&&!input.strike&&!input.punch&&!input.special&&!input.block&&!input.climb;
+  if(!onRopes&&!idle)return;
+  regenRate=IDLE_HP_PER_SECOND*(onRopes?2:1);
+  // Carry partial points across short rests and keep the health display in whole HP.
+  regenProgress+=dt*regenRate;
+  const earned=Math.floor(regenProgress+1e-9);
+  if(earned){
+    playerHP=Math.min(100,playerHP+earned);
+    regenProgress=Math.max(0,regenProgress-earned);
+    if(playerHP===100)regenRate=regenProgress=0;
+  }
+}
 function stepCombat(dt,input){
   // Bound each step so windups, damage and guard timing survive variable frame rates.
   const steps=Math.max(1,Math.ceil(dt*90));
@@ -4379,6 +4403,7 @@ function stepCombat(dt,input){
       stepPlayer(step,input);
       if(phase==='fight')stepEnemy(step);
     }
+    stepRegen(step,input);
     input.special=input.climb=false;
   }
 }
@@ -4527,13 +4552,16 @@ function updateHUD(){
   const mode=computer?.mode;
   const warning=mode==='windup',ready=charge===MAX_CHARGE;
   const top=corner?.phase==='top',climbable=!corner&&nearCorner();
-  const state=[phase,enemyHP,playerHP,charge,guarding,mode,computer?.heavy,corner?.phase,climbable].join('/');
+  const state=[phase,enemyHP,playerHP,regenRate,charge,guarding,mode,computer?.heavy,corner?.phase,climbable].join('/');
   if(hudState!==state){
     hudState=state;
     $('enemyHealth').style.width=enemyHP+'%';
     $('playerHealth').style.width=playerHP+'%';
     $('hp').textContent=enemyHP+' HP';
     $('playerHP').textContent=playerHP+' HP';
+    $('playerHealth').classList.toggle('healing',regenRate>0);
+    $('regen').hidden=!regenRate;
+    $('regen').textContent=regenRate?'+'+regenRate+' HP/s':'';
     $('guard').hidden=!guarding;
     $('chargeFill').style.width=charge/MAX_CHARGE*100+'%';
     $('meter').classList.toggle('ready',ready);
