@@ -4598,7 +4598,8 @@ function stepRegen(dt,input){
   const onRopes=corner?.phase==='up'||corner?.phase==='top';
   const idle=!corner&&!move&&!guarding&&!stun&&!playerHurt&&
     !input.vx&&!input.vz&&!input.strike&&!input.punch&&!input.special&&!input.block&&!input.climb;
-  if(!onRopes&&!idle)return;
+  // A cover is automatic. Held inputs don't cancel healing, but a kickout does.
+  if(pin ? pin.escape : !onRopes&&!idle)return;
   regenRate=IDLE_HP_PER_SECOND*(onRopes?2:1);
   // Carry partial points across short rests and keep the health display in whole HP.
   regenProgress+=dt*regenRate;
@@ -4614,7 +4615,11 @@ function stepCombat(dt,input){
   const steps=Math.max(1,Math.ceil(dt*90));
   const step=dt/steps;
   for(let i=0;i<steps&&phase==='fight';i++){
-    if(pin){advancePin(step);continue}
+    if(pin){
+      advancePin(step);
+      stepRegen(step,input);
+      continue;
+    }
     if(input.climb&&!corner)startClimb();
     else if(corner)stepCorner(step,input);
     if(!corner&&phase==='fight'){
