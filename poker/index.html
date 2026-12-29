@@ -45,6 +45,22 @@
 .name-box .btn{margin-top:16px;width:100%;font-size:16px}
 #voice[aria-pressed="true"]{border-color:#ffde80;color:#1c180b;background:#f6cc83}
 #voice[aria-pressed="false"]{opacity:.85}
+/* High-visibility table actions; inactive controls stay readable without glowing. */
+.actionbar .btn{font-weight:800;letter-spacing:.15px;opacity:1;transition:filter .12s,box-shadow .12s,transform .12s}
+.actionbar #deal{--top:#65ffb6;--bottom:#14d47c;--edge:#a7ffce;--shadow:#087741;--offTop:#245e48;--offBottom:#193e31;--offEdge:#42916e;--offText:#c7f9e0}
+.actionbar #call{--top:#6cecff;--bottom:#10aef7;--edge:#a5f7ff;--shadow:#0c5ba2;--offTop:#255d83;--offBottom:#173c59;--offEdge:#417eaa;--offText:#d1f4ff}
+.actionbar #raise{--top:#ffe280;--bottom:#ffad18;--edge:#fff0b1;--shadow:#a86506;--offTop:#83602c;--offBottom:#584222;--offEdge:#ac8547;--offText:#ffe7af}
+.actionbar #fold{--top:#ff8691;--bottom:#ff405c;--edge:#ffb3bd;--shadow:#aa1836;--offTop:#87364a;--offBottom:#5c2939;--offEdge:#ae596a;--offText:#ffdce2}
+.actionbar #draw{--top:#fff88a;--bottom:#ffe500;--edge:#fffbd2;--shadow:#9f8800;--offTop:#746923;--offBottom:#4e471c;--offEdge:#9c904b;--offText:#fff3b2}
+.actionbar #keep{--top:#e5b5ff;--bottom:#b47aff;--edge:#f0d7ff;--shadow:#6537a3;--offTop:#634782;--offBottom:#45325d;--offEdge:#926eb1;--offText:#f3dfff}
+.actionbar .btn:not(:disabled){background:linear-gradient(180deg,var(--top),var(--bottom));color:#10111b;border:1px solid var(--edge);box-shadow:0 4px var(--shadow),0 0 13px color-mix(in srgb,var(--bottom) 40%,transparent),inset 0 1px #ffffff55;text-shadow:0 1px #ffffff28}
+.actionbar #draw:not(:disabled){background:linear-gradient(180deg,var(--top),var(--bottom));color:#10111b;border-color:var(--edge);box-shadow:0 4px var(--shadow),0 0 18px #ffe50080,inset 0 1px #ffffff88}
+.actionbar #keep:not(:disabled){border-color:var(--edge)}
+.actionbar .btn:disabled{opacity:1;background:linear-gradient(180deg,var(--offTop),var(--offBottom));border-color:var(--offEdge);color:var(--offText);box-shadow:0 2px #080d17;text-shadow:0 1px #0009;cursor:not-allowed}
+.actionbar .btn:not(:disabled):hover{filter:brightness(1.15);transform:translateY(-1px)}
+.actionbar .btn:not(:disabled):active{transform:translateY(2px);box-shadow:0 1px var(--shadow)}
+.actionbar .btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.actionbar .btn{transition:none}}
 </style><style id="arcade-return-styles">a.arcade-return{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:9px 14px;background:#170e31;color:#ecfaff;border:1px solid #35e7ff;border-radius:8px;box-shadow:0 2px 10px #0006;text-decoration:none;font:700 13px/1.15 Arial,sans-serif;letter-spacing:.2px;white-space:nowrap;cursor:pointer;touch-action:manipulation;pointer-events:auto;text-transform:none}a.arcade-return:hover{background:#2c1b51;color:#fff;border-color:#ff72d6}a.arcade-return:focus-visible{outline:3px solid #ffe46b;outline-offset:3px}.arcade-return-row{display:flex;justify-content:flex-start;margin:0 0 9px}.arcade-return-float{position:fixed;z-index:10001}</style><style>@media(max-width:500px){a.arcade-return.back{font-size:10px;padding:7px 8px;min-height:40px}}</style></head><body><div class="name-gate" id="nameGate" role="dialog" aria-modal="true" aria-labelledby="nameTitle"><form class="name-box" id="nameForm"><h2 id="nameTitle">Welcome to Poker</h2><p>Who’s playing? Enter your name to take a seat.</p><label for="entryName">Your name</label><input id="entryName" maxlength="24" required autocomplete="nickname" placeholder="Enter your name"><button class="btn" type="submit">LET’S PLAY</button></form></div><main class="shell" id="tableShell" inert><header><div><h1>NOCTURNAL_KEN'S POKER</h1><div class="sub">Five-card draw • Virtual chips • 4 seats</div></div><a class="arcade-return back" href="https://arcade-gtvq.onrender.com/">← Back to Arcade</a></header><div class="layout"><section class="game"><div class="rail"><div class="felt"><div id="opponents" class="opponents"></div><div class="pot-area"><div class="phase" id="phase">READY TO DEAL</div><div class="pot" id="pot">POT 0</div><div id="chips" class="chips"></div></div><div class="message" id="message" aria-live="polite">Deal a hand to begin.</div><div class="handstage" id="handstage">
 <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
   <defs>
