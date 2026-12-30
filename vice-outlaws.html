@@ -210,7 +210,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
   <button id="audioBtn" class="icon" aria-label="Toggle sound" title="Toggle sound (V)"><svg><use href="#speaker"/></svg></button>
   <button id="pauseBtn" class="icon" aria-label="Pause and controls" title="Pause and controls (Esc)"><svg><use href="#pause"/></svg></button>
  </div>
- <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><button id="autoMantaQuick" title="Call and board the Aero Manta for a scenic automatic flight — U or D-pad up while flying" aria-pressed="false"><svg><use href="#hover"/></svg><span>Auto Ride Manta</span></button><button id="flipQuick" title="Flip off — Z or left stick click"><span aria-hidden="true">🖕</span><span>Flip off</span></button><button id="smokeQuick" title="Blue smoke — K or R1 while flying" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M3 19h8a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h10M13 19h5a3 3 0 0 0 0-6h-3" stroke="currentColor" stroke-width="2" fill="none"/></svg><span>Blue smoke: Off</span></button><small>v1.50</small></div>
+ <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><button id="autoMantaQuick" title="Call and board the Aero Manta for a scenic automatic flight — U or D-pad up while flying" aria-pressed="false"><svg><use href="#hover"/></svg><span>Auto Ride Manta</span></button><button id="flipQuick" title="Flip off — Z or left stick click"><span aria-hidden="true">🖕</span><span>Flip off</span></button><button id="smokeQuick" title="Blue smoke — K or R1 while flying" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M3 19h8a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h10M13 19h5a3 3 0 0 0 0-6h-3" stroke="currentColor" stroke-width="2" fill="none"/></svg><span>Blue smoke: Off</span></button><small>v1.51</small></div>
  <div id="gameInfo" hidden></div><aside id="mpScoreboard" hidden aria-label="Multiplayer scoreboard"></aside>
  <div id="mantaLock" hidden><span></span></div><div id="target" hidden><div><b><svg><use href="#flag"/></svg></b></div><span></span><i></i></div>
  <div id="nearby" hidden></div>
@@ -1534,20 +1534,21 @@ function splitDoorGeometry(geometry,type,side){
   }
   return [yes,no]
  }
+ function splitMoving(poly){for(const plane of planes){const [yes,no]=partition(poly,plane);emit(no,outside);poly=yes;if(poly.length<3)break}emit(poly,inside)}
  for(let i=0;i<(idx?idx.count:geometry.attributes.position.count);i+=3){
   const ids=[idx?idx.getX(i):i,idx?idx.getX(i+1):i+1,idx?idx.getX(i+2):i+2];
   let poly=ids.map(vertex);
-  // The closed exterior has a cosmetic solid deck under the glass. Remove only
-  // its interior portion during entry, exposing the actual cabin and seat.
+  // The cosmetic deck spans the cabin and both shoulder strips. Remove its
+  // interior and move the selected door's remaining shoulder strip with the
+  // hinge, rather than leaving a horizontal bar across the doorway.
   if(cabinDeck&&ids.every(id=>id>=cabinDeck[0]&&id<cabinDeck[1])){
-   for(const plane of cabinPlanes){const [yes,no]=partition(poly,plane);emit(no,outside);poly=yes;if(poly.length<3)break}
+   for(const plane of cabinPlanes){const [yes,no]=partition(poly,plane);splitMoving(no);poly=yes;if(poly.length<3)break}
    continue;
   }
   // Only known side body and side-window surfaces are movable. Roof, windshield,
-  // rear glass, mirrors, hood, wheel arches, and deck always remain fixed.
+  // rear glass, mirrors, hood and wheel arches always remain fixed.
   if(ranges.length&&!ranges.some(([lo,hi,s])=>s===side&&ids.every(id=>id>=lo&&id<hi))){emit(poly,outside);continue}
-  for(const plane of planes){const [yes,no]=partition(poly,plane);emit(no,outside);poly=yes;if(poly.length<3)break}
-  emit(poly,inside)
+  splitMoving(poly)
  }
  function build(data){
   const g=new THREE.BufferGeometry(),count=data.length/stride;
@@ -1563,7 +1564,9 @@ function openVehicleDoor(v,side){
  // Temporary cabin seat and floor are exposed through the animated opening.
  const cabin=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:0x242337});
  const part=(x,y,z,a,b,c)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),m);o.position.set(x,y,z);cabin.add(o)};
- part(0,.34,0,w*1.75,.11,1.75);part(side*.43,.5,-.16,.58,.18,.63);part(side*.43,.8,.16,.56,.65,.15);
+ const h=shapes[v.type][1];part(0,.34,0,w*1.75,.11,1.75);part(side*.43,.5,-.16,.58,.18,.63);part(side*.43,.8,.16,.56,.65,.15);
+ // A firewall and the opposite interior door hide the wheel wells from the open cabin.
+ part(0,(h+.32)/2,-1.04,w*1.66,h-.32,.13);part(0,h-.055,-.96,w*1.54,.10,.22);part(-side*(w-.13),(h+.30)/2,-.08,.075,h-.30,1.57);
  body.add(cabin);return {body,original,hinge,panel,cabin}
 }
 function closeVehicleDoor(d){
@@ -3808,7 +3811,7 @@ function menuAction(a){
  if(a==='weather'){weatherMode=weatherChoices[(weatherChoices.indexOf(weatherMode)+1)%weatherChoices.length];save.weather=weatherMode;persist();show('pause');return}
  if(a==='sound'){toggleSound();show('pause')}
  if(a==='full'){try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{show('');inform('Fullscreen unavailable in this browser')})}catch{show('');inform('Fullscreen unavailable in this browser')}}
- if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=50':'https://nocturnalkens80s-arcade.onrender.com/');return}
+ if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=51':'https://nocturnalkens80s-arcade.onrender.com/');return}
  if(a.startsWith('route')){setWay(sites[Number(a.slice(5))]);show('')}
  if(a.startsWith('mantaColor')){const c=[0x168e9d,...colors][Number(a.slice(10))];if(mode==='garage'&&hoverRiding&&mantaGarage()&&!heat&&save.cash>=250&&c!==undefined&&c!==sanitizeMantaPaint(save.mantaPaint)){save.mantaPaint=c;repaintMantaModel(hover.model,c);spend(-250);show('');inform('Aero Manta repainted · $250')}return}
  if(a==='repair'){if(repairVehicle(driving))show('garage');return}
