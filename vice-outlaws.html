@@ -9,6 +9,7 @@
 :root{--p:clamp(18px,2.2vw,38px);--pink:#ff397e;--cyan:#41f7ec;--ink:#19152d;--size:clamp(158px,22vmin,238px)}
 body{background:#1f1630;margin:0;color:#fff;font:700 18px Barlow,Arial,sans-serif;overflow:hidden;user-select:none;touch-action:none}
 button{color:inherit;font:inherit;cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}
+body.menu-open{touch-action:pan-y}#view,#stick,#pad{touch-action:none}#roomCode,#mpInviteLink{user-select:text;-webkit-user-select:text;touch-action:manipulation}#menu.multiplayer{overscroll-behavior:contain}#mpStatus{overflow-wrap:anywhere;min-height:2.5em}#mpInviteLink{width:100%;font:15px Arial,sans-serif;padding:10px;background:#27213d;color:white;border:1px solid #54e6ed;border-radius:6px}@media(pointer:coarse){#menu.multiplayer{max-height:90vh;max-height:90dvh;padding:18px}#menu.multiplayer .actions button,#menu.multiplayer #mpDigits button{min-height:44px}#menu.multiplayer h1{font-size:clamp(25px,6vw,38px)}#roomCode{font-size:24px!important}}
 button:focus-visible{outline:3px solid var(--cyan);outline-offset:4px}
 button:hover{filter:brightness(1.21)}
 [hidden]{display:none!important}
@@ -3675,19 +3676,25 @@ function carnivalHTML(){
  return head+status+content+actions(button('Quit game','fairBack'))
 }
 function mpSnapshot(){const p=focus();return {name:save.playerName||'Player',x:p.x,z:p.z,y:ground(p.x,p.z)+(driving?0:feet.y),a:p.a,v:p.v,car:!!driving,type:driving?.type||0,color:driving?.color||save.paint,mantaPaint:sanitizeMantaPaint(save.mantaPaint),gender:save.gender,outfit:save.outfit||0,ride:hoverRiding||hoverMount?'hover':ferrisRide?.kind||'',seat:ferrisRide?.index||0,rate:mpLocalRate,pitch:hoverRiding?hover.pitch:0,bank:hoverRiding?hover.bank:0,turbo:hoverRiding&&hover.turbo,smoke:hoverRiding&&mantaSmoke,gesture:flipAllowed()?flipTimer:0,mounting:!!hoverMount,mountBlend:hoverMount?.blend||0,bikeX:hover.x,bikeZ:hover.z,bikeY:hover.alt,bikeA:hover.a,falling:!driving&&!hoverRiding&&!ferrisRide&&(!!feet.fall||feet.y>.08&&feet.vy<-.5),vy:feet.vy||0,land:feet.land||0,splat:feet.splat||0}}
-async function mpRequest(path,data){const res=await fetch(MP_API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(path==='/join'?60000:10000)});let json=await res.json();if(!res.ok)throw Object.assign(new Error(json.error||'Connection failed'),{status:res.status});return json}
+async function mpRequest(path,data){
+ const controller=typeof AbortController==='function'?new AbortController():null;let timer;const timeout=path==='/join'?90000:15000;
+ try{const options={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),cache:'no-store'};if(controller)options.signal=controller.signal;
+  const request=async()=>{const res=await fetch(MP_API+path,options);let json;try{json=await res.json()}catch{throw Object.assign(new Error('Multiplayer server is waking up. Try again in a moment.'),{status:res.status})}if(!res.ok)throw Object.assign(new Error(json.error||'Connection failed'),{status:res.status});return json};
+  return await Promise.race([request(),new Promise((_,reject)=>{timer=setTimeout(()=>{reject(new Error('Connection timed out. Check your internet and try again.'));if(controller)controller.abort()},timeout)})]);
+ }catch(e){if(e instanceof TypeError)throw new Error('Cannot reach multiplayer. Check your internet connection or open the game in Chrome.');throw e}finally{clearTimeout(timer)}
+}
 function removePeer(q){if(q.bike)dynamic.remove(q.bike);if(q.model)dynamic.remove(q.model);q.label?.remove()}
 function renderMpScore(){
- const box=by('mpScoreboard');box.hidden=!mp?.match;if(box.hidden){box.replaceChildren();return}
+ const box=by('mpScoreboard');box.hidden=!mp?.match;if(box.hidden){box.textContent='';return}
  const m=mp.match,heading=document.createElement('strong');heading.textContent='MANTA MATCH · FIRST TO '+m.limit;
- box.replaceChildren(heading);
+ box.textContent='';box.appendChild(heading);
  for(const s of m.scores){const row=document.createElement('div'),name=document.createElement('span'),score=document.createElement('b');name.textContent=s.name+(s.id===mp.id?' (You)':'');score.textContent=s.score+'/'+m.limit;row.append(name,score);box.append(row)}
  if(m.winner){const note=document.createElement('small');note.textContent=(m.winner.id===mp.id?'YOU WIN!':m.winner.name+' wins!')+' · New match in Multiplayer menu';box.append(note)}
 }
 function applyMatch(data){
  if(!mp||!data.match)return;const m=data.match,prev=mp.match;
  if(prev&&m.round<prev.round)return;
- if(!prev||m.round!==prev.round){if(!prev)resetMantaLock();mp.combat=[];for(const shot of [...mantaMissiles,...mpMissiles])clearMantaMissile(shot);mantaTarget=null;mp.seenEvent=prev?mp.seenEvent:(m.events.at(-1)?.id||0)}
+ if(!prev||m.round!==prev.round){if(!prev)resetMantaLock();mp.combat=[];for(const shot of [...mantaMissiles,...mpMissiles])clearMantaMissile(shot);mantaTarget=null;mp.seenEvent=prev?mp.seenEvent:(m.events[m.events.length-1]?.id||0)}
  mp.match=m;
  for(const e of m.events){if(e.id<=mp.seenEvent)continue;mp.seenEvent=e.id;
   if(e.kind==='launch'&&e.shooter!==mp.id){const shot=mpMissiles.find(s=>!s.target);if(shot){shot.target=e.target;shot.shooter=e.shooter;shot.shot=e.shot;shot.life=4.5;shot.trail=0;shot.mesh.position.set(e.x,e.y,e.z);shot.mesh.visible=true}}
@@ -3730,18 +3737,20 @@ function updatePeers(dt){
   if(onscreen){q.label.style.left=((v.x+1)*innerWidth/2)+'px';q.label.style.top=((1-v.y)*innerHeight/2)+'px'}
  }
 }
-function mpStatus(){const el=by('mpStatus');if(el)el.textContent=mpError||(mpBusy?'Connecting… the server may need a minute to wake up.':mp?'Room '+mp.room+' · '+(remotePlayers.size+1)+'/8 players':'Create a room or enter a six-digit room code.')}
+function mpStatus(){const el=by('mpStatus');if(el)el.textContent=mpError||(mpBusy?'Connecting… the server may need up to 90 seconds to wake up.':mp?'Room '+mp.room+' · '+(remotePlayers.size+1)+'/8 players':'Create a room or enter a six-digit room code.');for(const b of panel.querySelectorAll('[data-do="mpCreate"],[data-do="mpJoin"]'))b.disabled=mpBusy;}
+function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=56&room='+mp.room}
+function mpRoomInput(value){return String(value||'').replace(/\D/g,'').slice(0,6)}
 async function mpJoin(create){
- if(mpBusy||mp)return;mpCode=(by('roomCode')?.value||mpCode).replace(/\D/g,'').slice(0,6);
+ if(mpBusy||mp)return;mpCode=mpRoomInput(by('roomCode')?by('roomCode').value:mpCode);
  if(!create&&mpCode.length!==6){mpError='Enter all six digits.';mpStatus();return}
  mpBusy=true;mpError='';mpStatus();
- try{const data=await mpRequest('/join',{room:create?'':mpCode,state:mpSnapshot()});mp={room:data.room,token:data.token,id:data.id,combat:[],shotSeq:0,seenEvent:0,match:null};mpCode=data.room;applyPeers(data);show('');inform('Online room '+mp.room+' • Share this code',5)}
+ try{const data=await mpRequest('/join',{room:create?'':mpCode,state:mpSnapshot()});mp={room:data.room,token:data.token,id:data.id,combat:[],shotSeq:0,seenEvent:0,match:null};mpCode=data.room;try{applyPeers(data)}catch(e){mp=null;mpRequest('/leave',{room:data.room,token:data.token}).catch(()=>{});clearPeers();throw new Error('Unable to load online players. Refresh the game and try again.')}show('');inform('Online room '+mp.room+' • Share this code',5)}
  catch(e){mpError=e.message||'Could not connect';mpStatus()}finally{mpBusy=false;mpStatus()}
 }
 async function mpTick(){
  if(!mp||mpBusy||mpSyncing||mpPadRequest)return;const active=mp;mpSyncing=true;
  try{const queue=active.combat,sent=queue.slice(0,20);const data=await mpRequest('/sync',{room:active.room,token:active.token,state:mpSnapshot(),combat:sent});if(mp!==active)return;if(active.combat===queue)queue.splice(0,sent.length);mpError='';applyPeers(data)}
- catch(e){if(mp!==active)return;mpError='Reconnecting…';if(e.status===404){mp=null;clearPeers();mpError='Room expired. Create or join again.';inform(mpError,5)}}
+ catch(e){if(mp!==active)return;mpError='Reconnecting…';if(e.status===404){mp=null;clearPeers();mpError='Room expired or disconnected. Join again using the room code.';inform(mpError,5);if(mode==='multiplayer')show('multiplayer')}}
  finally{mpSyncing=false;if(mode==='multiplayer')mpStatus()}
 }
 function mpLeave(){if(!mp)return;const old=mp;mp=null;clearPeers();mpError='';mpRequest('/leave',{room:old.room,token:old.token}).catch(()=>{});show('multiplayer')}
@@ -3749,7 +3758,7 @@ function show(view){
  if((vehicleAnim||hoverMount)&&view)return;
  menuLock=true;navDir=navWait=0;mapCursor=null;preventHeld=true;
  if(mode==='carnivalPlay'&&view!=='carnivalPlay')carnivalRound=null;
- mode=view;Object.keys(keys).forEach(k=>keys[k]=false);joystick=[0,0];by('stick').firstChild.style.transform='';selection=0;
+ mode=view;document.body.classList.toggle('menu-open',!!mode);Object.keys(keys).forEach(k=>keys[k]=false);joystick=[0,0];by('stick').firstChild.style.transform='';selection=0;
  by('overlay').hidden=!mode;by('hud').hidden=!!mode;menu.className=mode;menu.scrollTop=0;by('close').hidden=registrationMode()&&startingCharacter;by('close').blur();
  if(!mode){panel.innerHTML='';if(document.activeElement?.tagName==='BUTTON')document.activeElement.blur();return}
  let html='';
@@ -3757,9 +3766,9 @@ function show(view){
  else if(mode==='carnivalPlay'){html=carnivalHTML()}
  else if(mode==='multiplayer'){
  html='<h2>Vice Outlaws</h2><h1>Online multiplayer</h1><p id="mpStatus"></p>'+
- (mp?actions(button('Return to city','resume',true),button('Copy invite link','mpCopy'),'<button id="mpReset" data-do="mpReset" '+(mp.match?.winner?'':'disabled')+'>New match · first to 25</button>',button('Leave room','mpLeave')):'<input id="roomCode" aria-label="Six digit room code" inputmode="numeric" maxlength="6" value="'+mpCode+'" style="width:100%;font:700 26px sans-serif;letter-spacing:8px;padding:10px;text-align:center;color:#fff;background:#27213d;border:1px solid #54e6ed;border-radius:6px">'+
+ (mp?actions(button('Return to city','resume',true),button('Copy invite link','mpCopy'),(typeof navigator.share==='function'?button('Share invite','mpShare'):''),'<button id="mpReset" data-do="mpReset" '+(mp.match?.winner?'':'disabled')+'>New match · first to 25</button>',button('Leave room','mpLeave'))+'<p style="margin:12px 0 5px">Room code: <b>'+mp.room+'</b></p><input id="mpInviteLink" aria-label="Invite link" readonly value="'+mpInviteURL()+'">':'<input id="roomCode" aria-label="Six digit room code" type="text" inputmode="numeric" enterkeyhint="go" autocomplete="off" pattern="[0-9]*" maxlength="6" value="'+mpCode+'" style="width:100%;font:700 26px sans-serif;letter-spacing:8px;padding:10px;text-align:center;color:#fff;background:#27213d;border:1px solid #54e6ed;border-radius:6px">'+
  actions(button('Create room','mpCreate',true),button('Join room','mpJoin'))+
- '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:10px 0">'+Array.from({length:10},(_,i)=>button(String(i),'mpDigit'+i)).join('')+button('⌫','mpErase')+'</div>')+
+ '<div id="mpDigits" style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:10px 0">'+Array.from({length:10},(_,i)=>button(String(i),'mpDigit'+i)).join('')+button('⌫','mpErase')+'</div>')+
  actions(button('Back','mpBack'));
  }else if(mode==='character'){
   letterPosition=0;chosenGender=save.gender==='male'?'male':'female';
@@ -3799,7 +3808,7 @@ function show(view){
  }else if(mode==='garage'){
   html='<h2>'+models[driving.type]+' &nbsp; · &nbsp; '+dollars(save.cash)+'</h2><h1>'+near.name+'</h1><p>Vehicle condition: <b>'+Math.round(100-(driving.damage||0))+'%</b></p>'+actions(button('Repair to 100% · $500','repair',true,save.cash<500||!(driving.damage>0||driving.wreck)))+'<p>Respray for $250</p><div class="swatches">'+colors.map((col,i)=>'<button data-do="color'+i+'" aria-label="'+['Crimson','Amber','Turquoise','Cobalt','Pearl','Purple','Graphite','Pink'][i]+'" style="background:#'+col.toString(16).padStart(6,'0')+'" '+(save.cash<250||driving.color===col?'disabled':'')+'></button>').join('')+'</div><p>'+(save.tuned?'Engine upgrade installed on all cars.':'Upgrade all cars for 18% more acceleration and 12% higher top speed.')+'</p>'+actions(save.tuned?'':button('Tune engine · $5,000','tune',false,save.cash<5000),button('Back to city','resume',true))
  }
- panel.innerHTML=html+'<div id="padGuide" hidden></div>';if(mode==='multiplayer')mpStatus();controllerMenuHint();
+ panel.innerHTML=html+'<div id="padGuide" hidden></div>';if(mode==='multiplayer'){mpStatus();const field=by('roomCode');if(field){field.oninput=()=>{mpCode=mpRoomInput(field.value);field.value=mpCode;mpError='';mpStatus()};field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();mpJoin(false)}}}const invite=by('mpInviteLink');if(invite)invite.onclick=()=>invite.select()}controllerMenuHint();
  if(mode==='map'){
   let map=by('bigmap');plot(map.getContext('2d'),true);
   map.onclick=e=>{
@@ -3913,7 +3922,8 @@ function menuAction(a){
  if(a==='mpBack'){show('pause');return}
  if(a==='mpCreate'||a==='mpJoin'){mpJoin(a==='mpCreate');return}
  if(a==='mpLeave'){mpLeave();return}if(a==='mpReset'){mpResetMatch();return}
- if(a==='mpCopy'){navigator.clipboard?.writeText(location.origin+location.pathname+'?room='+mp.room).then(()=>{mpError='Invite link copied';mpStatus()}).catch(()=>{mpError='Share room code '+mp.room;mpStatus()});return}
+ if(a==='mpCopy'){if(!mp)return;const link=mpInviteURL(),active=mp;const fallback=()=>{if(mp!==active)return;const field=by('mpInviteLink');if(field){field.focus();field.select()}mpError='Copy the selected invite link or share room code '+mp.room;mpStatus()};if(navigator.clipboard&&typeof navigator.clipboard.writeText==='function')navigator.clipboard.writeText(link).then(()=>{if(mp===active){mpError='Invite link copied';mpStatus()}}).catch(fallback);else fallback();return}
+ if(a==='mpShare'){if(mp&&typeof navigator.share==='function')navigator.share({title:'Vice Outlaws',text:'Join my room '+mp.room,url:mpInviteURL()}).catch(()=>{});return}
  if(a.startsWith('mpDigit')||a==='mpErase'){const el=by('roomCode');el.value=a==='mpErase'?el.value.slice(0,-1):(el.value+a.slice(7)).slice(0,6);mpCode=el.value;return}
  if(a==='character'){show('character');return}
  if(a==='characterSave'){acceptCharacter();return}
@@ -3934,7 +3944,7 @@ function menuAction(a){
  if(a==='weather'){weatherMode=weatherChoices[(weatherChoices.indexOf(weatherMode)+1)%weatherChoices.length];save.weather=weatherMode;persist();show('pause');return}
  if(a==='sound'){toggleSound();show('pause')}
  if(a==='full'){try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{show('');inform('Fullscreen unavailable in this browser')})}catch{show('');inform('Fullscreen unavailable in this browser')}}
- if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=54':'https://nocturnalkens80s-arcade.onrender.com/');return}
+ if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=56':'https://nocturnalkens80s-arcade.onrender.com/');return}
  if(a.startsWith('route')){setWay(sites[Number(a.slice(5))]);show('')}
  if(a.startsWith('mantaColor')){const c=[0x168e9d,...colors][Number(a.slice(10))];if(mode==='garage'&&hoverRiding&&mantaGarage()&&!heat&&save.cash>=250&&c!==undefined&&c!==sanitizeMantaPaint(save.mantaPaint)){save.mantaPaint=c;repaintMantaModel(hover.model,c);spend(-250);show('');inform('Aero Manta repainted · $250')}return}
  if(a==='repair'){if(repairVehicle(driving))show('garage');return}
@@ -3977,6 +3987,7 @@ function action(k){
 }
 addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return;
+ if(mode==='multiplayer'&&(e.target?.id==='roomCode'||e.target?.id==='mpInviteLink')&&e.code!=='Escape')return;
  if(registrationMode()){
   unlock();
   if(e.code==='Escape'){e.preventDefault();if(mode==='character')cancelCharacter();else cancelPlate()}
@@ -4180,7 +4191,7 @@ function frame(now){
  if(mode)for(const q of remotePlayers.values())q.label.hidden=true;
  sounds(input);requestAnimationFrame(frame)
 }
-setInterval(mpTick,180);refreshKeys();soundIcon();spend(0);
+setInterval(mpTick,180);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mp)mpTick()});addEventListener('online',()=>{if(mp)mpTick()});refreshKeys();soundIcon();spend(0);
 show('character');by('load').hidden=true;requestAnimationFrame(frame);
 </script>
 <pre hidden>The MIT License
