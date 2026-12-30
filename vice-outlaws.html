@@ -157,6 +157,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
 .weaponRing button:nth-child(4){grid-column:2;grid-row:3}
 .weaponRing .wheelCenter{grid-column:2;grid-row:2;text-align:center;color:var(--cyan);font-size:14px;line-height:1.2}
 @media(pointer:coarse){#weaponHud{bottom:143px;right:12px}}
+#mantaLock{position:fixed;z-index:4;pointer-events:none;width:46px;height:46px;border:2px solid #ffda62;border-radius:8px;transform:translate(-50%,-50%);box-shadow:0 0 10px #ffb92a88;color:#fff2b2}#mantaLock:before,#mantaLock:after{content:"";position:absolute;background:#ffda62;left:50%;top:50%;transform:translate(-50%,-50%)}#mantaLock:before{width:12px;height:2px}#mantaLock:after{width:2px;height:12px}#mantaLock span{position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;font:800 11px/1.4 Arial,sans-serif;text-shadow:0 1px 4px #000;background:#18162bd9;padding:2px 5px;border-radius:4px;margin-top:5px}#mantaLock[hidden]{display:none}
 </style>
 </head>
 <body class="startup">
@@ -208,9 +209,9 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
   <button id="audioBtn" class="icon" aria-label="Toggle sound" title="Toggle sound (V)"><svg><use href="#speaker"/></svg></button>
   <button id="pauseBtn" class="icon" aria-label="Pause and controls" title="Pause and controls (Esc)"><svg><use href="#pause"/></svg></button>
  </div>
- <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><small>v1.43</small></div>
+ <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><small>v1.44</small></div>
  <div id="gameInfo" hidden></div>
- <div id="target" hidden><div><b><svg><use href="#flag"/></svg></b></div><span></span><i></i></div>
+ <div id="mantaLock" hidden><span></span></div><div id="target" hidden><div><b><svg><use href="#flag"/></svg></b></div><span></span><i></i></div>
  <div id="nearby" hidden></div>
  <div id="message" role="status"></div>
  <button id="radar" title="Open city map (M)" aria-label="Open city map; heading-up radar shows all activities and points of interest"><canvas id="mini" width="450" height="450"></canvas><span id="street"><svg><use href="#pin"/></svg><span>Ocean Drive</span></span></button>
@@ -2062,7 +2063,7 @@ function animateHoverMount(dt){
  if(t>=1){hoverMount=null;beginHoverRide()}
 }
  function beginHoverRide(){
- hoverRiding=true;feet.roof=false;feet.land=0;hover.first=false;hover.viewPitch=.256;hover.v=hover.pitch=0;hover.turbo=false;camA=hover.a;hero.group.visible=true;if(heldWeaponMesh)heldWeaponMesh.visible=false;updateHover(0,neutral());updateMpHoverPad();refreshKeys();inform('Aero Manta • LS down climb · LS up descend · B turbo',4)
+ hoverRiding=true;feet.roof=false;feet.land=0;hover.first=false;hover.viewPitch=.256;hover.v=hover.pitch=0;hover.turbo=false;camA=hover.a;hero.group.visible=true;if(heldWeaponMesh)heldWeaponMesh.visible=false;updateHover(0,neutral());updateMpHoverPad();refreshKeys();inform('Aero Manta • B turbo · D-pad ← lock · → fire',4)
 }
 function nearRideFlight(x,z,margin=0){return x>78-margin&&x<160+margin&&z>-145-margin&&z<-10+margin}
 function rideFlightBlocked(x,z,alt){if(!nearRideFlight(x,z,3))return false;for(const b of rideFlightBoxes){if(alt+2.45>=b.lo&&alt-.55<=b.hi&&abs(x-b.x)<b.w+1.85&&abs(z-b.z)<b.l+1.85)return true}return false}
@@ -2411,6 +2412,59 @@ function fireWeapon(){
  // Fast moving tracer from the muzzle, with a short visible lifetime.
  particle(p.x+dx*min(best,2),ground(p.x,p.z)+1.1,p.z+dz*min(best,2),0xffe492,.09,.38,dx*min(100,best*12),0,dz*min(100,best*12));
  if(clock-lastOffence>4)wanted(1)
+}
+// Manta-only target lock and fictional energy pulse.
+const mantaRange=200;
+let mantaTarget=null,mantaFireWait=0,mantaBeamTime=0;
+const mantaBeamGeo=new THREE.BufferGeometry();
+mantaBeamGeo.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(6),3));
+const mantaBeam=new THREE.Line(mantaBeamGeo,new THREE.LineBasicMaterial({color:0x66fff4,transparent:true,opacity:1,depthWrite:false}));
+mantaBeam.frustumCulled=false;mantaBeam.visible=false;dynamic.add(mantaBeam);
+function mantaDistance(v){return hypot(v.x-hover.x,ground(v.x,v.z)+.9-hover.alt,v.z-hover.z)}
+function mantaValid(v){return !!v&&v!==lastCar&&v!==driving&&!v.wreck&&(cars.includes(v)||(police.includes(v)&&v.model.visible))&&mantaDistance(v)<=mantaRange}
+function mantaCandidates(){return [...cars,...police].filter(mantaValid).sort((a,b)=>mantaDistance(a)-mantaDistance(b))}
+function cycleMantaTarget(quiet=false){
+ if(!hoverRiding)return;
+ const candidates=mantaCandidates(),i=candidates.indexOf(mantaTarget);
+ mantaTarget=candidates.length?candidates[(i+1)%candidates.length]:null;
+ if(!quiet){inform(mantaTarget?'Locked: '+models[mantaTarget.type]+' · '+round(mantaDistance(mantaTarget))+' m':'No vehicles in range',1.4);if(mantaTarget)beep(620,.07)}
+}
+function mantaShotBlocked(x,y,z){
+ if(y<ground(x,z)+.08)return true;
+ for(const b of rects)if(!b.roofs&&y<(b.h||6)&&roofContains(b,x,z))return true;
+ for(const b of roofVolumes)if(y<b.top&&roofContains(b,x,z))return true;
+ if(nearRideFlight(x,z))for(const b of rideFlightBoxes)if(y>b.lo&&y<b.hi&&roofContains(b,x,z))return true;
+ return false
+}
+function fireManta(){
+ if(!hoverRiding||mantaFireWait>0)return;
+ if(!mantaValid(mantaTarget)){mantaTarget=null;cycleMantaTarget(true)}
+ if(!mantaTarget){mantaFireWait=.65;inform('No vehicles in range',1);return}
+ const target=mantaTarget,x=hover.x+sin(hover.a)*1.4,y=hover.alt+.53,z=hover.z-cos(hover.a)*1.4;
+ const tx=target.x,ty=ground(tx,target.z)+.9,tz=target.z,dx=tx-x,dy=ty-y,dz=tz-z;
+ const n=max(1,Math.ceil(hypot(dx,dy,dz)/.7));let end=1,hit=true;
+ for(let i=1;i<n;i++){let t=i/n;if(mantaShotBlocked(x+dx*t,y+dy*t,z+dz*t)){end=t;hit=false;break}}
+ const p=mantaBeamGeo.attributes.position;p.setXYZ(0,x,y,z);p.setXYZ(1,x+dx*end,y+dy*end,z+dz*end);p.needsUpdate=true;
+ mantaBeamTime=.13;mantaBeam.visible=true;mantaBeam.material.opacity=1;mantaFireWait=.34;
+ beep(380,.10,'triangle');particle(x,y,z,0x91fff2,.12,.85);
+ particle(x+dx*end,y+dy*end,z+dz*end,hit?0xffca64:0x66fff4,.28,1.2);
+ if(hit){damageVehicle(target,28);if(clock-lastOffence>4)wanted(1);if(target.wreck){mantaTarget=null;inform('Vehicle disabled',1.1)}}
+}
+function mantaCombatStep(dt,input){
+ mantaFireWait=max(0,mantaFireWait-dt);
+ mantaBeamTime=max(0,mantaBeamTime-dt);mantaBeam.visible=mantaBeamTime>0;mantaBeam.material.opacity=mantaBeamTime/.13;
+ if(!hoverRiding){mantaTarget=null;mantaFireWait=0;mantaBeamTime=0;mantaBeam.visible=false;return}
+ if(!mantaValid(mantaTarget))mantaTarget=null;
+ if(input.mantaFire)fireManta()
+}
+function drawMantaLock(){
+ const ui=by('mantaLock');ui.hidden=true;
+ if(!hoverRiding||!mantaValid(mantaTarget))return;
+ const v=mantaTarget,p=new V(v.x,ground(v.x,v.z)+1.2,v.z).project(camera);
+ const x=(p.x+1)*innerWidth*.5,y=(1-p.y)*innerHeight*.5;
+ if(p.z<=-1||p.z>=1||x<24||x>innerWidth-24||y<24||y>innerHeight-36)return;
+ ui.style.left=x+'px';ui.style.top=y+'px';ui.hidden=false;
+ ui.firstElementChild.textContent=models[v.type]+' · '+round(mantaDistance(v))+' m · '+round(100-(v.damage||0))+'%';
 }
 function combatStep(dt,input){
  fireWait=max(0,fireWait-dt);if(input.fire)fireWeapon();
@@ -2933,7 +2987,7 @@ const tickPath=Array.from({length:48},(_,i)=>{
 by('ticks').innerHTML=tickPath.join('');
 let carLabel='',lastSpeed=-1,initialHints=true;
 function refreshKeys(){
- let items=hoverRiding?(padMode?[['RT / LT','Throttle / brake'],['A / X','Climb / descend'],['B','Hold turbo 3×'],['LS ← / →','Steer'],['LS ↓ / ↑','Climb / descend'],['RS','360° look'],['L1','View'],['Y','Exit when landed']]:[['W / S','Throttle / brake'],['Space / Shift','Climb / descend'],['B','Hold turbo 3×'],['A / D','Steer'],['Drag','360° look'],['C','View'],['F','Exit when landed']]):ferrisRide?(padMode?[['Y','Exit ride'],['RT','Speed 1–30×'],['RS','Look']]:[['F','Exit ride'],['W','Speed 30×'],['Drag','Look']]):driving?(padMode?[['RT','Gas'],['LT','Brake / drift'],['X','Camera'],['B','Boost'],['Y','Exit car'],['View','Map']]:[['W A S D','Drive'],['Space','Handbrake'],['Shift','Boost'],['F','Exit car'],['M','Map']]):(padMode?[['LS','Move'],['RS','Look'],['A','Jump'],['B','Sprint'],['Y','Enter']]:[['W A S D','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['F','Enter car']]);
+ let items=hoverRiding?(padMode?[['RT / LT','Throttle / brake'],['A / X','Climb / descend'],['B','Hold turbo 3×'],['LS ← / →','Steer'],['LS ↓ / ↑','Climb / descend'],['RS','360° look'],['L1','View'],['D-pad ← / →','Lock / fire'],['Y','Exit when landed']]:[['W / S','Throttle / brake'],['Space / Shift','Climb / descend'],['B','Hold turbo 3×'],['A / D','Steer'],['Drag','360° look'],['C','View'],['T / G','Lock / fire'],['F','Exit when landed']]):ferrisRide?(padMode?[['Y','Exit ride'],['RT','Speed 1–30×'],['RS','Look']]:[['F','Exit ride'],['W','Speed 30×'],['Drag','Look']]):driving?(padMode?[['RT','Gas'],['LT','Brake / drift'],['X','Camera'],['B','Boost'],['Y','Exit car'],['View','Map']]:[['W A S D','Drive'],['Space','Handbrake'],['Shift','Boost'],['F','Exit car'],['M','Map']]):(padMode?[['LS','Move'],['RS','Look'],['A','Jump'],['B','Sprint'],['Y','Enter']]:[['W A S D','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['F','Enter car']]);
  if(ferrisRide)items.push(padMode?[ferrisRide.kind==='ferris'?'L1':'R1','Toggle view']:['C','Toggle view']);
  if(!driving&&!ferrisRide&&!hoverRiding){items.push(padMode?['L1 / RT','Wheel / Fire']:['Tab / G','Wheel / Fire']);if(padMode)items.push(['R1','Use marker'])}
  document.body.classList.toggle('controller',padMode);
@@ -2958,7 +3012,7 @@ function hud(){
  for(let i=0;i<5;i++)starBox.children[i].classList.toggle('on',heat>i);
  const text=district(p.x,p.z);if(by('street').lastChild.textContent!==text)by('street').lastChild.textContent=text;
  const onlineLabel=mp?'Online · '+mp.room:'Multiplayer';if(by('onlineQuick').lastElementChild.textContent!==onlineLabel)by('onlineQuick').lastElementChild.textContent=onlineLabel;
- let details=['<b>'+gameClockLabel()+' · '+weather.name+'</b>'];if(hoverRiding)details.push('<b>AERO MANTA · '+round(abs(hover.v)*2.237)+' MPH · '+round(max(0,hover.alt-ground(hover.x,hover.z))*3.28084)+' FT'+(hover.turbo?' · TURBO 3×':'')+'</b>');if(mp)details.push('<b>ONLINE · '+mp.room+' · '+(remotePlayers.size+1)+'/8</b>'+(mpError?' · Reconnecting':''));if(ferrisRide)details.push('<b>'+(ferrisRide.kind==='coaster'?'ROLLER COASTER':'FERRIS WHEEL')+' · '+(ferrisRide.kind==='coaster'?coaster.rate:ferris.rate).toFixed(1)+'× SPEED</b>'+(padMode?'RT speed · Y exit':'W speed · F exit'));if(driving?.damage>0)details.push('Vehicle damage: '+round(driving.damage)+'%');
+ let details=['<b>'+gameClockLabel()+' · '+weather.name+'</b>'];if(hoverRiding)details.push('<b>AERO MANTA · '+round(abs(hover.v)*2.237)+' MPH · '+round(max(0,hover.alt-ground(hover.x,hover.z))*3.28084)+' FT'+(hover.turbo?' · TURBO 3×':'')+'</b>');if(hoverRiding)details.push(mantaValid(mantaTarget)?'<b>LOCK: '+models[mantaTarget.type]+' · '+round(mantaDistance(mantaTarget))+' m</b>':(padMode?'D-pad ← target · → fire':'T target · G fire'));if(mp)details.push('<b>ONLINE · '+mp.room+' · '+(remotePlayers.size+1)+'/8</b>'+(mpError?' · Reconnecting':''));if(ferrisRide)details.push('<b>'+(ferrisRide.kind==='coaster'?'ROLLER COASTER':'FERRIS WHEEL')+' · '+(ferrisRide.kind==='coaster'?coaster.rate:ferris.rate).toFixed(1)+'× SPEED</b>'+(padMode?'RT speed · Y exit':'W speed · F exit'));if(driving?.damage>0)details.push('Vehicle damage: '+round(driving.damage)+'%');
  if(driving?.burning)details.push('<b>BURNOUT</b>'+(padMode?'Steer with LS · Release LT to launch':touchDevice?'Steer · Release Brake to launch':'Steer with A / D · Release S to launch'));
  else if(driving?.sliding)details.push('<b>DRIFT</b>');
  if(job){
@@ -2977,7 +3031,7 @@ function hud(){
  if(prompt&&carLabel!==prompt+key){by('nearby').innerHTML=(touchDevice&&!padMode?'Tap':labelKey(key))+' '+prompt;carLabel=prompt+key}
  if(moved&&clock-lastInput>7&&initialHints){by('keys').style.opacity=.0;initialHints=false}
  if(!initialHints&&abs(p.v)<.55){by('keys').style.opacity=1;initialHints=true;moved=false}
- drawMarker(p)
+ drawMarker(p);drawMantaLock()
 }
 function drawMarker(p){
  let o=target(),ui=by('target'),d=o?dist(p,o):1e5;
@@ -3280,7 +3334,7 @@ function show(view){
     '<div id="plateKeys" hidden>'+[...plateKeys].map(letter=>button(letter,'type'+letter)).join('')+'</div>'+
     actions('<button class="primary" id="plateSave" data-do="plateSave">Drive</button>',button(startingCharacter?'Back':save.plate?'Cancel':'Skip','plateCancel'));
  }else if(mode==='pause'){
- const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Pier ride speed','W','RT (analog, 1–30×)'],['Ferris wheel view','C','L1'],['Coaster view','C','R1'],['Multiplayer','O','D-pad left'],['Flying machine','J','D-pad right'],['Hoverbike climb / descend','Space / Shift','A / X or LS down / up'],['Hoverbike view','C','L1'],['Hoverbike 360° look','Drag mouse','Right stick'],['Hoverbike turbo (hold)','B','B'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Call vehicle (pause)','Select option','Y'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
+ const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Pier ride speed','W','RT (analog, 1–30×)'],['Ferris wheel view','C','L1'],['Coaster view','C','R1'],['Multiplayer (not flying)','O','D-pad left'],['Flying machine (not flying)','J','D-pad right'],['Manta target / cycle','T','D-pad left'],['Manta fire (hold)','G','D-pad right'],['Hoverbike climb / descend','Space / Shift','A / X or LS down / up'],['Hoverbike view','C','L1'],['Hoverbike 360° look','Drag mouse','Right stick'],['Hoverbike turbo (hold)','B','B'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Call vehicle (pause)','Select option','Y'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
  html='<h2>Nocturnal’s Arcade</h2><h1>Paused</h1><p id="playerDisplay"></p><p>'+save.claimed.length+'/20 cash stashes &nbsp; · &nbsp; '+save.jobs.reduce((a,b)=>a+b,0)+' jobs completed</p>'+
  actions(button('Resume','resume',true),button('Back to main screen','mainScreen'),button('Back to Arcade','arcade'),button('Multiplayer','multiplayer'),button('City map','map'),button('Call Car · Y','callCar',false,vehicleCallBlocked()),button('Call Aero Manta · Y','callHover',false,vehicleCallBlocked()),button('Recover car','reset'),button('Ride Vomit Comet','rideCoaster',false,!!job||!!heat||!!ferrisRide||hoverRiding))+
  '<div class="guide">'+mapping.map((r,i)=>r.map(t=>i?'<span>'+t+'</span>':'<b>'+t+'</b>').join('')).join('')+'</div>'+
@@ -3430,7 +3484,7 @@ function menuAction(a){
  if(a==='weather'){weatherMode=weatherChoices[(weatherChoices.indexOf(weatherMode)+1)%weatherChoices.length];save.weather=weatherMode;persist();show('pause');return}
  if(a==='sound'){toggleSound();show('pause')}
  if(a==='full'){try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{show('');inform('Fullscreen unavailable in this browser')})}catch{show('');inform('Fullscreen unavailable in this browser')}}
- if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=43':'https://nocturnalkens80s-arcade.onrender.com/');return}
+ if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=44':'https://nocturnalkens80s-arcade.onrender.com/');return}
  if(a.startsWith('route')){setWay(sites[Number(a.slice(5))]);show('')}
  if(a==='repair'){if(repairVehicle(driving))show('garage');return}
  if(a==='tune'&&!save.tuned&&save.cash>=5000){save.tuned=true;spend(-5000);show('garage');beep(586,.16)}
@@ -3460,7 +3514,7 @@ function action(k){
   return
  }
  if(k==='KeyO'){show('multiplayer');return}if(k==='KeyJ'){if(!feet.fall)quickHover();return}
- if(hoverRiding){if(k==='KeyF')hoverDismount();else if(k==='KeyC'){hover.first=!hover.first;hover.viewPitch=hover.first?0:.256;hero.group.visible=!hover.first;camA=hover.a;refreshKeys()}else if(k==='KeyR')safePosition();return}
+ if(hoverRiding){if(k==='KeyF')hoverDismount();else if(k==='KeyT')cycleMantaTarget();else if(k==='KeyC'){hover.first=!hover.first;hover.viewPitch=hover.first?0:.256;hero.group.visible=!hover.first;camA=hover.a;refreshKeys()}else if(k==='KeyR')safePosition();return}
  if(ferrisRide){if(k==='KeyF')toggleFerrisRide();else if(k==='KeyC'){if(ferrisRide.kind==='ferris')toggleFerrisView();else toggleCoasterView()}return}
  if(feet.fall||feet.splat>0)return;
  if(k==='Tab'&&!driving){show('wheel');return}
@@ -3588,13 +3642,13 @@ function readInput(dt){
   else if(tap(4))action(hoverRiding||ferrisRide?.kind==='ferris'?'KeyC':driving?'KeyE':'Tab');
   else if(tap(5)&&ferrisRide?.kind==='coaster')toggleCoasterView();
   else if(tap(5)&&!driving)action('KeyE');
-  else if(tap(14))action('KeyO');else if(tap(15))action('KeyJ');else if(tap(13))action('KeyR');
+  else if(tap(14))action(hoverRiding?'KeyT':'KeyO');else if(tap(15)&&!hoverRiding)action('KeyJ');else if(tap(13))action('KeyR');
   else if(tap(0)&&!preventHeld)action('Space');
   if(!hoverRiding&&!(ferrisRide?.kind==='ferris'&&ferrisRide.firstPerson)&&axis(3)){pitch=clamp(pitch+axis(3)*dt,-.118,.52);orbitTime=1.5}
  }
  prevButtons=pressed;
  if(mode)return neutral();
- if(hoverRiding){if(!pressed[1])preventHeld=false;return {...neutral(),turn:clamp((held('KeyD')||held('ArrowRight'))-(held('KeyA')||held('ArrowLeft'))+axis(0)+joystick[0],-1,1),gas:max(+held('KeyW'),trigger(7),-joystick[1]),brake:max(+held('KeyS'),trigger(6),joystick[1]),ascend:max(+held('Space'),btn(0),axis(1)),descend:max(+(held('ShiftLeft')||held('ShiftRight')),btn(2),-axis(1)),boost:held('KeyB')||(!preventHeld&&btn(1)>.52),look:axis(2),lookY:hover.first?axis(3):-axis(3)}};
+ if(hoverRiding){if(!pressed[1])preventHeld=false;return {...neutral(),turn:clamp((held('KeyD')||held('ArrowRight'))-(held('KeyA')||held('ArrowLeft'))+axis(0)+joystick[0],-1,1),gas:max(+held('KeyW'),trigger(7),-joystick[1]),brake:max(+held('KeyS'),trigger(6),joystick[1]),ascend:max(+held('Space'),btn(0),axis(1)),descend:max(+(held('ShiftLeft')||held('ShiftRight')),btn(2),-axis(1)),boost:held('KeyB')||(!preventHeld&&btn(1)>.52),look:axis(2),lookY:hover.first?axis(3):-axis(3),mantaFire:!!pressed[15]||held('KeyG')}};
  if(ferrisRide)return {...neutral(),rideThrottle:max(btn(7),+held('KeyW'),+held('ArrowUp')),look:axis(2),lookY:axis(3)};
  if(!pressed[0]&&!pressed[1])preventHeld=false;
  const turn=clamp((held('KeyD')||held('ArrowRight'))-(held('KeyA')||held('ArrowLeft'))+axis(0)+joystick[0],-1,1);
@@ -3654,7 +3708,7 @@ function frame(now){
    clock+=step;boosting=false;slip=false;smokeStep(step);
    updateFerris(step,input);
    if(hoverMount)animateHoverMount(step);else if(vehicleAnim)animateVehicle(step);else if(driving)drive(step,input);else if(hoverRiding)updateHover(step,input);else if(!ferrisRide)onFoot(step,input);
-   combatStep(step,hoverMount||vehicleAnim||ferrisRide||hoverRiding||feet.fall||feet.splat>0?neutral():input);updateSplatDecals(step);updatePolice(step);events(step)
+   mantaCombatStep(step,input);combatStep(step,hoverMount||vehicleAnim||ferrisRide||hoverRiding||feet.fall||feet.splat>0?neutral():input);updateSplatDecals(step);updatePolice(step);events(step)
   }
   updateCity(dt);cameraUpdate(dt,input);updatePeers(dt);updateMpHoverPad();
   if((mapTime-=dt)<=0){plot(ctx);mapTime=.04}
