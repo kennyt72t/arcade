@@ -1047,7 +1047,9 @@ function shell(type,far=false){
    }
   }
  }
+ const deckStart=B.t.length;
  surface(far?12:32,far?14:34,(u,v)=>deck(2*u-1,mix(-1.75,1.75,v)),body);
+ if(!far)B.cabinDeckRange=[deckStart,B.t.length];
  // The windshields, side windows and roof meet at shared edges. Keeping
  // the glass on separate surfaces lets the doors have full-height windows.
  const sill=h+.023,halfRoof=w*(gt?.716:suv?.766:.737);
@@ -1212,7 +1214,7 @@ const bodyTemplates=new Map();
 function paintedBody(type,color,far=false){
  const key=type+(far?5:0);
  if(!bodyTemplates.has(key)){
-  B=new Batch();B.regions=[];B.doorRanges=[];shell(type,far);
+  B=new Batch();B.regions=[];B.doorRanges=[];B.cabinDeckRange=null;shell(type,far);
   const base=B.mesh(null).geometry, pos=base.attributes.position;
   for(let i=0;i<pos.count;i++){
    let x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
@@ -1225,9 +1227,9 @@ function paintedBody(type,color,far=false){
    pos.setXYZ(i,x,y,z);
   }
   pos.needsUpdate=true;base.computeVertexNormals();base.computeBoundingSphere();
-  bodyTemplates.set(key,{base,regions:B.regions,doorRanges:B.doorRanges})
+  bodyTemplates.set(key,{base,regions:B.regions,doorRanges:B.doorRanges,cabinDeckRange:B.cabinDeckRange})
  }
- const {base,regions,doorRanges}=bodyTemplates.get(key),g=new THREE.BufferGeometry();g.userData.doorRanges=doorRanges;
+ const {base,regions,doorRanges,cabinDeckRange}=bodyTemplates.get(key),g=new THREE.BufferGeometry();g.userData.doorRanges=doorRanges;g.userData.cabinDeckRange=cabinDeckRange;
  for(let name in base.attributes)g.setAttribute(name,base.attributes[name]);
  g.setIndex(base.index);g.boundingSphere=base.boundingSphere;
  if(regions.length){
@@ -1275,7 +1277,8 @@ function splitDoorGeometry(geometry,type,side){
  const rearSlope=(type===0||type===3)?-.43:type===2?.18:0;
  const planes=[v=>side*v[at]-(w*.49),v=>v[at+1]-.30,
   v=>v[at+2]-front-max(0,v[at+1]-h)*.90,v=>rear+rearSlope*clamp((v[at+1]-h)/(top-h),0,1)-v[at+2]];
- const ranges=geometry.userData.doorRanges||[];
+ const ranges=geometry.userData.doorRanges||[],cabinDeck=geometry.userData.cabinDeckRange;
+ const cabinPlanes=[v=>w*.85-v[at],v=>w*.85+v[at],v=>v[at+2]-shapes[type][5]-.12,v=>shapes[type][8]-.12-v[at+2]];
  const inside=[],outside=[],idx=geometry.index;
  function vertex(i){let v=[];for(const [,a] of attrs)for(let j=0;j<a.itemSize;j++)v.push(a.array[i*a.itemSize+j]);return v}
  function emit(poly,out){for(let i=1;i<poly.length-1;i++)out.push(...poly[0],...poly[i],...poly[i+1])}
@@ -1291,6 +1294,12 @@ function splitDoorGeometry(geometry,type,side){
  for(let i=0;i<(idx?idx.count:geometry.attributes.position.count);i+=3){
   const ids=[idx?idx.getX(i):i,idx?idx.getX(i+1):i+1,idx?idx.getX(i+2):i+2];
   let poly=ids.map(vertex);
+  // The closed exterior has a cosmetic solid deck under the glass. Remove only
+  // its interior portion during entry, exposing the actual cabin and seat.
+  if(cabinDeck&&ids.every(id=>id>=cabinDeck[0]&&id<cabinDeck[1])){
+   for(const plane of cabinPlanes){const [yes,no]=partition(poly,plane);emit(no,outside);poly=yes;if(poly.length<3)break}
+   continue;
+  }
   // Only known side body and side-window surfaces are movable. Roof, windshield,
   // rear glass, mirrors, hood, wheel arches, and deck always remain fixed.
   if(ranges.length&&!ranges.some(([lo,hi,s])=>s===side&&ids.every(id=>id>=lo&&id<hi))){emit(poly,outside);continue}
@@ -1381,12 +1390,20 @@ function person(player=false,outfit=0,gender='female',officer=false,clerk=false)
   forms([[1.775,.155,.146],[1.818,.166,.156],[1.858,.138,.127],[1.865,.09,.08]],0x233554,14);
   pod(0,1.785,-.138,.151,.018,.109,0x182437,0,12,5);
  }
- B.mesh(group);
+ const bodyMesh=B.mesh(group);let torsoPivot=null,headPoints=[];
+ if(player){
+  // Articulate the upper body at the hips; legs can remain planted as the
+  // character bends forward and ducks under the roof.
+  torsoPivot=new THREE.Group();torsoPivot.position.y=.90;group.add(torsoPivot);
+  torsoPivot.add(bodyMesh);bodyMesh.position.y=-.90;
+  const pos=bodyMesh.geometry.attributes.position;
+  for(let i=0;i<pos.count;i++)if(pos.getY(i)>1.38)headPoints.push([pos.getX(i),pos.getY(i),pos.getZ(i)]);
+ }
  for(let s of [-1,1]){
   B=new Batch();
   forms([[-.31,.056,.061,.028*s],[-.224,.076,.074,s*.023],[-.12,.077,.078,.017*s],[-.04,.068,.069]],skin,detail);
   forms([[-.189,.089,.096,s*.025],[-.15,.092,.102,s*.021],[-.05,.096,.104],[.009,.087,.095],[.054,.062,.068], [.067,.013,.022]],underwear?skin:shirt,detail);
-  let arm=B.mesh(group);arm.position.set(s*(player&&!female?.245:.218),1.337,0);arms.push(arm);
+  let arm=B.mesh(torsoPivot||group);arm.position.set(s*(player&&!female?.245:.218),1.337-(torsoPivot?.9:0),0);arms.push(arm);
   B=new Batch();
   forms([[-.262,.041,.042],[-.179,.047,.052],[-.087,.065,.065],[-.021,.062,.063],[.035,.037,.04]],skin,detail);
   pod(0,-.29,-.007,.047,.078,.052,skin,0,detail,6);
@@ -1402,13 +1419,13 @@ function person(player=false,outfit=0,gender='female',officer=false,clerk=false)
   let shin=B.mesh(leg);shin.position.y=-.404;shins.push(shin)
  }
  blob(group,1.33,1.14);dynamic.add(group);
- return {group,legs,arms,shins,forearms,step:0}
+ return {group,legs,arms,shins,forearms,torsoPivot,headPoints,step:0}
 }
 function walk(p,x,z,a,speed,dt,lift=0){
  const gait=min(1,speed*.4),stride=min(.82,speed*.25);
  p.step+=min(15,speed*2.65)*dt;
  p.group.position.set(x,ground(x,z)+gait*abs(sin(p.step))*.035+lift,z);
- p.group.rotation.order='YXZ';p.group.rotation.y=-a;p.group.rotation.z=.023*gait*cos(p.step);
+ p.group.rotation.order='YXZ';p.group.rotation.y=-a;p.group.rotation.x=0;p.group.rotation.z=.023*gait*cos(p.step);if(p.torsoPivot)p.torsoPivot.rotation.set(0,0,0);
  for(let i=0;i<2;i++){
   let t=p.step+PI*i,angle=stride*sin(t),knee=gait*max(0,cos(t))*.63;
   p.legs[i].rotation.x=angle+knee*.38+lift*.15;
@@ -1573,7 +1590,7 @@ function finishVehicleAnimation(abort=false){
   unstickFoot(feet);walk(hero,feet.x,feet.z,feet.a,0,0);hero.group.visible=true
  }
  if(heldWeaponMesh)heldWeaponMesh.visible=true;
- hero.group.rotation.x=0;camA=v.a;orbit=orbitTime=pitch=0;moved=false;refreshKeys();beep(128,.11)
+ hero.group.rotation.x=0;if(hero.torsoPivot)hero.torsoPivot.rotation.set(0,0,0);camA=v.a;orbit=orbitTime=pitch=0;moved=false;refreshKeys();beep(128,.11)
 }
 function switchCar(){
  if(mode||vehicleAnim)return;
@@ -1594,33 +1611,52 @@ function switchCar(){
  hero.group.visible=enter;if(heldWeaponMesh)heldWeaponMesh.visible=false;
  orbit=orbitTime=pitch=0;moved=false;beep(180,.08)
 }
+// Keep the actual head and hair mesh below the door header when it overlaps
+// the car's cabin footprint. The check is in car-local space on every pose.
+function headRoofCorrection(hero,v,heading,lean){
+ const c=cos(lean),s=sin(lean),ca=cos(heading),sa=sin(heading),vc=cos(v.a),vs=sin(v.a);
+ const [w,,top,,,,,,back]=shapes[v.type],front=shapes[v.type][5],roofClear=ground(v.x,v.z)+top-.19;
+ const p=hero.group.position;let drop=0;
+ for(const [hx,hy,hz] of hero.headPoints||[]){
+  const yy=hy-.90,ry=.90+yy*c-hz*s,rz=yy*s+hz*c;
+  const wx=p.x+hx*ca-rz*sa,wz=p.z+hx*sa+rz*ca,dx=wx-v.x,dz=wz-v.z;
+  const lx=dx*vc+dz*vs,lz=-dx*vs+dz*vc;
+  if(abs(lx)<w+.035&&lz>front-.10&&lz<back+.10)drop=max(drop,p.y+ry-roofClear);
+ }
+ return max(0,drop)
+}
 function animateVehicle(dt){
  const a=vehicleAnim;if(!a)return;const v=a.v;
- a.time+=dt;const t=clamp(a.time/1.72,0,1),u=a.enter?t:1-t;
+ a.time+=dt;const t=clamp(a.time/1.88,0,1),u=a.enter?t:1-t;
  const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)},stage=(lo,hi)=>ease((u-lo)/(hi-lo));
- const doorOpen=stage(.29,.49)*(1-stage(.83,.99));
+ const doorOpen=stage(.27,.47)*(1-stage(.86,.99));
  a.door.hinge.rotation.y=a.side*doorOpen*1.08;
- // Approach the handle, pull the door, step one foot in, pivot onto the seat,
- // lift the trailing leg, and shut the door. Exit plays the same poses backward.
- const approach=a.enter?stage(0,.25):1,first=approach<.50,from=first?a.start:a.align,to=first?a.align:a.spot,f=first?approach*2:(approach-.50)*2;
+ const approach=a.enter?stage(0,.24):1,first=approach<.50,from=first?a.start:a.align,to=first?a.align:a.spot,f=first?approach*2:(approach-.50)*2;
  const stand={x:mix(from.x,to.x,f),z:mix(from.z,to.z,f)};
- const lead=stage(.46,.64),sit=stage(.57,.82),trail=stage(.65,.83),reach=stage(.21,.34)*(1-stage(.50,.66));
- const seat=doorPoint(v,a.side*.43,-.25),slide=stage(.52,.82);
+ // Squat BEFORE entering the cabin; keep the support leg planted, duck at
+ // the hips, step through the sill, then settle into a seated pose.
+ const squat=stage(.38,.55),duck=stage(.46,.58),lead=stage(.53,.69),slide=stage(.60,.86),sit=stage(.66,.87),trail=stage(.72,.88),reach=stage(.19,.33)*(1-stage(.47,.60));
+ const seat=doorPoint(v,a.side*.43,-.25);
  const x=mix(stand.x,seat.x,slide),z=mix(stand.z,seat.z,slide);
  const face=wrap(v.a-a.side*PI/2),approachHeading=a.enter&&dist(a.start,a.spot)>.12?atan2(to.x-from.x,from.z-to.z):face;
- const heading=u<.25?wrap(approachHeading+wrap(face-approachHeading)*stage(.14,.25)):wrap(face+wrap(v.a-face)*stage(.50,.78));
+ const heading=u<.24?wrap(approachHeading+wrap(face-approachHeading)*stage(.14,.24)):wrap(face+wrap(v.a-face)*stage(.63,.85));
  feet.x=x;feet.z=z;
- const seatDrop=v.type===2?.34:.43,rootDrop=.075*lead+seatDrop*sit-.075*sit;
- const walking=a.enter&&u<.25?min(6,dist(a.start,a.spot)/.43):0;
- walk(hero,x,z,heading,walking,dt,-rootDrop);
- hero.group.visible=u<.86;
- hero.group.rotation.x=-.13*lead-.28*sit;
- if(u>=.25){
+ const low=v.type===2?.30:.43,lean=-(v.type===2?.64:.96)*duck;
+ const walking=a.enter&&u<.24?min(6,dist(a.start,a.spot)/.45):0;
+ walk(hero,x,z,heading,walking,dt,-low*squat);
+ hero.group.visible=u<.90;
+ if(hero.torsoPivot)hero.torsoPivot.rotation.x=lean;
+ if(u>=.24){
+  const correction=headRoofCorrection(hero,v,heading,lean);
+  hero.group.position.y-=correction;
+  // Symmetric bent-knee stance keeps toes near the ground during the squat.
+  const drop=max(0,ground(x,z)-hero.group.position.y);
+  const knee=Math.acos(clamp((.883-drop)/.874,0,1));
   const firstLeg=a.side>0?0:1,secondLeg=1-firstLeg;
-  hero.legs[firstLeg].rotation.x=.96*lead+.46*sit;
-  hero.shins[firstLeg].rotation.x=-.67*lead-.68*sit;
-  hero.legs[secondLeg].rotation.x=.48*trail+.94*sit;
-  hero.shins[secondLeg].rotation.x=-.42*trail-.94*sit;
+  hero.legs[firstLeg].rotation.x=mix(knee,1.42,lead);
+  hero.shins[firstLeg].rotation.x=mix(-2*knee,-1.30,lead);
+  hero.legs[secondLeg].rotation.x=mix(knee,1.42,trail);
+  hero.shins[secondLeg].rotation.x=mix(-2*knee,-1.30,trail);
   const hand=a.side>0?0:1;
   hero.arms[hand].rotation.x=1.22*reach+.38*lead+.22*sit;hero.forearms[hand].rotation.x=.32*reach+.58*sit;
   hero.arms[1-hand].rotation.x=.32*lead+.35*sit;hero.forearms[1-hand].rotation.x=.15*lead+.7*sit;
