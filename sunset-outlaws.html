@@ -145,8 +145,13 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
 @media(max-width:470px){#menu.plate{padding:21px 16px}#menu.plate h2{font-size:13px}#menu.plate #close{top:10px}}
 #weaponHud{position:absolute;right:var(--p);bottom:calc(var(--p) + 46px);display:flex;gap:8px;align-items:center;background:#19152de6;padding:8px;border-radius:14px;pointer-events:auto}
 #weaponHud button{padding:7px 13px;border:1px solid #fff8;border-radius:8px;font-size:16px}
-.weaponRing{display:grid;grid-template-columns:1fr 1fr;gap:12px;border:3px solid #ff60a8;border-radius:50%;padding:32px 21px;background:radial-gradient(circle,#302647,#140f26)}
-#panel .weaponRing button{min-height:58px}
+.weaponRing{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,auto);gap:8px;border:3px solid #ff60a8;border-radius:50%;padding:18px 14px;background:radial-gradient(circle,#302647,#140f26);align-items:center}
+#panel .weaponRing button{min-height:54px;padding:8px 4px;font-size:clamp(13px,2.6vw,18px)}
+.weaponRing button:nth-child(1){grid-column:2;grid-row:1}
+.weaponRing button:nth-child(2){grid-column:3;grid-row:2}
+.weaponRing button:nth-child(3){grid-column:1;grid-row:2}
+.weaponRing button:nth-child(4){grid-column:2;grid-row:3}
+.weaponRing .wheelCenter{grid-column:2;grid-row:2;text-align:center;color:var(--cyan);font-size:14px;line-height:1.2}
 @media(pointer:coarse){#weaponHud{bottom:143px;right:12px}}
 </style>
 </head>
@@ -2171,7 +2176,7 @@ function plot(c,large=false){
  }
 }
 const plateKeys='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-let letterPosition=0,startingCharacter=true,chosenGender='female';
+let letterPosition=0,startingCharacter=true,chosenGender='female',startupPlateDraft=null;
 function chooseGender(gender){
  chosenGender=gender==='male'?'male':'female';
  for(const g of ['male','female'])by('choose-'+g)?.setAttribute('aria-pressed',String(chosenGender===g));
@@ -2183,10 +2188,9 @@ function acceptCharacter(){
  const name=cleanName(by('driverName').value).trim()||'Nocturnal';
  const changed=save.gender!==chosenGender;
  save.gender=chosenGender;save.playerName=name;
- if(!save.plate){save.plate=cleanPlate(name).trim()||'NOCTURNAL';paintPlate()}
  persist();if(changed)rebuildHero();
- const first=startingCharacter;startingCharacter=false;show('');preventHeld=true;
- if(first)inform('Welcome, '+name);
+ if(startingCharacter){show('plate');return}
+ show('');preventHeld=true;
 }
 const registrationMode=()=>mode==='plate'||mode==='character';
 function cleanPlate(text){
@@ -2200,8 +2204,11 @@ function editPlate(){
 }
 function acceptPlate(){
  save.plate=cleanPlate(by('driverName').value).trim()||'NOCTURNAL';
+ const first=startingCharacter;startingCharacter=false;startupPlateDraft=null;
  persist();paintPlate();show('');preventHeld=true;
+ if(first)inform('Welcome, '+(save.playerName||'Nocturnal'));
 }
+function cancelPlate(){if(startingCharacter){startupPlateDraft=by('driverName').value;show('character')}else show('')}
 function plateController(){
  let keyboard=by('plateKeys');
  if(!keyboard)return;
@@ -2215,7 +2222,7 @@ function plateController(){
  }
 }
 function platePad(pressed,tap,axis,dt){
- if(tap(1)){if(mode==='character')cancelCharacter();else show('');return}
+ if(tap(1)){if(mode==='character')cancelCharacter();else cancelPlate();return}
  if(tap(3)||tap(9)){if(mode==='character')acceptCharacter();else acceptPlate();return}
  const dx=axis(0),dy=axis(1);
  let dir=pressed[12]?-9:pressed[13]?9:pressed[14]?-1:pressed[15]?1:
@@ -2240,7 +2247,7 @@ let selection=0;
 function show(view){
  menuLock=true;navDir=navWait=0;mapCursor=null;preventHeld=true;
  mode=view;Object.keys(keys).forEach(k=>keys[k]=false);joystick=[0,0];by('stick').firstChild.style.transform='';selection=0;
- by('overlay').hidden=!mode;by('hud').hidden=!!mode;menu.className=mode;menu.scrollTop=0;by('close').hidden=mode==='character'&&startingCharacter;by('close').blur();
+ by('overlay').hidden=!mode;by('hud').hidden=!!mode;menu.className=mode;menu.scrollTop=0;by('close').hidden=registrationMode()&&startingCharacter;by('close').blur();
  if(!mode){panel.innerHTML='';if(document.activeElement?.tagName==='BUTTON')document.activeElement.blur();return}
  let html='';
  if(mode==='character'){
@@ -2251,7 +2258,7 @@ function show(view){
    '<button id="choose-female" data-do="genderFemale" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="16" cy="10" r="5"/><path d="M8 15V10a8 8 0 0 1 16 0v5M6 29v-4a10 10 0 0 1 20 0v4"/></svg>Female</button></div>'+
    '<label for="driverName">Your name</label><input id="driverName" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Enter your name">'+
    '<div id="plateKeys" hidden>'+[...plateKeys].map(letter=>button(letter,'type'+letter)).join('')+'</div>'+
-   actions(button(startingCharacter?'Start game':'Save character','characterSave',true),startingCharacter?'':button('Cancel','characterCancel'));
+   actions(button(startingCharacter?'Next: license plate':'Save character','characterSave',true),startingCharacter?'':button('Cancel','characterCancel'));
  }else if(mode==='plate'){
   letterPosition=0;
   html='<h2>Sunset Bay &nbsp; / &nbsp; Driver registration</h2><h1>Your license plate</h1>'+
@@ -2259,9 +2266,9 @@ function show(view){
     '<input id="driverName" type="text" spellcheck="false" maxlength="10" autocomplete="off" placeholder="NOCTURNAL" aria-describedby="plateHelp">'+
     '<small id="plateHelp">Up to 10 letters, numbers, spaces or hyphens. Saved on this device.</small>'+
     '<div id="plateKeys" hidden>'+[...plateKeys].map(letter=>button(letter,'type'+letter)).join('')+'</div>'+
-    actions('<button class="primary" id="plateSave" data-do="plateSave">Drive</button>',button(save.plate?'Cancel':'Skip','resume'));
+    actions('<button class="primary" id="plateSave" data-do="plateSave">Drive</button>',button(startingCharacter?'Back':save.plate?'Cancel':'Skip','plateCancel'));
  }else if(mode==='pause'){
- const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 (LB)'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
+ const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
  html='<h2>Nocturnal’s Arcade</h2><h1>Paused</h1><p id="playerDisplay"></p><p>'+save.claimed.length+'/20 cash stashes &nbsp; · &nbsp; '+save.jobs.reduce((a,b)=>a+b,0)+' jobs completed</p>'+
  actions(button('Resume','resume',true),button('City map','map'),button('Recover car','reset'))+
  '<div class="guide">'+mapping.map((r,i)=>r.map(t=>i?'<span>'+t+'</span>':'<b>'+t+'</b>').join('')).join('')+'</div>'+
@@ -2274,7 +2281,7 @@ function show(view){
  }else if(mode==='clothing'){
   html='<h2>Sunset Style · Dressing room</h2><h1>Change clothes</h1><div class="list">'+outfits.map((o,i)=>button(o+(i===(save.outfit||0)?' • Wearing':''),'outfit'+i)).join('')+'</div>'+actions(button('Back to store','resume',true));
  }else if(mode==='wheel'){
-  html='<h2>On-foot equipment</h2><h1>Weapon wheel</h1><div class="weaponRing">'+weaponNames.map((name,i)=>button(name+(weapon===i?' ✓':''),'weapon'+i,weapon===i)).join('')+'</div><p>G / RT / Fire to use equipped weapon.</p>'+actions(button('Close','resume'));
+  html='<h2>On-foot equipment</h2><h1>Weapon wheel</h1><div class="weaponRing">'+weaponNames.map((name,i)=>button(name+(weapon===i?' ✓':''),'weapon'+i,weapon===i)).join('')+'<div class="wheelCenter" aria-hidden="true">Right stick</div></div><p>G / RT / Fire to use equipped weapon.</p>'+actions(button('Close','resume'));
  }else if(mode==='garage'){
   html='<h2>'+models[driving.type]+' &nbsp; · &nbsp; '+dollars(save.cash)+'</h2><h1>'+near.name+'</h1><p>Respray for $250</p><div class="swatches">'+colors.map((col,i)=>'<button data-do="color'+i+'" aria-label="'+['Crimson','Amber','Turquoise','Cobalt','Pearl','Purple','Graphite','Pink'][i]+'" style="background:#'+col.toString(16).padStart(6,'0')+'" '+(save.cash<250||driving.color===col?'disabled':'')+'></button>').join('')+'</div><p>'+(save.tuned?'Engine upgrade installed on all cars.':'Upgrade all cars for 18% more acceleration and 12% higher top speed.')+'</p>'+actions(save.tuned?'':button('Tune engine · $5,000','tune',false,save.cash<5000),button('Back to city','resume',true))
  }
@@ -2289,13 +2296,15 @@ function show(view){
  }
  if(mode==='pause')by('playerDisplay').textContent=save.playerName||'Nocturnal';
  if(registrationMode()){
-   const field=by('driverName');field.value=mode==='character'?(save.playerName||save.plate||''):(save.plate||'');
+   const field=by('driverName');field.value=mode==='character'?(save.playerName||save.plate||''):(startingCharacter?(startupPlateDraft??save.plate??cleanPlate(save.playerName||'')):(save.plate||''));
    field.oninput=mode==='character'?editCharacterName:editPlate;
    field.onfocus=()=>{if(padMode){padMode=false;refreshKeys();plateController();controllerMenuHint()}};
    if(mode==='character'){chooseGender(chosenGender);editCharacterName()}else editPlate();plateController();
    if(mode==='plate'&&!padMode&&!touchDevice){field.focus();field.select()}
- }else if(padMode)selectButton(0)
+ }else if(mode==='wheel'){selection=weapon;if(padMode)selectButton(0)}else if(padMode)selectButton(0)
 }
+// Cardinal directions select the four visible segments directly; center retains the last selection.
+function weaponFromStick(x,y){if(Math.hypot(x,y)<.55)return -1;return Math.abs(x)>Math.abs(y)?(x>0?1:2):(y<0?0:3)}
 function selectButton(inc){
  let list=Array.from(panel.querySelectorAll('button:not(:disabled),a.download'));if(!list.length)return;
  selection=(selection+inc+list.length)%list.length;list.forEach((b,i)=>b.classList.toggle('sel',i===selection));
@@ -2308,6 +2317,7 @@ function menuAction(a){
  if(a==='genderMale'||a==='genderFemale'){chooseGender(a==='genderMale'?'male':'female');return}
  if(a==='plate'){show('plate');return}
  if(a==='plateSave'){acceptPlate();return}
+ if(a==='plateCancel'){cancelPlate();return}
  if(a.startsWith('type')){by('driverName').value+=a.slice(4);if(mode==='character')editCharacterName();else editPlate();return}
  if(a.startsWith('outfit')){save.outfit=Number(a.slice(6));persist();rebuildHero();show('clothing');return}
  if(a.startsWith('weapon')){weapon=Number(a.slice(6));show('');refreshKeys();inform(weaponNames[weapon]);return}
@@ -2328,7 +2338,7 @@ function menuAction(a){
  }
 }
 panel.onclick=e=>{let b=e.target.closest('[data-do]');if(b&&!b.disabled)menuAction(b.dataset.do)};
-by('pauseBtn').onclick=()=>show('pause');by('close').onclick=()=>mode==='character'?cancelCharacter():show('');
+by('pauseBtn').onclick=()=>show('pause');by('close').onclick=()=>mode==='character'?cancelCharacter():mode==='plate'?cancelPlate():show('');
 by('radar').onclick=()=>show('map');by('nearby').onclick=()=>driving||near?.clothing?interact():switchCar();
 by('audioBtn').onclick=()=>toggleSound();
 by('weaponBtn').onclick=()=>{if(!driving)show('wheel')};
@@ -2356,7 +2366,7 @@ addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  if(registrationMode()){
   unlock();
-  if(e.code==='Escape'){e.preventDefault();if(mode==='character')cancelCharacter();else show('')}
+  if(e.code==='Escape'){e.preventDefault();if(mode==='character')cancelCharacter();else cancelPlate()}
   else if(e.code==='Enter'&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();if(mode==='character')acceptCharacter();else acceptPlate()}
   else if(e.target===by('driverName')&&padMode){padMode=false;refreshKeys();plateController();controllerMenuHint()}
   return
@@ -2393,7 +2403,7 @@ function controllerMenuHint(){
  const hint=by('padGuide');
  if(!hint)return;
  hint.hidden=!padMode;
- hint.textContent=mode==='character'?'LB Gender · D-pad Move · A Type · X Erase · RB Space · Y Start'+(startingCharacter?'':' · B Back'):mode==='plate'?'D-pad Move · A Type · X Erase · RB Space · LB Hyphen · Y Drive · B Back':mode==='map'&&!job?'D-pad  Select   ·   Right stick  Aim   ·   A  Mark   ·   B  Back':'D-pad or left stick  Navigate   ·   A  Select   ·   B  Back';
+ hint.textContent=mode==='character'?'LB Gender · D-pad Move · A Type · X Erase · RB Space · Y Next'+(startingCharacter?'':' · B Back'):mode==='plate'?'D-pad Move · A Type · X Erase · RB Space · LB Hyphen · Y Drive · B Back':mode==='wheel'?'Right stick Select · A / L1 Equip · B Cancel':mode==='map'&&!job?'D-pad  Select   ·   Right stick  Aim   ·   A  Mark   ·   B  Back':'D-pad or left stick  Navigate   ·   A  Select   ·   B  Back';
 }
 function padLost(){
  if(padMode){
@@ -2458,8 +2468,9 @@ function readInput(dt){
   }
   navDir=dir;
   if(mode==='map'&&!job&&(axis(2)||axis(3)))panMarker(axis(2),axis(3),dt);
-  if(tap(1)||(mode==='wheel'&&tap(4)))show('');
-  else if(tap(0)){
+  if(mode==='wheel'){const w=weaponFromStick(axis(2),axis(3));if(w!==-1&&w!==selection){selection=w;selectButton(0)}}
+  if(tap(1))show('');
+  else if(tap(0)||(mode==='wheel'&&tap(4))){
    if(mode==='map'&&mapCursor)placeMarker({...mapCursor});
    else selectButton(0)?.click()
   }
