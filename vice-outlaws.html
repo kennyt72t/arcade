@@ -205,7 +205,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
   <button id="audioBtn" class="icon" aria-label="Toggle sound" title="Toggle sound (V)"><svg><use href="#speaker"/></svg></button>
   <button id="pauseBtn" class="icon" aria-label="Pause and controls" title="Pause and controls (Esc)"><svg><use href="#pause"/></svg></button>
  </div>
- <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Fly Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><small>v1.33</small></div>
+ <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Fly Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><small>v1.34</small></div>
  <div id="gameInfo" hidden></div>
  <div id="target" hidden><div><b><svg><use href="#flag"/></svg></b></div><span></span><i></i></div>
  <div id="nearby" hidden></div>
@@ -3217,7 +3217,7 @@ function readInput(dt){
  }
  prevButtons=pressed;
  if(mode)return neutral();
- if(hoverRiding){if(!pressed[1])preventHeld=false;return {...neutral(),turn:clamp((held('KeyD')||held('ArrowRight'))-(held('KeyA')||held('ArrowLeft'))+axis(0)+joystick[0],-1,1),gas:max(+held('KeyW'),trigger(7),-joystick[1]),brake:max(+held('KeyS'),trigger(6),joystick[1]),ascend:max(+held('Space'),btn(0),axis(1)),descend:max(+(held('ShiftLeft')||held('ShiftRight')),btn(2),-axis(1)),boost:held('KeyB')||(!preventHeld&&btn(1)>.52),look:axis(2),lookY:axis(3)}};
+ if(hoverRiding){if(!pressed[1])preventHeld=false;return {...neutral(),turn:clamp((held('KeyD')||held('ArrowRight'))-(held('KeyA')||held('ArrowLeft'))+axis(0)+joystick[0],-1,1),gas:max(+held('KeyW'),trigger(7),-joystick[1]),brake:max(+held('KeyS'),trigger(6),joystick[1]),ascend:max(+held('Space'),btn(0),axis(1)),descend:max(+(held('ShiftLeft')||held('ShiftRight')),btn(2),-axis(1)),boost:held('KeyB')||(!preventHeld&&btn(1)>.52),look:-axis(2),lookY:-axis(3)}};
  if(ferrisRide)return {...neutral(),rideThrottle:max(btn(7),+held('KeyW'),+held('ArrowUp')),look:axis(2)};
  if(!pressed[0]&&!pressed[1])preventHeld=false;
  const turn=clamp((held('KeyD')||held('ArrowRight'))-(held('KeyA')||held('ArrowLeft'))+axis(0)+joystick[0],-1,1);
