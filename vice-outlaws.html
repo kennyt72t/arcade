@@ -274,7 +274,7 @@ const clamp=(v,a,b)=>min(b,max(a,v)), mix=(a,b,t)=>a+(b-a)*t, wrap=a=>atan2(sin(
 let seed=5739;
 function rnd(a=0,b=1){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return a+(b-a)*seed/4294967296}
 const pick=a=>a[floor(rnd(0,a.length))], dist=(a,b)=>hypot(a.x-b.x,a.z-b.z);
-const V=THREE.Vector3, scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(56,1,.075,1850);
+const V=THREE.Vector3, scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(56,1,.075,3000);
 const view=by('view'), touchDevice=matchMedia('(pointer:coarse)').matches;
 let renderer;
 try{ renderer=new THREE.WebGLRenderer({canvas:view,antialias:true,alpha:false,powerPreference:'high-performance'}) }
@@ -342,17 +342,24 @@ function gameClockLabel(){const m=floor(celestial.day*1440);return String(floor(
 const sky=new THREE.Mesh(new THREE.SphereGeometry(1300,22,12),new THREE.ShaderMaterial({
  uniforms,side:THREE.BackSide,depthWrite:false,
  vertexShader:`varying vec3 dir;
- void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.999999;}`,
  fragmentShader:`varying vec3 dir;uniform sampler2D grain; uniform float clock,daylight,twilight,moonPhase,solarEclipse,lunarEclipse,rainAmount,snowAmount;uniform vec3 sunDirection,moonDirection;
  float cloud(vec2 u){return texture2D(grain,u*.00195).x*.51+texture2D(grain,u*.004).x*.25+texture2D(grain,u*.008).x*.15+texture2D(grain,u*.016).x*.09;}
+ vec3 distantSea(vec3 ray,vec3 sun,float light,float twilight,float storm){
+ float sunBand=pow(max(dot(normalize(ray.xz+vec2(.00001)),normalize(sun.xz+vec2(.00001))),0.),18.);
+ vec3 calm=mix(vec3(.035,.055,.13),vec3(.43,.57,.73),light);
+ calm=mix(calm,vec3(.42,.22,.36)+vec3(.47,.21,.035)*sunBand,twilight*.82);
+ return mix(calm,mix(vec3(.08,.10,.17),vec3(.36,.43,.52),light),storm*.70);
+}
  float rndStar(vec2 n){return fract(sin(dot(n,vec2(127.1,311.7)))*43758.5453);}
  void main(){
- vec3 d=normalize(dir);float h=max(d.y,0.);float sd=distance(d,sunDirection);float md=distance(d,moonDirection);
+ vec3 d=normalize(dir);float horizonY=-sqrt(max(0.,2.*(cameraPosition.y+.37)/6371000.));float aboveHorizon=smoothstep(horizonY-.002,horizonY+.001,d.y);float h=max(d.y-horizonY,0.);float sd=distance(d,sunDirection);float md=distance(d,moonDirection);
  vec3 day=mix(vec3(.72,.88,.96),vec3(.22,.55,.87),smoothstep(-.04,.36,h));day=mix(day,vec3(.075,.27,.66),smoothstep(.38,.95,h));
  vec3 night=mix(vec3(.085,.105,.23),vec3(.012,.021,.077),smoothstep(-.04,.72,h));
  vec3 col=mix(night,day,daylight);
- vec3 dusk=mix(vec3(1.,.49,.36),vec3(.37,.23,.58),smoothstep(.04,.68,h));
- col=mix(col,dusk,twilight*(.47+.42*exp(-sd*1.8)));
+ vec3 dusk=mix(vec3(1.,.33,.13),vec3(.37,.23,.58),smoothstep(.025,.55,h));
+ float goldenHorizon=exp(-h*11.)*exp(-sd*1.25);dusk=mix(dusk,vec3(1.,.72,.27),goldenHorizon*.86);
+ col=mix(col,dusk,twilight*(.50+.48*exp(-sd*1.8)));
  vec2 uv=d.xz*vec2(4.,12.)/(h+.045)+vec2(clock*.025,4.2);
  float cl=cloud(uv);float band=smoothstep(.51,.68,cl)*smoothstep(.01,.16,h)*(1.-smoothstep(.32,.82,h));
  vec3 clouds=mix(vec3(.08,.11,.22),vec3(.86,.91,.99),daylight);clouds=mix(clouds,vec3(.98,.47,.46),twilight*.8);
@@ -360,9 +367,11 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(1300,22,12),new THREE.ShaderMa
  vec2 sp=vec2(atan(d.z,d.x)*105.,asin(clamp(d.y,-1.,1.))*105.);vec2 cell=floor(sp),local=fract(sp)-.5;
  float stars=step(.986,rndStar(cell))*(1.-smoothstep(.035,.16,length(local)))*smoothstep(.015,.15,h)*(1.-daylight)*(1.-band);
  col+=stars*vec3(.80,.86,1.);
- float sunVisible=smoothstep(-.065,-.012,sunDirection.y);
- col+=vec3(.35,.22,.07)*exp(-sd*7.)*sunVisible*(1.-.85*solarEclipse);
- col=mix(col,vec3(1.,.98,.73),(1.-smoothstep(.039,.041,sd))*sunVisible);
+ float sunVisible=smoothstep(horizonY-.043,horizonY-.025,sunDirection.y);
+ float sunsetWarm=1.-smoothstep(.025,.21,sunDirection.y);
+ col+=mix(vec3(.35,.22,.07),vec3(.63,.21,.035),sunsetWarm)*exp(-sd*7.)*sunVisible*(1.-.85*solarEclipse);
+ vec3 sunDisc=mix(vec3(1.,.98,.73),vec3(1.,.48,.13),sunsetWarm);sunDisc=mix(sunDisc,vec3(1.,.80,.42),sunsetWarm*(1.-smoothstep(.016,.040,sd)));
+ col=mix(col,sunDisc,(1.-smoothstep(.039,.041,sd))*sunVisible);
  float moonVis=smoothstep(-.045,.015,moonDirection.y);
  vec3 right=normalize(cross(vec3(0.,1.,0.),moonDirection));vec3 up=normalize(cross(moonDirection,right));
  vec2 uvMoon=vec2(dot(d,right),dot(d,up))/mix(.032,.044,smoothstep(0.,.2,solarEclipse));float rad=dot(uvMoon,uvMoon);
@@ -374,6 +383,7 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(1300,22,12),new THREE.ShaderMa
  moonCol=mix(moonCol,vec3(.55,.13,.045)*textureMoon,lunarEclipse*.94);moonCol=mix(moonCol,vec3(.008,.01,.022),solarEclipse);col=mix(col,moonCol,disk*moonVis*mix(1.-daylight*.46,1.,smoothstep(0.,.1,solarEclipse)));col+=vec3(.65,.57,.42)*solarEclipse*exp(-abs(sd-.047)*100.)*.28;
  col+=vec3(.06,.08,.15)*exp(-md*25.)*moonVis*(1.-daylight)*(.5-.5*cos(ph));
  float overcast=max(rainAmount,snowAmount);vec3 storm=mix(vec3(.09,.115,.18),mix(vec3(.43,.48,.55),vec3(.71,.75,.80),snowAmount),daylight);storm+=vec3((cl-.5)*.13);col=mix(col,storm,overcast*.88);
+ col=mix(distantSea(d,sunDirection,daylight,twilight,overcast),col,aboveHorizon);
  gl_FragColor=vec4(col,1.);}`}));
 sky.renderOrder=10;scene.add(sky);
 const mat=new THREE.ShaderMaterial({
@@ -387,6 +397,12 @@ const mat=new THREE.ShaderMaterial({
  fragmentShader:`
  varying vec3 p,n,c;varying float k;varying vec2 vuv;varying vec4 sv;
  uniform sampler2D shadeMap; uniform sampler2D grain; uniform sampler2D signs;uniform float clock,daylight,twilight,rainAmount,snowAmount,snowCover,eclipseClearDaylight;uniform vec3 sunDirection,moonDirection;uniform vec4 eclipseGround;uniform vec2 weatherBeacon;
+ vec3 distantSea(vec3 ray,vec3 sun,float light,float twilight,float storm){
+ float sunBand=pow(max(dot(normalize(ray.xz+vec2(.00001)),normalize(sun.xz+vec2(.00001))),0.),18.);
+ vec3 calm=mix(vec3(.035,.055,.13),vec3(.43,.57,.73),light);
+ calm=mix(calm,vec3(.42,.22,.36)+vec3(.47,.21,.035)*sunBand,twilight*.82);
+ return mix(calm,mix(vec3(.08,.10,.17),vec3(.36,.43,.52),light),storm*.70);
+}
  float shadow(vec3 sc){
  if(max(abs(sc.x),abs(sc.y))>.997)return 1.;
  vec2 uv=sc.xy*.5+.5;float ref=sc.z*.5+.5-.00052;
@@ -460,12 +476,15 @@ const mat=new THREE.ShaderMaterial({
  if(abs(k-1.)<.5){color+=reflection*vec3(1.,.5,.22)*(.26+lit*.74)*groundLight;float sheen=pow(1.-abs(dot(ray,norm)),2.5);color+=rainAmount*up*sheen*vec3(.13,.19,.25)*(.35+.65*groundLight);}
  if(abs(k-4.)<.5)color=base*mix(vec3(.22,.28,.44),vec3(1.),groundLight);if(k>7.5)color=base;
  if(abs(k-9.)<.5)color=texture2D(signs,vuv).rgb;
+ if(abs(k-10.)<.5){float snowy=snowCover*smoothstep(37.,76.,p.y)*smoothstep(.18,.85,norm.y)*.68;color=mix(base,vec3(.69,.78,.88),snowy);color*=mix(vec3(.38,.43,.62),vec3(.83,.86,.96),groundLight)*( .78+.22*light);}
+ if(abs(k-13.)<.5){float fleck=texture2D(grain,p.xz*.13).r;vec3 snowIce=mix(vec3(.67,.78,.90),vec3(.96,.98,1.),.58+.35*fleck);vec3 snowShade=mix(vec3(.27,.34,.56),vec3(.80,.86,.97),groundLight);vec3 warmSnow=mix(vec3(1.),vec3(1.14,.78,.57),twilight*.55);color=snowIce*snowShade*(.72+.28*light)*warmSnow;}
  if(abs(k-12.)<.5){vec3 warningRed=mix(vec3(.13,.008,.015),vec3(1.,.025,.04),weatherBeacon.y);color=mix(base,warningRed,weatherBeacon.x);}
  if(abs(k-6.)<.5) color+=vec3(.11,.015,.005)*base;
  if(k<7.5)color*=mix(vec3(1.),vec3(.59,.65,.78),moonShadow*eclipseGround.w);
- float fog=1.-exp(-max(0.,d-14.)*(.00348+rainAmount*.0045+snowAmount*.003));if(abs(k-4.)<.5)fog*=.46;if(k>9.5)fog*=.80;if(abs(k-12.)<.5)fog*=1.-.75*weatherBeacon.x*weatherBeacon.y;
+ float fog=1.-exp(-max(0.,d-14.)*(.00348+rainAmount*.0045+snowAmount*.003));if(abs(k-4.)<.5)fog*=.46;if(k>9.5)fog*=.80;if(abs(k-10.)<.5||abs(k-13.)<.5)fog*=.68;if(abs(k-12.)<.5)fog*=1.-.75*weatherBeacon.x*weatherBeacon.y;
  vec3 haze=mix(vec3(.063,.088,.19),mix(vec3(.73,.83,.93),vec3(1.,.64,.54),twilight),groundLight);
  haze=mix(haze,mix(vec3(.10,.13,.19),vec3(.61,.66,.71),groundLight),max(rainAmount,snowAmount)*.75);color=mix(color,haze,fog*.96);
+ if(abs(k-4.)<.5)color=mix(color,distantSea(ray,sunDirection,groundLight,twilight,max(rainAmount,snowAmount)),smoothstep(650.,1150.,d));
  gl_FragColor=vec4(color,1.);}`});
 const colCache=new Map();
 function rgb(c){
@@ -1034,19 +1053,20 @@ function landscape(){
   // Offset each contour horizontally so the whole base stays underwater.
   const color=pick([0x493c75,0x895485,0x705082]);
   let lastRing;
-  for(let [r,t] of [[radius,0],[radius*.77,.21],[radius*.47,.59],[radius*.21,.87],[peak,.985]]){
+  for(let [r,t] of [[radius,0],[radius*.77,.21],[radius*.47,.59],[radius*.3586,.71],[radius*.21,.87],[peak,.985]]){
    const ring=[];
    for(let j=0;j<10;j++){
     let a=j*TAU/10,rad=r*(.934+.066*cos(3*a+i));
-    ring.push([X+lean*t+rad*cos(a),mix(-12,h,t),Z+rad*sin(a)])
+    let snowEdge=t===.71?(.032*cos(j*2.7+i)+.02*sin(j*1.8+i*.6)):0;
+    ring.push([X+lean*t+rad*cos(a),mix(-12,h,t+snowEdge),Z+rad*sin(a)])
    }
    if(lastRing)for(let j=0;j<10;j++){
     const next=(j+1)%10;
-    Q(lastRing[j],ring[j],ring[next],lastRing[next],color,10)
+    Q(lastRing[j],ring[j],ring[next],lastRing[next],t>.71?0xe6efff:color,t>.71?13:10)
    }
    lastRing=ring
   }
-  for(let j=0;j<10;j++)Q(lastRing[j],[X+lean,h,Z],lastRing[(j+1)%10],null,color,10)
+  for(let j=0;j<10;j++)Q(lastRing[j],[X+lean,h,Z],lastRing[(j+1)%10],null,0xe6efff,13)
  }
  for(let i=0;i<20;i++){
   let x=rnd(106,373),z=rnd(-518,390);
@@ -3746,7 +3766,7 @@ function updatePeers(dt){
  }
 }
 function mpStatus(){const el=by('mpStatus');if(el)el.textContent=mpError||(mpBusy?'Connecting… the server may need up to 90 seconds to wake up.':mp?'Room '+mp.room+' · '+(remotePlayers.size+1)+'/8 players':'Create a room or enter a six-digit room code.');for(const b of panel.querySelectorAll('[data-do="mpCreate"],[data-do="mpJoin"]'))b.disabled=mpBusy;}
-function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=57&room='+mp.room}
+function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=58&room='+mp.room}
 function mpRoomInput(value){return String(value||'').replace(/\D/g,'').slice(0,6)}
 async function mpJoin(create){
  if(mpBusy||mp)return;mpCode=mpRoomInput(by('roomCode')?by('roomCode').value:mpCode);
@@ -3952,7 +3972,7 @@ function menuAction(a){
  if(a==='weather'){weatherMode=weatherChoices[(weatherChoices.indexOf(weatherMode)+1)%weatherChoices.length];save.weather=weatherMode;persist();show('pause');return}
  if(a==='sound'){toggleSound();show('pause')}
  if(a==='full'){try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{show('');inform('Fullscreen unavailable in this browser')})}catch{show('');inform('Fullscreen unavailable in this browser')}}
- if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=57':'https://nocturnalkens80s-arcade.onrender.com/');return}
+ if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=58':'https://nocturnalkens80s-arcade.onrender.com/');return}
  if(a.startsWith('route')){setWay(sites[Number(a.slice(5))]);show('')}
  if(a.startsWith('mantaColor')){const c=[0x168e9d,...colors][Number(a.slice(10))];if(mode==='garage'&&hoverRiding&&mantaGarage()&&!heat&&save.cash>=250&&c!==undefined&&c!==sanitizeMantaPaint(save.mantaPaint)){save.mantaPaint=c;repaintMantaModel(hover.model,c);spend(-250);show('');inform('Aero Manta repainted · $250')}return}
  if(a==='repair'){if(repairVehicle(driving))show('garage');return}
