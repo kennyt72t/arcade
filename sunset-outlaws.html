@@ -839,6 +839,22 @@ function landscape(){
    for(let z of [-1.04,1.04])beam([x,.04,z],[x,1.03,z],.05,0xffe5bb);
   }
   beam([-1.4,1.03,0],[1.4,1.03,0],.11,0xffe5bb,8);
+  // Alternating fabric panels over an elliptical, domed umbrella canopy.
+  const roofPoint=(a,r,h)=>[1.76*r*cos(a),h,1.39*r*sin(a)];
+  for(let j=0;j<16;j++){
+   const a=j*TAU/16,b=(j+1)*TAU/16,fabric=j%2?0xffefce:col;
+   const outerA=roofPoint(a,1,1.1),outerB=roofPoint(b,1,1.1);
+   const midA=roofPoint(a,.67,1.49),midB=roofPoint(b,.67,1.49);
+   const topA=roofPoint(a,.27,1.71),topB=roofPoint(b,.27,1.71);
+   Q(outerA,midA,midB,outerB,fabric);
+   Q(midA,topA,topB,midB,fabric);
+   Q(topA,[0,1.79,0],topB,null,fabric);
+   const scallop=roofPoint((a+b)/2,1,1.00);
+   Q(outerA,outerB,scallop,null,fabric);
+   beam(outerA,midA,.025,0xffe6bd,5);
+   beam(midA,topA,.025,0xffe6bd,5);
+  }
+  rod([0,1.78,0],[0,1.89,0],.065,.028,0xffd783,8,8);
   B.mesh(cabin);ferris.cabins.push(cabin)
  }
  positionFerris();
@@ -1633,7 +1649,7 @@ function toggleFerrisRide(){
  updateFerris(0,{rideThrottle:0});refreshKeys();inform('Ferris wheel • Hold RT to accelerate')
 }
 function updateFerris(dt,input){
- ferris.rate=ferrisRide?1+9*clamp(input.rideThrottle||0,0,1):1;
+ ferris.rate=ferrisRide?1+29*clamp(input.rideThrottle||0,0,1):1;
  ferris.angle=(ferris.angle+dt*.105*ferris.rate)%TAU;
  positionFerris();
  if(!ferrisRide)return;
@@ -2333,7 +2349,7 @@ const tickPath=Array.from({length:48},(_,i)=>{
 by('ticks').innerHTML=tickPath.join('');
 let carLabel='',lastSpeed=-1,initialHints=true;
 function refreshKeys(){
- let items=ferrisRide?(padMode?[['Y','Exit ride'],['RT','Speed 1–10×'],['RS','Look']]:[['F','Exit ride'],['W','Speed 10×'],['Drag','Look']]):driving?(padMode?[['RT','Gas'],['LT','Brake / drift'],['X','Camera'],['B','Boost'],['Y','Exit car'],['View','Map']]:[['W A S D','Drive'],['Space','Handbrake'],['Shift','Boost'],['F','Exit car'],['M','Map']]):(padMode?[['LS','Move'],['RS','Look'],['A','Jump'],['B','Sprint'],['Y','Enter']]:[['W A S D','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['F','Enter car']]);
+ let items=ferrisRide?(padMode?[['Y','Exit ride'],['RT','Speed 1–30×'],['RS','Look']]:[['F','Exit ride'],['W','Speed 30×'],['Drag','Look']]):driving?(padMode?[['RT','Gas'],['LT','Brake / drift'],['X','Camera'],['B','Boost'],['Y','Exit car'],['View','Map']]:[['W A S D','Drive'],['Space','Handbrake'],['Shift','Boost'],['F','Exit car'],['M','Map']]):(padMode?[['LS','Move'],['RS','Look'],['A','Jump'],['B','Sprint'],['Y','Enter']]:[['W A S D','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['F','Enter car']]);
  if(!driving&&!ferrisRide){items.push(padMode?['L1 / RT','Wheel / Fire']:['Tab / G','Wheel / Fire']);if(padMode)items.push(['R1','Use marker'])}
  document.body.classList.toggle('controller',padMode);
  by('keys').innerHTML=items.map(([k,v])=>'<div>'+labelKey(k)+v+'</div>').join('');
@@ -2627,7 +2643,7 @@ function show(view){
     '<div id="plateKeys" hidden>'+[...plateKeys].map(letter=>button(letter,'type'+letter)).join('')+'</div>'+
     actions('<button class="primary" id="plateSave" data-do="plateSave">Drive</button>',button(startingCharacter?'Back':save.plate?'Cancel':'Skip','plateCancel'));
  }else if(mode==='pause'){
- const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Ferris wheel speed','W','RT (analog, 1–10×)'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
+ const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Ferris wheel speed','W','RT (analog, 1–30×)'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
  html='<h2>Nocturnal’s Arcade</h2><h1>Paused</h1><p id="playerDisplay"></p><p>'+save.claimed.length+'/20 cash stashes &nbsp; · &nbsp; '+save.jobs.reduce((a,b)=>a+b,0)+' jobs completed</p>'+
  actions(button('Resume','resume',true),button('City map','map'),button('Recover car','reset'))+
  '<div class="guide">'+mapping.map((r,i)=>r.map(t=>i?'<span>'+t+'</span>':'<b>'+t+'</b>').join('')).join('')+'</div>'+
