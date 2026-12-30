@@ -773,7 +773,7 @@ function beach(z){
  let coast=B.mesh(fixed);details.push(coast)
 }
 const ferris={x:105,y:24,z:-115,r:20,angle:0,rate:1,cabins:[],rotor:null,group:null,boardX:112,boardZ:-115};
-const coaster={boardX:85,boardZ:-115,train:[],distance:0,rate:1,curve:null,length:0,frames:[],samples:480};
+const coaster={boardX:85,boardZ:-115,train:[],distance:0,rate:1,curve:null,length:0,frames:[],barriers:[],samples:480};
 function buildCoaster(){
  B=new Batch();
  // 52 x 86 meter main deck: exactly two times the original 52 x 43.
@@ -790,7 +790,7 @@ function buildCoaster(){
  for(let z=-119.5;z<=-110.5;z+=1.5){box(86.68,5.91,z,.21,.21,.21,0xffcf59,8)}
  // Painted boarding pad and a station connected to the pier.
  slab(85,.268,-115,7,7,0xe5b55b,8);slab(109,.27,-100.5,8,5,0xe5b55b,8);
- for(let x of [107,111])for(let z of [-103,-98]){box(x,2.85,z,.16,5.2,.16,0x8e4168)}
+ for(let x of [107,111])for(let z of [-103,-98]){box(x,2.85,z,.16,5.2,.16,0x8e4168);placeFoot(x,z,.25,.25)}
  box(109,5.6,-100.5,5.8,.28,6.8,0xce4f6e);box(109,5.83,-100.5,6,.18,7,0xffc752);
  box(109,5.9,-104.02,5.9,.85,.22,0x772945);
  sign('Vomit Comet',109,5.9,-104.145,5.7,.77,PI,'#fff3a6','#6a194c','script');
@@ -814,9 +814,10 @@ function buildCoaster(){
  const N=coaster.samples,frames=coaster.curve.computeFrenetFrames(N,true);
  const tangent0=frames.tangents[0],desired=tangent0.clone().cross(new V(0,1,0)).normalize();
  const angle=atan2(desired.dot(frames.binormals[0]),desired.dot(frames.normals[0]));
- let prev=null;
+ let prev=null,prevCenter=null;
  for(let i=0;i<=N;i++){
   const t=i/N,p=coaster.curve.getPointAt(t),d=frames.tangents[i];
+  if(prevCenter&&min(prevCenter.y,p.y)<3.1)coaster.barriers.push([prevCenter.clone(),p.clone()]);prevCenter=p;
   const right=frames.normals[i].clone().multiplyScalar(cos(angle)).addScaledVector(frames.binormals[i],sin(angle)).normalize();
   const up=right.clone().cross(d).normalize();
   const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,up,d.clone().negate()));
@@ -828,7 +829,7 @@ function buildCoaster(){
   if(i%24===0&&i<N&&p.y>4&&up.y>.2){
    for(let s of [-1,1]){
     const x=p.x+s*2.4,z=p.z;
-    beam([x,.25,z],[x,p.y-.85,z],.17,0x824767,6);
+    beam([x,.25,z],[x,p.y-.85,z],.17,0x824767,6);placeFoot(x,z,.40,.40);
     beam([x,p.y-.85,z],p.clone().addScaledVector(right,s*.86).toArray(),.12,0x824767,5);
    }
   }
@@ -1858,7 +1859,7 @@ function updateHover(dt,input){
  const floorY=ground(hover.x,hover.z)+.23,alt=clamp(hover.alt+lift*dt*11,floorY,60);
  if(!hoverObstruction(hover.x,hover.z,alt))hover.alt=alt;
  const nx=clamp(hover.x+sin(hover.a)*hover.v*dt,WEST-9,147),nz=clamp(hover.z-cos(hover.a)*hover.v*dt,-488,488);
- if(!hoverObstruction(nx,nz,hover.alt)&&!(hover.alt<1.4&&carFences.some(f=>abs(nx-f.x)<1.3&&abs(nz-f.z)<f.l+1.3))&&!(hover.alt<2.2&&(!onPier(nx,nz)&&nx>72))){hover.x=nx;hover.z=nz}else hover.v*=.75;
+ if(!hoverObstruction(nx,nz,hover.alt)&&!(hover.alt<3.3&&coasterTrackBlocked(nx,nz,1.2,3.3))&&!(hover.alt<1.4&&carFences.some(f=>abs(nx-f.x)<1.3&&abs(nz-f.z)<f.l+1.3))&&!(hover.alt<2.2&&(!onPier(nx,nz)&&nx>72))){hover.x=nx;hover.z=nz}else hover.v*=.75;
  hover.bank=mix(hover.bank,-(input.turn||0)*min(.35,abs(hover.v)*.026),min(1,dt*5));syncHover();
  feet.x=hover.x;feet.z=hover.z;feet.a=hover.a;feet.v=hover.v;feet.y=hover.alt-ground(hover.x,hover.z)+.28;feet.vy=0;
  walk(hero,feet.x,feet.z,feet.a,0,0,feet.y);hoverPose(hero);hero.group.quaternion.copy(hover.model.quaternion);hero.group.visible=!hover.first
@@ -1944,8 +1945,13 @@ function nearestCar(){
 function blocked(x,z,r){
  return rects.some(b=>abs(x-b.x)<b.w+r&&abs(z-b.z)<b.l+r)||poles.some(p=>hypot(p.x-x,p.z-z)<r+p.r)
 }
+function coasterTrackBlocked(x,z,r=.33,clearance=2.45){
+ if(x<94||x>150||z<-108||z>-15)return false;
+ for(const [a,b] of coaster.barriers){const dx=b.x-a.x,dz=b.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||.00001),0,1);if(mix(a.y,b.y,t)<ground(x,z)+clearance&&hypot(x-mix(a.x,b.x,t),z-mix(a.z,b.z,t))<1.22+r)return true}return false
+}
+function coasterCarStop(v,ox,oz){if(v.x<92||v.x>152||v.z<-110||v.z>-13)return false;for(let i of [-1.35,0,1.35])if(coasterTrackBlocked(v.x+sin(v.a)*i,v.z-cos(v.a)*i,1.05,2.65)){v.x=ox;v.z=oz;v.v=v.drift=0;return true}return false}
 function footStaticBlocked(x,z,r){
- return blocked(x,z,r)||footRects.some(b=>abs(x-b.x)<b.w+r&&abs(z-b.z)<b.l+r);
+ return blocked(x,z,r)||coasterTrackBlocked(x,z,r)||footRects.some(b=>abs(x-b.x)<b.w+r&&abs(z-b.z)<b.l+r);
 }
 function footBlocked(x,z,r=.33){
  if(x<WEST-12+r||z<NORTH-12+r||z>SOUTH+12-r||x>(onPier(x,z)?147:71)-r||footStaticBlocked(x,z,r))return true;
@@ -2282,7 +2288,7 @@ function drive(dt,input){
  }
  v.a=wrap(v.a+yaw*dt);
  const ox=v.x,oz=v.z;v.x+=(sin(v.a)*v.v+cos(v.a)*v.drift)*dt;v.z+=(-cos(v.a)*v.v+sin(v.a)*v.drift)*dt;
- let fenceHit=fenceStop(v,ox,oz);hitPedestrians(v,dt);
+ let fenceHit=fenceStop(v,ox,oz)||coasterCarStop(v,ox,oz);hitPedestrians(v,dt);
  let hit=fenceHit?1:0;
  for(let i of [-1.26,0,1.26])hit=max(hit,bump(v,v.x+sin(v.a)*i,v.z-cos(v.a)*i,1.04));
  for(let o of cars)if(o!==v&&hitCar(v,o))hit=1;
@@ -2472,7 +2478,7 @@ function updatePolice(dt){
   let speed=min(22+heat*3.7,max(0,(l-gap)*2.6+max(0,p.v*cos(p.a-v.a))));
   if(l<gap+.25)v.v=min(v.v,max(0,l-gap)*2.6+abs(p.v));
   v.v=mix(v.v,speed*max(.25,cos(da)),min(1,dt*4));
-  const ox=v.x,oz=v.z;v.x+=sin(v.a)*v.v*dt;v.z-=cos(v.a)*v.v*dt;fenceStop(v,ox,oz);
+  const ox=v.x,oz=v.z;v.x+=sin(v.a)*v.v*dt;v.z-=cos(v.a)*v.v*dt;fenceStop(v,ox,oz)||coasterCarStop(v,ox,oz);
   if(bump(v,v.x,v.z,1.23)>.38)v.v*=.91;
   patrolClearance(v,p);closest=min(closest,dist(v,p));
   v.red.visible=sin(clock*15+i)>.0;v.blue.visible=!v.red.visible;syncCar(v,dt);
