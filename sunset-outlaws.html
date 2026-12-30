@@ -189,7 +189,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
  <div id="target" hidden><div><b><svg><use href="#flag"/></svg></b></div><span></span><i></i></div>
  <div id="nearby" hidden></div>
  <div id="message" role="status"></div>
- <button id="radar" title="Open city map (M)" aria-label="Open city map; radar shows all activities and points of interest"><canvas id="mini" width="450" height="450"></canvas><span id="street"><svg><use href="#pin"/></svg><span>Ocean Drive</span></span></button>
+ <button id="radar" title="Open city map (M)" aria-label="Open city map; heading-up radar shows all activities and points of interest"><canvas id="mini" width="450" height="450"></canvas><span id="street"><svg><use href="#pin"/></svg><span>Ocean Drive</span></span></button>
  <div id="dash">
   <svg id="gauge" viewBox="0 0 220 190"><g id="ticks"></g></svg>
   <div id="speed">0</div><div class="units">MPH</div>
@@ -2038,11 +2038,21 @@ drawBase();
 function plot(c,large=false){
  let p=focus(),n=c.canvas.width,mid=n/2,zoom=large?n/1130:n/356,x0=large?-336:p.x,z0=large?0:p.z;
  let x=v=>mid+(v-x0)*zoom,y=v=>mid+(v-z0)*zoom;
+ // The radar is heading-up; the interactive city map remains north-up.
+ // Use one projection for roads, route, nearby icons and off-screen bearings.
+ const heading=driving?p.a:camA, rotation=large?0:heading, ch=cos(rotation), sh=sin(rotation);
+ const mapPoint=(wx,wz)=>{
+  const dx=(wx-x0)*zoom,dz=(wz-z0)*zoom;
+  return [mid+dx*ch+dz*sh,mid-dx*sh+dz*ch]
+ };
+ const northR=mid-20,northX=mid-sh*northR,northY=mid-ch*northR;
  function circle(a,b,r,fill,line,w=3){c.beginPath();c.arc(a,b,r,0,TAU);if(fill){c.fillStyle=fill;c.fill()}if(line){c.lineWidth=w;c.strokeStyle=line;c.stroke()}}
  c.save();c.clearRect(0,0,n,n);
  if(!large){circle(mid,mid,mid-7,'#262039');c.clip()}
  c.fillStyle='#176278';c.fillRect(0,0,n,n);
- c.drawImage(mapData,x(-941),y(-605),1210*zoom,1210*zoom);
+ c.save();c.translate(mid,mid);c.rotate(-rotation);
+ c.drawImage(mapData,x(-941)-mid,y(-605)-mid,1210*zoom,1210*zoom);
+ c.restore();
  c.textAlign='center';c.textBaseline='middle';
  if(large){
   for(let [a,b,name] of [[-360,-411,'NORTH HILLS'],[-590,53,'WESTSIDE'],[-245,-68,'DOWNTOWN'],[-300,299,'PALM HEIGHTS'],[-560,423,'HARBOR POINT']]){
@@ -2052,15 +2062,15 @@ function plot(c,large=false){
  }
  let dest=target();
  if(dest&&(waypoint||job||dist(p,dest)<185)){
-  let line=route(p,dest);c.beginPath();c.moveTo(x(p.x),y(p.z));
-  for(let a of line.slice(1))c.lineTo(x(a.x),y(a.z));
+  let line=route(p,dest);c.beginPath();c.moveTo(...mapPoint(p.x,p.z));
+  for(let a of line.slice(1))c.lineTo(...mapPoint(a.x,a.z));
   c.lineJoin='round';c.lineCap='round';c.lineWidth=large?14:13;c.strokeStyle='#392537';c.stroke();c.lineWidth=large?9:8;c.strokeStyle=dest.color||'#fb3675';c.stroke()
  }
  // Markers are based on live game state, not a second copy of the city.
- const edge=[],groups=new Map(),placed=large?[]:[{u:mid,v:17,spacing:14}];
+ const edge=[],groups=new Map(),placed=large?[]:[{u:northX,v:northY,spacing:14}];
  const limit=mid-38;
  function mark(a,type,color,priority=0){
-  const u=x(a.x),v=y(a.z),dx=u-mid,dz=v-mid,d=hypot(dx,dz),angle=atan2(dz,dx);
+  const [u,v]=mapPoint(a.x,a.z),dx=u-mid,dz=v-mid,d=hypot(dx,dz),angle=atan2(dz,dx);
   const m={u,v,angle,type,color,priority,count:1};
   if(large||d<=limit){drawMarker(m);if(!large&&priority)placed.push({u,v,spacing:26});return}
   // Always show individual mission/garage and selected destination bearings.
@@ -2133,12 +2143,12 @@ function plot(c,large=false){
    placed.push(chosen);drawMarker({...m,...chosen},true)
   }
  }
- c.save();c.translate(x(p.x),y(p.z));c.rotate(driving?p.a:camA);
+ c.save();c.translate(...mapPoint(p.x,p.z));c.rotate(large?heading:0);
  c.fillStyle='#45ffef';c.strokeStyle='#100f22';c.lineWidth=6;c.lineJoin='round';c.beginPath();c.moveTo(0,-26);c.lineTo(18,18);c.lineTo(0,10);c.lineTo(-18,18);c.closePath();c.stroke();c.fill();c.restore();
  c.restore();
  if(!large){
   circle(mid,mid,mid-10,null,'#17112a',15);circle(mid,mid,mid-8,null,'#fff5e7',5);
-  circle(mid,17,12,'#1d1830');c.textAlign='center';c.font='700 19px Barlow,sans-serif';c.fillStyle='white';c.fillText('N',mid,18)
+  circle(northX,northY,12,'#1d1830');c.textAlign='center';c.font='700 19px Barlow,sans-serif';c.fillStyle='white';c.fillText('N',northX,northY+1)
  }
 }
 const plateKeys='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
