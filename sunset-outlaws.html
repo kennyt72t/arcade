@@ -168,6 +168,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
  <symbol id="flag" viewBox="0 0 24 24"><path d="M3 22V3h18v13H4"/><path stroke="none" fill="currentColor" d="M3 3h6v4.33h6V3h6v4.33h-6v4.33h6V16h-6v-4.34H9V16H3v-4.34h6V7.33H3Z"/></symbol>
  <symbol id="crate" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5v10l-10 5-10-5ZM2 7l10 5 10-5M12 12v10M7 4.5l10 5"/></symbol>
  <symbol id="ferris" viewBox="0 0 24 24"><circle cx="12" cy="10" r="8"/><path d="M12 2v16M4 10h16M6.4 4.4l11.2 11.2M17.6 4.4 6.4 15.6M12 10 5 22h14Z"/></symbol>
+ <symbol id="hover" viewBox="0 0 24 24"><path d="M12 2 22 20 12 16 2 20Z"/></symbol>
  <symbol id="coaster" viewBox="0 0 24 24"><path d="M2 20h20M4 18V9M12 18V4M20 18v-7M2 10q5-11 10 0t10-1"/><circle cx="7" cy="5" r="2"/></symbol>
  <symbol id="shirt" viewBox="0 0 24 24"><path d="M8 3 2 7l3 5 3-2v11h8V10l3 2 3-5-6-4q-4 5-8 0Z"/></symbol>
  <symbol id="garage" viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13h-4V11H7v10ZM8 14h8M8 18h8"/></symbol>
@@ -295,25 +296,46 @@ const sh=new THREE.WebGLRenderTarget(shSize,shSize,{minFilter:THREE.NearestFilte
 sh.depthTexture=new THREE.DepthTexture(shSize,shSize,THREE.UnsignedIntType);
 const sunCam=new THREE.OrthographicCamera(-56,56,56,-56,1,320);
 const shMat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,colorWrite:false});
-const uniforms={clock:{value:0},shadeMap:{value:sh.depthTexture},shadowPV:{value:new THREE.Matrix4()},grain:{value:noise},signs:{value:atlas}};
+const uniforms={clock:{value:0},shadeMap:{value:sh.depthTexture},shadowPV:{value:new THREE.Matrix4()},grain:{value:noise},signs:{value:atlas},sunDirection:{value:new V(-1,0,0)},moonDirection:{value:new V(1,0,0)},daylight:{value:0.5},twilight:{value:1},moonPhase:{value:.5}};
+const DAY_MS=600000,MOON_DAYS=8;
+function celestialAt(ms){const total=ms/DAY_MS,day=total-floor(total),phase=((total/MOON_DAYS+.5)%1+1)%1,angle=(day-.25)*TAU,dir=a=>new V(-cos(a),sin(a)*.955,-sin(a)*.297).normalize();const sun=dir(angle),moon=dir(angle+phase*TAU),s=clamp((sun.y+.12)/.35,0,1);return {day,phase,sun,moon,light:s*s*(3-2*s),twilight:Math.exp(-abs(sun.y)*12)}}
+let celestial=celestialAt(Date.now());const lunarNames=['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent'];
+function updateCelestial(ms){celestial=celestialAt(ms);uniforms.sunDirection.value.copy(celestial.sun);uniforms.moonDirection.value.copy(celestial.moon);uniforms.daylight.value=celestial.light;uniforms.twilight.value=celestial.twilight;uniforms.moonPhase.value=celestial.phase;}
+function gameClockLabel(){const m=floor(celestial.day*1440);return String(floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+' · '+lunarNames[round(celestial.phase*8)%8]}
 const sky=new THREE.Mesh(new THREE.SphereGeometry(1300,22,12),new THREE.ShaderMaterial({
  uniforms,side:THREE.BackSide,depthWrite:false,
  vertexShader:`varying vec3 dir;
  void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec3 dir;uniform sampler2D grain; uniform float clock;
+ fragmentShader:`varying vec3 dir;uniform sampler2D grain; uniform float clock,daylight,twilight,moonPhase;uniform vec3 sunDirection,moonDirection;
  float cloud(vec2 u){return texture2D(grain,u*.00195).x*.51+texture2D(grain,u*.004).x*.25+texture2D(grain,u*.008).x*.15+texture2D(grain,u*.016).x*.09;}
+ float rndStar(vec2 n){return fract(sin(dot(n,vec2(127.1,311.7)))*43758.5453);}
  void main(){
- vec3 d=normalize(dir); float h=max(d.y,0.);
- float sd=distance(d,normalize(vec3(.414,.199,-1.)));
- vec3 col=mix(vec3(1.,.724,.516),vec3(1.,.46,.49),smoothstep(-.03,.19,h));
- col=mix(col,vec3(.47,.325,.738),smoothstep(.13,.40,h));
- col=mix(col,vec3(.09,.177,.51),smoothstep(.34,.83,h));
+ vec3 d=normalize(dir);float h=max(d.y,0.);float sd=distance(d,sunDirection);float md=distance(d,moonDirection);
+ vec3 day=mix(vec3(.72,.88,.96),vec3(.22,.55,.87),smoothstep(-.04,.36,h));day=mix(day,vec3(.075,.27,.66),smoothstep(.38,.95,h));
+ vec3 night=mix(vec3(.085,.105,.23),vec3(.012,.021,.077),smoothstep(-.04,.72,h));
+ vec3 col=mix(night,day,daylight);
+ vec3 dusk=mix(vec3(1.,.49,.36),vec3(.37,.23,.58),smoothstep(.04,.68,h));
+ col=mix(col,dusk,twilight*(.47+.42*exp(-sd*1.8)));
  vec2 uv=d.xz*vec2(4.,12.)/(h+.045)+vec2(clock*.025,4.2);
  float cl=cloud(uv);float band=smoothstep(.51,.68,cl)*smoothstep(.01,.16,h)*(1.-smoothstep(.32,.82,h));
- col=mix(col,mix(vec3(1.,.69,.49),vec3(.86,.32,.56),smoothstep(.48,.77,cl)),band*.78);
- col+=vec3(.12,.165,.014)*exp(-sd*2.4)+vec3(.16,.36,.08)*exp(-sd*7.);
- col=mix(col,vec3(1.,1.,.817),1.-smoothstep(.077,.079,sd));
- col+=vec3(.16,.142,.09)*exp(-abs(sd-.077)*22.);
+ vec3 clouds=mix(vec3(.08,.11,.22),vec3(.86,.91,.99),daylight);clouds=mix(clouds,vec3(.98,.47,.46),twilight*.8);
+ col=mix(col,clouds,band*.65);
+ vec2 sp=vec2(atan(d.z,d.x)*105.,asin(clamp(d.y,-1.,1.))*105.);vec2 cell=floor(sp),local=fract(sp)-.5;
+ float stars=step(.986,rndStar(cell))*(1.-smoothstep(.035,.16,length(local)))*smoothstep(.015,.15,h)*(1.-daylight)*(1.-band);
+ col+=stars*vec3(.80,.86,1.);
+ float sunVisible=smoothstep(-.065,-.012,sunDirection.y);
+ col+=vec3(.35,.22,.07)*exp(-sd*7.)*sunVisible;
+ col=mix(col,vec3(1.,.98,.73),(1.-smoothstep(.039,.041,sd))*sunVisible);
+ float moonVis=smoothstep(-.045,.015,moonDirection.y);
+ vec3 right=normalize(cross(vec3(0.,1.,0.),moonDirection));vec3 up=normalize(cross(moonDirection,right));
+ vec2 uvMoon=vec2(dot(d,right),dot(d,up))/.032;float rad=dot(uvMoon,uvMoon);
+ float disk=(1.-smoothstep(.94,1.,rad))*step(0.,dot(d,moonDirection));float z=sqrt(max(0.,1.-rad));float ph=moonPhase*6.2831853;
+ float terminator=uvMoon.x*sin(ph)-z*cos(ph);
+ float illum=smoothstep(-.045,.045,terminator);
+ float textureMoon=.74+.26*cloud(uvMoon*175.);
+ vec3 moonCol=mix(vec3(.055,.065,.11),vec3(.92,.93,.84)*textureMoon,illum);
+ col=mix(col,moonCol,disk*moonVis*(1.-daylight*.46));
+ col+=vec3(.06,.08,.15)*exp(-md*25.)*moonVis*(1.-daylight)*(.5-.5*cos(ph));
  gl_FragColor=vec4(col,1.);}`}));
 sky.renderOrder=10;scene.add(sky);
 const mat=new THREE.ShaderMaterial({
@@ -326,7 +348,7 @@ const mat=new THREE.ShaderMaterial({
  c=tint; k=kind; vuv=uv;sv=shadowPV*w;gl_Position=projectionMatrix*viewMatrix*w;}`,
  fragmentShader:`
  varying vec3 p,n,c;varying float k;varying vec2 vuv;varying vec4 sv;
- uniform sampler2D shadeMap; uniform sampler2D grain; uniform sampler2D signs;uniform float clock;
+ uniform sampler2D shadeMap; uniform sampler2D grain; uniform sampler2D signs;uniform float clock,daylight,twilight;uniform vec3 sunDirection,moonDirection;
  float shadow(vec3 sc){
  if(max(abs(sc.x),abs(sc.y))>.997)return 1.;
  vec2 uv=sc.xy*.5+.5;float ref=sc.z*.5+.5-.00052;
@@ -340,9 +362,9 @@ const mat=new THREE.ShaderMaterial({
  void main(){
  vec3 norm=normalize(n);if(!gl_FrontFacing)norm=-norm;
  vec3 ray=p-cameraPosition; float d=length(ray); ray/=d;
- vec3 sun=normalize(vec3(.86,.71,-.65));
+ vec3 sun=normalize(sunDirection);
  float light=max(dot(norm,sun),0.);
- float lit=1.;if(d<83. && k<7.5)lit=shadow(sv.xyz);
+ float lit=1.;if(d<83. && k<7.5&&daylight>.15)lit=shadow(sv.xyz);
  float fres=pow(1.-abs(dot(norm,ray)),3.);
  vec3 base=c; float reflection=0.;
  if(k>.5&&k<1.5){
@@ -353,7 +375,7 @@ const mat=new THREE.ShaderMaterial({
  vec2 tile=abs(mod(q+60.,120.)-60.);
  float track=abs(mod(min(tile.x,tile.y),4.5)-2.25);
  base-=.031*(1.-smoothstep(.12,.52,abs(track-.73)))*smoothstep(8.,19.,max(tile.x,tile.y));
- reflection=(.42+a*.8)*pow(max(dot(reflect(ray,norm),normalize(vec3(.414,.2,-1.))),0.),36.)*.34;
+ reflection=(.42+a*.8)*pow(max(dot(reflect(ray,norm),sun),0.),36.)*.34;
  }else if(k>1.5&&k<2.5){
  vec2 uv=fract(p.xz*.52);float g=texture2D(grain,p.xz*.06).x;
  base+=vec3((g-.5)*.069-.09*(1.-smoothstep(.0,.014,min(uv.x,uv.y))));
@@ -363,11 +385,11 @@ const mat=new THREE.ShaderMaterial({
  float edge=step(.055,w.x)*step(.09,w.y)*step(w.y,.97)*step(w.x,.98);
  vec3 window=mix(base*.53+vec3(.02,.05,.18),base+vec3(.06,.095,.08),.32+.4*hash+.24*norm.x);
  window+=vec3(.29,.1,.05)*smoothstep(.0,.8,ray.y);
- if(hash>.811)window=mix(vec3(1.,.59,.29),vec3(1.,.88,.6),w.x*.4+w.y*.56);
+ if(hash>(.55+daylight*.261))window=mix(vec3(1.,.59,.29),vec3(1.,.88,.6),w.x*.4+w.y*.56);
  base=mix(base*.5,window,edge);
  }else if(k>3.5&&k<4.5){
  float rip=texture2D(grain,p.xz*vec2(.039,.004)+clock*.006).r;
- float sparkle=pow(max(dot(normalize(vec2(ray.x,ray.z)),normalize(vec2(.414,-1.))),0.),34.);
+ float sparkle=pow(max(dot(normalize(vec2(ray.x,ray.z)),normalize(sunDirection.xz+vec2(.00001))),0.),34.);
  vec3 water=mix(vec3(.033,.61,.68),vec3(.38,.345,.69),smoothstep(18.,160.,d));
  base=mix(water,vec3(1.,.669,.53),clamp(sparkle*(rip+.52)+.5*step(.87,rip),0.,1.));
  base+=.32*step(.74,rip); 
@@ -381,16 +403,17 @@ const mat=new THREE.ShaderMaterial({
  base+=vec3(.48,.33,.24)*(glint+.25*fres+.38*smoothstep(.18,.68,r.y));
  base+=vec3(.36,.225,.18)*pow(max(0.,1.-abs(r.y-.27)*5.),3.);
  }else if(k>6.5&&k<7.5){base+=vec3((texture2D(grain,p.xz*.124).x-.5)*.098);}
- vec3 amb=vec3(.62,.616,.783)+vec3(.145,.105,.093)*norm.y;
- vec3 color=base*(amb+vec3(.687,.48,.247)*light*lit)+vec3(.04,.019,.066)*(1.-light*lit);
+ vec3 amb=mix(vec3(.22,.25,.38),vec3(.62,.66,.75),daylight)+vec3(.10,.08,.09)*norm.y;
+ vec3 direct=mix(vec3(.69,.72,.83),vec3(.91,.53,.24),twilight)*daylight;
+ vec3 color=base*(amb+direct*light*lit)+vec3(.027,.026,.053)*(1.-light*lit);
  if(k<.5||abs(k-3.)<.5)color*=.85+.15*smoothstep(.0,3.,p.y);
- if(abs(k-3.)<.5)color=mix(color,base,.32);
- if(abs(k-1.)<.5)color+=reflection*vec3(1.,.5,.22)*(.26+lit*.74);
- if(abs(k-4.)<.5||k>7.5)color=base;
+ if(abs(k-3.)<.5)color=mix(color,base,mix(.18,.32,daylight));
+ if(abs(k-1.)<.5)color+=reflection*vec3(1.,.5,.22)*(.26+lit*.74)*daylight;
+ if(abs(k-4.)<.5)color=base*mix(vec3(.22,.28,.44),vec3(1.),daylight);if(k>7.5)color=base;
  if(abs(k-9.)<.5)color=texture2D(signs,vuv).rgb;
  if(abs(k-6.)<.5) color+=vec3(.11,.015,.005)*base;
  float fog=1.-exp(-max(0.,d-14.)*.00348);if(abs(k-4.)<.5)fog*=.46;if(k>9.5)fog*=.80;
- vec3 haze=mix(vec3(.895,.48,.585),vec3(1.,.736,.59),smoothstep(110.,430.,d));
+ vec3 haze=mix(vec3(.063,.088,.19),mix(vec3(.73,.83,.93),vec3(1.,.64,.54),twilight),daylight);
  color=mix(color,haze,fog*.96);
  gl_FragColor=vec4(color,1.);}`});
 const colCache=new Map();
@@ -450,15 +473,15 @@ const plane=new THREE.PlaneGeometry(1,1);
 function blob(parent,w,h,x=0,z=0){
  let m=new THREE.Mesh(plane,aoMat);m.rotation.x=-PI/2;m.scale.set(w,h,1);m.position.set(x,.047,z);parent.add(m);return m
 }
-let lastShadow={x:999,z:999};
+let lastShadow={x:999,z:999},shadowTime=0;
 function renderWorld(pos,time){
- uniforms.clock.value=time;
+ uniforms.clock.value=time;const now=Date.now();updateCelestial(now);
  sky.position.copy(camera.position);
- if(dist(lastShadow,pos)>14){
+ if(celestial.light>.15&&(dist(lastShadow,pos)>14||now-shadowTime>6000)){shadowTime=now;
   lastShadow={x:pos.x,z:pos.z};
   sky.visible=dynamic.visible=shadows.visible=false;
   scene.overrideMaterial=shMat;
-  sunCam.position.set(pos.x+103.2,85.2,pos.z-78);sunCam.lookAt(pos.x,0,pos.z);
+  const s=celestial.sun.clone();s.y=max(.32,s.y);s.normalize().multiplyScalar(140);sunCam.position.set(pos.x+s.x,s.y,pos.z+s.z);sunCam.lookAt(pos.x,0,pos.z);
   renderer.setRenderTarget(sh);renderer.render(scene,sunCam);renderer.setRenderTarget(null);
   uniforms.shadowPV.value.multiplyMatrices(sunCam.projectionMatrix,sunCam.matrixWorldInverse);
   scene.overrideMaterial=null; sky.visible=dynamic.visible=shadows.visible=true
@@ -762,16 +785,16 @@ function buildCoaster(){
   placeFoot(87,z,.72,.72);
  }
  box(87,4.9,-115,.48,1.85,12.25,0x681e49);
- sign('Vomit Comet',86.74,4.9,-115,12,1.72,-PI/2,'#fff3a6','#6a194c','script');
- sign('Vomit Comet',87.26,4.9,-115,12,1.72,PI/2,'#fff3a6','#6a194c','script');
+ sign("Noc's Park",86.74,4.9,-115,12,1.72,-PI/2,'#fff3a6','#6a194c','script');
+ sign("Noc's Park",87.26,4.9,-115,12,1.72,PI/2,'#fff3a6','#6a194c','script');
  for(let z=-119.5;z<=-110.5;z+=1.5){box(86.68,5.91,z,.21,.21,.21,0xffcf59,8)}
  // Painted boarding pad and a station connected to the pier.
  slab(85,.268,-115,7,7,0xe5b55b,8);slab(109,.27,-100.5,8,5,0xe5b55b,8);
- for(let x of [107,111])for(let z of [-103,-98]){box(x,1.5,z,.16,2.5,.16,0x8e4168)}
- box(109,2.85,-100.5,5.8,.28,6.8,0xce4f6e);box(109,3.08,-100.5,6,.18,7,0xffc752);
- box(109,3.15,-104.02,5.9,.85,.22,0x772945);
- sign('Vomit Comet',109,3.15,-104.145,5.7,.77,PI,'#fff3a6','#6a194c','script');
- sign('Vomit Comet',109,3.15,-103.895,5.7,.77,0,'#fff3a6','#6a194c','script');
+ for(let x of [107,111])for(let z of [-103,-98]){box(x,2.85,z,.16,5.2,.16,0x8e4168)}
+ box(109,5.6,-100.5,5.8,.28,6.8,0xce4f6e);box(109,5.83,-100.5,6,.18,7,0xffc752);
+ box(109,5.9,-104.02,5.9,.85,.22,0x772945);
+ sign('Vomit Comet',109,5.9,-104.145,5.7,.77,PI,'#fff3a6','#6a194c','script');
+ sign('Vomit Comet',109,5.9,-103.895,5.7,.77,0,'#fff3a6','#6a194c','script');
  // Two true vertical corkscrew-free loops, offset laterally so the return
  // rails never occupy the same space. The long descent is on the east side.
  const pts=[[109,1.6,-99],[106,1.7,-93],[105,2,-87]].map(p=>new V(...p));
@@ -811,6 +834,7 @@ function buildCoaster(){
   }
   prev=[a,b];
  }
+ slab(132,.267,-115,7.6,7.6,0x263951,8);for(let s of [-1,1]){box(132+s*3.6,.3,-115,.12,.08,7.2,0x37e9db,8);box(132,.3,-115+s*3.6,7.2,.08,.12,0x37e9db,8)}
  B.mesh(fixed);
  for(let j=0;j<4;j++){
   let car=new THREE.Group(),col=[0xed446c,0xffbd44,0x1acfc4,0x8862e6][j];dynamic.add(car);B=new Batch();
@@ -1600,7 +1624,8 @@ const sites=[
  {x:-603,z:-356,name:'Hills Garage',icon:'garage',color:'#16c4b9'},
  {x:-17,z:277,name:'Sunset Style Clothing',icon:'shirt',color:'#e34cb7',clothing:true},
  {x:ferris.boardX,z:ferris.boardZ,name:'Sol Pier Ferris Wheel',icon:'ferris',color:'#ffb243',ferris:true},
- {x:coaster.boardX,z:coaster.boardZ,name:'Vomit Comet Roller Coaster',icon:'coaster',color:'#e34cb7',coaster:true}
+ {x:coaster.boardX,z:coaster.boardZ,name:'Vomit Comet Roller Coaster',icon:'coaster',color:'#e34cb7',coaster:true},
+ {x:132,z:-115,name:'Aero Manta Hoverbike',icon:'hover',color:'#179aab',hover:true}
 ];
 const cars=[],walkers=[],loot=[],police=[],officers=[];
 const remotePlayers=new Map(),MP_API='https://nocturnal-sunset-outlaws-multiplayer.onrender.com';
@@ -1614,7 +1639,8 @@ function rebuildHero(){
  dynamic.remove(hero.group);hero=person(true,save.outfit||0,save.gender);
  hero.group.visible=!driving;if(!driving)walk(hero,feet.x,feet.z,feet.a,0,0,feet.y)
 }
-let vehicleAnim=null,ferrisRide=null;
+let vehicleAnim=null,ferrisRide=null,hoverRiding=false;
+ const hover={x:132,z:-115,a:PI/2,v:0,alt:.48,bank:0,first:false,model:buildHoverBike()};dynamic.add(hover.model);syncHover();
 let driving=car(2.6,321,0,0,save.paint),lastCar=driving,feet={x:0,z:0,a:0,v:0,y:0,vy:0};
 hero.group.visible=false;cars.push(driving);
 let focus=()=>driving||feet;
@@ -1776,8 +1802,70 @@ function updateFerris(dt,input){
  const p=ridePose(ferrisRide.kind,ferrisRide.index);feet.x=p.x;feet.z=p.z;feet.y=p.y-ground(p.x,p.z);feet.a=p.a;feet.v=feet.vy=0;
  walk(hero,feet.x,feet.z,feet.a,0,0,feet.y);if(p.quaternion){coasterSeated(hero);hero.group.quaternion.copy(p.quaternion);hero.group.visible=!ferrisRide.firstPerson}else{seated(hero);hero.group.visible=true}
 }
+// Original Aero Manta: rounded pearl/turquoise hull, paired ducted fans,
+// a swept saddle and illuminated thrust rings. All geometry is procedural.
+function buildHoverBike(){
+ const group=new THREE.Group();B=new Batch();
+ const teal=0x168e9d,pearl=0xd9e7df,ink=0x24283d,brass=0xe1a65d,glow=0x45fff2;
+ pod(0,.74,-.47,.43,.31,1.02,teal,6,20,10);
+ pod(0,.89,-.82,.33,.16,.65,pearl,6,16,8);
+ pod(0,.80,-1.02,.32,.095,.35,ink,6,14,7);
+ pod(0,.63,.55,.41,.27,.82,ink,6,16,8);
+ pod(0,1.00,.32,.27,.13,.69,ink,6,16,8);
+ pod(0,.80,1.03,.30,.16,.30,pearl,6,14,8);
+ for(let s of [-1,1]){
+  const x=s*.74;
+  beam([s*.32,.64,-.48],[x,.6,.04],.13,brass,8);
+  // Annular fans have open centers and visible rotor blades.
+  for(let i=0;i<24;i++){const a=i*TAU/24,b=(i+1)*TAU/24,p=(t,r,y)=>[x+r*cos(t),y,.18+r*sin(t)];
+   Q(p(a,.47,.48),p(b,.47,.48),p(b,.34,.48),p(a,.34,.48),pearl);
+   Q(p(a,.47,.48),p(a,.47,.76),p(b,.47,.76),p(b,.47,.48),teal);
+   Q(p(a,.34,.48),p(b,.34,.48),p(b,.34,.76),p(a,.34,.76),ink);
+   Q(p(a,.34,.76),p(b,.34,.76),p(b,.47,.76),p(a,.47,.76),pearl);
+   beam(p(a,.43,.45),p(b,.43,.45),.028,glow,5,8);
+  }
+  rod([x,.53,.18],[x,.71,.18],.13,.13,brass,12);
+  for(let i=0;i<5;i++){let a=i*TAU/5,b=a+.40;Q([x,.59,.18],[x+.32*cos(a),.59,.18+.32*sin(a)],[x+.32*cos(b),.59,.18+.32*sin(b)],null,ink)}
+  beam([s*.33,1.01,-.48],[s*.47,1.17,-.68],.047,ink,8);
+  beam([s*.36,1.17,-.68],[s*.54,1.17,-.68],.055,ink,8);
+  Q([s*.30,.62,.76],[s*.93,.45,1.24],[s*.39,.65,1.32],null,teal);
+  beam([s*.34,.25,-.65],[s*.34,.25,.73],.055,ink,8);
+ }
+ rod([0,.63,1.0],[0,.63,1.49],.29,.23,brass,14);
+ rod([0,.63,1.49],[0,.63,1.54],.20,.20,glow,14,8);
+ box(0,.82,-1.45,.30,.07,.06,glow,8);
+ B.mesh(group);return group
+}
+function syncHover(){const site=sites.find(s=>s.hover);site.x=hover.x;site.z=hover.z;hover.model.position.set(hover.x,hover.alt,hover.z);hover.model.rotation.order='YXZ';hover.model.rotation.set(0,-hover.a,hover.bank)}
+function hoverNearby(){return !hoverRiding&&!driving&&!ferrisRide&&dist(feet,hover)<5.5&&abs(hover.alt-ground(feet.x,feet.z))<1.6}
+function hoverPose(p){seated(p);for(let i=0;i<2;i++){let s=i?1:-1;p.legs[i].rotation.x=.62;p.legs[i].rotation.z=s*.45;p.shins[i].rotation.x=-.95;p.arms[i].rotation.x=1.25;p.arms[i].rotation.z=s*.20;p.forearms[i].rotation.x=.30}if(p.torsoPivot)p.torsoPivot.rotation.x=.16}
+function hoverDismount(){
+ const groundY=ground(hover.x,hover.z);if(abs(hover.v)>3||hover.alt>groundY+.85){inform('Land and slow down before exiting');return false}
+ let spot=null;for(let s of [1,-1])for(let d of [1.8,2.5,3.4]){let x=hover.x+cos(hover.a)*s*d,z=hover.z+sin(hover.a)*s*d;if(!footBlocked(x,z)){spot={x,z};break}if(spot)break}
+ if(!spot){inform('Find clear ground to exit');return false}
+ hoverRiding=false;hover.first=false;hover.v=hover.bank=0;hover.alt=groundY+.23;syncHover();feet.x=spot.x;feet.z=spot.z;feet.v=feet.y=feet.vy=0;feet.a=hover.a;camA=hover.a;hero.group.visible=true;walk(hero,feet.x,feet.z,feet.a,0,0);refreshKeys();inform('Aero Manta parked');return true
+}
+function mountHover(){
+ if(hoverRiding)return hoverDismount();
+ if(!hoverNearby()||vehicleAnim||mode)return;
+ hoverRiding=true;hover.first=false;hover.v=0;camA=hover.a;hero.group.visible=true;if(heldWeaponMesh)heldWeaponMesh.visible=false;updateHover(0,neutral());refreshKeys();inform('Aero Manta • A climb · B descend · RT throttle',4)
+}
+function hoverObstruction(x,z,alt){for(const b of rects)if(abs(x-b.x)<b.w+1.3&&abs(z-b.z)<b.l+1.3&&alt<(b.h||6)+.8)return true;return false}
+function updateHover(dt,input){
+ const lift=(input.ascend||0)-(input.descend||0),target=(input.gas||0)*52-(input.brake||0)*12;
+ hover.v=mix(hover.v,target,min(1,dt*(input.brake?5:1.8)));
+ const yaw=(input.turn||0)*dt*(1.5+.30*min(1,abs(hover.v)/15));hover.a=wrap(hover.a+yaw);camA=wrap(camA+yaw);
+ const floorY=ground(hover.x,hover.z)+.23,alt=clamp(hover.alt+lift*dt*11,floorY,60);
+ if(!hoverObstruction(hover.x,hover.z,alt))hover.alt=alt;
+ const nx=clamp(hover.x+sin(hover.a)*hover.v*dt,WEST-9,147),nz=clamp(hover.z-cos(hover.a)*hover.v*dt,-488,488);
+ if(!hoverObstruction(nx,nz,hover.alt)&&!(hover.alt<1.4&&carFences.some(f=>abs(nx-f.x)<1.3&&abs(nz-f.z)<f.l+1.3))&&!(hover.alt<2.2&&(!onPier(nx,nz)&&nx>72))){hover.x=nx;hover.z=nz}else hover.v*=.75;
+ hover.bank=mix(hover.bank,-(input.turn||0)*min(.35,abs(hover.v)*.026),min(1,dt*5));syncHover();
+ feet.x=hover.x;feet.z=hover.z;feet.a=hover.a;feet.v=hover.v;feet.y=hover.alt-ground(hover.x,hover.z)+.28;feet.vy=0;
+ walk(hero,feet.x,feet.z,feet.a,0,0,feet.y);hoverPose(hero);hero.group.quaternion.copy(hover.model.quaternion);hero.group.visible=!hover.first
+}
 function switchCar(){
  if(mode||vehicleAnim)return;
+ if(hoverRiding||hoverNearby()){mountHover();return}
  if(ferrisRide||(!driving&&rideNearby())){toggleFerrisRide();return}
  const enter=!driving,v=enter?nearestCar():driving;
  if(!v){inform('Move closer to a car');return}
@@ -1885,6 +1973,7 @@ function unstickFoot(p){
 }
 function safePosition(){
  if(ferrisRide)toggleFerrisRide();
+ if(hoverRiding){hoverRiding=false;hover.first=false;hover.v=hover.bank=0;hover.x=132;hover.z=-115;hover.a=PI/2;hover.alt=.48;syncHover();hero.group.visible=true}
  if(vehicleAnim)finishVehicleAnimation(true);
  let p=focus(),spot=projectRoad(p);
  let v=driving||lastCar;if(v.wreck){v.wreck=false;v.damage=0;v.model.visible=true;v.model.children[0].rotation.set(0,0,0);restoreBody(v)}resetTires(v);
@@ -2046,7 +2135,7 @@ function updateHeldWeapon(){
  if(weapon){hero.arms[1].rotation.x=1.36;hero.forearms[1].rotation.x=.22}
 }
 function fireWeapon(){
- if(driving||!weapon||fireWait>0)return;
+ if(driving||hoverRiding||ferrisRide||!weapon||fireWait>0)return;
  const p=feet,a=p.a,dx=sin(a),dz=-cos(a);
  if(weapon===3){
   fireWait=.85;const mesh=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshBasicMaterial({color:0x4b673a}));dynamic.add(mesh);
@@ -2388,11 +2477,11 @@ function updatePolice(dt){
   patrolClearance(v,p);closest=min(closest,dist(v,p));
   v.red.visible=sin(clock*15+i)>.0;v.blue.visible=!v.red.visible;syncCar(v,dt);
  }
- bust=closest<(driving?5.95:4.05)&&abs(p.v)<4?bust+dt:max(0,bust-dt*2.8);
+ bust=(!hoverRiding||hover.alt<4)&&closest<(driving?5.95:4.05)&&abs(p.v)<4?bust+dt:max(0,bust-dt*2.8);
  if(bust>3){
   clearCops();cancelJob('Busted');spend(-min(save.cash,400));inform('Busted  •  Fine paid',3.6);return
  }
- if(closest>47||clock-heatClock>18&&closest>26)evade+=dt;else evade=max(0,evade-dt*2);
+ if(hoverRiding&&hover.alt>12||closest>47||clock-heatClock>18&&closest>26)evade+=dt;else evade=max(0,evade-dt*2);
  if(evade>6){clearCops();if(job&&!job.goal)advanceJob();else inform('Police evaded')}
 }
 function events(dt){
@@ -2410,7 +2499,9 @@ function events(dt){
 }
 function interact(){
  if(vehicleAnim||mode)return;
+ if(hoverRiding||hoverNearby()){mountHover();return}
  if(ferrisRide){toggleFerrisRide();return}if(!driving&&rideNearby()){toggleFerrisRide();return}if(!near)return;
+ if(near.hover){inform(driving?'Get out to ride Aero Manta':'Move closer to Aero Manta');return}
  if(near.ferris||near.coaster){if(driving)inform('Get out to ride the attraction');else toggleFerrisRide(near.coaster?'coaster':'ferris');return}
  if(near.clothing){if(driving){inform('Exit your car to enter the store');return}if(!insideShop(feet)){feet.x=-23;feet.z=277;feet.v=0;walk(hero,feet.x,feet.z,feet.a,0,0);if(shopRoof)shopRoof.visible=true}show('clothing');return}
  if(!driving){inform('Get in a car first');return}
@@ -2420,6 +2511,7 @@ function interact(){
 }
 function cameraUpdate(dt,input){
  camera.up.set(0,1,0);
+ if(hoverRiding){camA=wrap(camA+(input.look||0)*dt*2.2);let a=camA;const pos=new V(hover.x,hover.alt,hover.z);if(hover.first){camera.position.copy(pos).add(new V(0,1.93,-.30).applyQuaternion(hover.model.quaternion));camera.lookAt(camera.position.clone().add(new V(sin(a),0,-cos(a))))}else{if(abs(input.look||0)<.04)camA=wrap(camA+wrap(hover.a-camA)*min(1,dt*3));camera.position.set(hover.x-sin(camA)*8.4,hover.alt+3.35,hover.z+cos(camA)*8.4);camera.lookAt(hover.x,hover.alt+1.15,hover.z)}camera.updateMatrixWorld();return}
  if(ferrisRide?.kind==='coaster'){const c=coaster.train[ferrisRide.index];camA+=input.look*dt*2.2;camera.up.set(0,1,0).applyQuaternion(c.quaternion);if(ferrisRide.firstPerson){camA=clamp(camA,-1.45,1.45);camera.position.copy(c.position).add(new V(0,1.97,.12).applyQuaternion(c.quaternion));const forward=new V(sin(camA),0,-cos(camA)).applyQuaternion(c.quaternion);camera.lookAt(camera.position.clone().add(forward));}else{const offset=new V(sin(camA)*7,2.9,cos(camA)*7).applyQuaternion(c.quaternion);camera.position.copy(c.position).add(offset);camera.lookAt(c.position.clone().add(new V(0,1.45,-.5).applyQuaternion(c.quaternion)))}camera.updateMatrixWorld();return}
  if(ferrisRide){camA+=input.look*dt*2.2;const y=ground(feet.x,feet.z)+feet.y+1.4;camera.position.set(feet.x-sin(camA)*7.8,y+2.65,feet.z+cos(camA)*7.8);camera.lookAt(feet.x,y+.35,feet.z);camera.updateMatrixWorld();return}
  if(vehicleAnim){
@@ -2483,16 +2575,16 @@ const tickPath=Array.from({length:48},(_,i)=>{
 by('ticks').innerHTML=tickPath.join('');
 let carLabel='',lastSpeed=-1,initialHints=true;
 function refreshKeys(){
- let items=ferrisRide?(padMode?[['Y','Exit ride'],['RT','Speed 1–30×'],['RS','Look']]:[['F','Exit ride'],['W','Speed 30×'],['Drag','Look']]):driving?(padMode?[['RT','Gas'],['LT','Brake / drift'],['X','Camera'],['B','Boost'],['Y','Exit car'],['View','Map']]:[['W A S D','Drive'],['Space','Handbrake'],['Shift','Boost'],['F','Exit car'],['M','Map']]):(padMode?[['LS','Move'],['RS','Look'],['A','Jump'],['B','Sprint'],['Y','Enter']]:[['W A S D','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['F','Enter car']]);
+ let items=hoverRiding?(padMode?[['RT / LT','Throttle / brake'],['A / B','Climb / descend'],['LS','Steer'],['X','View'],['Y','Exit when landed']]:[['W / S','Throttle / brake'],['Space / Shift','Climb / descend'],['A / D','Steer'],['C','View'],['F','Exit when landed']]):ferrisRide?(padMode?[['Y','Exit ride'],['RT','Speed 1–30×'],['RS','Look']]:[['F','Exit ride'],['W','Speed 30×'],['Drag','Look']]):driving?(padMode?[['RT','Gas'],['LT','Brake / drift'],['X','Camera'],['B','Boost'],['Y','Exit car'],['View','Map']]:[['W A S D','Drive'],['Space','Handbrake'],['Shift','Boost'],['F','Exit car'],['M','Map']]):(padMode?[['LS','Move'],['RS','Look'],['A','Jump'],['B','Sprint'],['Y','Enter']]:[['W A S D','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['F','Enter car']]);
  if(ferrisRide?.kind==='coaster')items.push(padMode?['R1','Toggle view']:['C','Toggle view']);
- if(!driving&&!ferrisRide){items.push(padMode?['L1 / RT','Wheel / Fire']:['Tab / G','Wheel / Fire']);if(padMode)items.push(['R1','Use marker'])}
+ if(!driving&&!ferrisRide&&!hoverRiding){items.push(padMode?['L1 / RT','Wheel / Fire']:['Tab / G','Wheel / Fire']);if(padMode)items.push(['R1','Use marker'])}
  document.body.classList.toggle('controller',padMode);
  by('keys').innerHTML=items.map(([k,v])=>'<div>'+labelKey(k)+v+'</div>').join('');
- by('weaponHud').hidden=!!driving||!!ferrisRide;by('weaponBtn').textContent=weaponNames[weapon]+' · Wheel';by('dash').hidden=!driving;by('keys').style.opacity=1;initialHints=true;
+ by('weaponHud').hidden=!!driving||!!ferrisRide||hoverRiding;by('weaponBtn').textContent=weaponNames[weapon]+' · Wheel';by('dash').hidden=!driving;by('keys').style.opacity=1;initialHints=true;
  by('keys').style.transition='opacity .4s';
  const pad=by('pad').children;
  [pad[0].textContent,pad[1].textContent,pad[2].textContent]=ferrisRide?['Exit','Speed','Look']:driving?['Exit','Boost','Drift']:['Enter','Sprint','Jump'];
- pad[3].hidden=pad[4].hidden=!driving;pad[1].dataset.key=ferrisRide?'KeyW':'ShiftLeft';pad[2].hidden=!!ferrisRide&&ferrisRide.kind!=='coaster';pad[2].dataset.key=ferrisRide?.kind==='coaster'?'KeyC':'Space';if(ferrisRide?.kind==='coaster')pad[2].textContent=ferrisRide.firstPerson?'3rd person':'1st person'
+ pad[3].hidden=pad[4].hidden=!driving;pad[1].dataset.key=ferrisRide?'KeyW':'ShiftLeft';pad[2].hidden=!!ferrisRide&&ferrisRide.kind!=='coaster';pad[2].dataset.key=ferrisRide?.kind==='coaster'?'KeyC':'Space';if(ferrisRide?.kind==='coaster')pad[2].textContent=ferrisRide.firstPerson?'3rd person':'1st person';if(hoverRiding){let labels=['Exit','Descend','Climb','Brake','Throttle'],codes=['KeyF','ShiftLeft','Space','KeyS','KeyW'];for(let i=0;i<5;i++){pad[i].textContent=labels[i];pad[i].dataset.key=codes[i];pad[i].hidden=false}}
 }
 function hud(){
  const p=focus();let mph=round(abs(p.v)*2.237);
@@ -2507,7 +2599,7 @@ function hud(){
  by('nitro').classList.toggle('active',!!boosting);
  for(let i=0;i<5;i++)starBox.children[i].classList.toggle('on',heat>i);
  const text=district(p.x,p.z);if(by('street').lastChild.textContent!==text)by('street').lastChild.textContent=text;
- let details=[];if(mp)details.push('<b>ONLINE · '+mp.room+' · '+(remotePlayers.size+1)+'/8</b>'+(mpError?' · Reconnecting':''));if(ferrisRide)details.push('<b>'+(ferrisRide.kind==='coaster'?'ROLLER COASTER':'FERRIS WHEEL')+' · '+(ferrisRide.kind==='coaster'?coaster.rate:ferris.rate).toFixed(1)+'× SPEED</b>'+(padMode?'RT speed · Y exit':'W speed · F exit'));if(driving?.damage>0)details.push('Vehicle damage: '+round(driving.damage)+'%');
+ let details=['<b>'+gameClockLabel()+'</b>'];if(hoverRiding)details.push('<b>AERO MANTA · '+round(abs(hover.v)*2.237)+' MPH · '+round(max(0,hover.alt-ground(hover.x,hover.z))*3.28084)+' FT</b>');if(mp)details.push('<b>ONLINE · '+mp.room+' · '+(remotePlayers.size+1)+'/8</b>'+(mpError?' · Reconnecting':''));if(ferrisRide)details.push('<b>'+(ferrisRide.kind==='coaster'?'ROLLER COASTER':'FERRIS WHEEL')+' · '+(ferrisRide.kind==='coaster'?coaster.rate:ferris.rate).toFixed(1)+'× SPEED</b>'+(padMode?'RT speed · Y exit':'W speed · F exit'));if(driving?.damage>0)details.push('Vehicle damage: '+round(driving.damage)+'%');
  if(driving?.burning)details.push('<b>BURNOUT</b>'+(padMode?'Steer with LS · Release LT to launch':touchDevice?'Steer · Release Brake to launch':'Steer with A / D · Release S to launch'));
  else if(driving?.sliding)details.push('<b>DRIFT</b>');
  if(job){
@@ -2518,7 +2610,7 @@ function hud(){
  if(details.length)status.innerHTML=details.join('');
  let prompt='',key='';
  if(near&&driving){prompt=near.name;key=padMode?'LB':'E'}
- if(ferrisRide){prompt='Exit '+(ferrisRide.kind==='coaster'?'roller coaster':'Ferris wheel');key=padMode?'Y':'F'}
+ if(hoverRiding){prompt='Land to exit Aero Manta';key=padMode?'Y':'F'}else if(hoverNearby()){prompt='Ride Aero Manta';key=padMode?'Y':'F'}else if(ferrisRide){prompt='Exit '+(ferrisRide.kind==='coaster'?'roller coaster':'Ferris wheel');key=padMode?'Y':'F'}
  else if(!driving&&rideNearby()){prompt='Ride '+(rideNearby()==='coaster'?'Vomit Comet':'Ferris wheel');key=padMode?'Y':'F'}
  else if(!driving&&near?.clothing){prompt=insideShop(p)?'Browse outfits':'Enter Sunset Style';key=padMode?'RB':'E'}
  else if(!driving){let v=nearestCar();if(v){prompt=v.occupiedPolice?'Pull officer out · Steal Patrol':'Enter '+models[v.type];key=padMode?'Y':'F'}}
@@ -2628,7 +2720,7 @@ function plot(c,large=false){
    c.fillStyle=color;c.fill();c.strokeStyle='#fff';c.lineWidth=3;c.stroke();c.restore();
   }else circle(0,0,r,color,'#1b152d',3);
   c.scale(r/20,r/20);c.fillStyle='#fff';c.strokeStyle='#fff';c.lineWidth=3;c.lineCap='round';c.lineJoin='round';
-  if(type==='coaster'){c.beginPath();c.moveTo(-13,9);c.quadraticCurveTo(-7,-20,0,-1);c.quadraticCurveTo(8,16,13,-7);c.stroke();c.moveTo(-10,12);c.lineTo(-10,0);c.moveTo(8,12);c.lineTo(8,4);c.stroke()}else if(type==='friend'){circle(0,-5,5,'#fff');c.fillRect(-4,1,8,11)}else if(type==='ferris'){circle(0,-2,10,null,'#fff',2);for(let j=0;j<8;j++){const a=j*TAU/8;c.beginPath();c.moveTo(0,-2);c.lineTo(10*cos(a),-2+10*sin(a));c.stroke()}c.beginPath();c.moveTo(0,-2);c.lineTo(-8,13);c.lineTo(8,13);c.closePath();c.stroke()}
+  if(type==='hover'){c.beginPath();c.moveTo(0,-12);c.lineTo(12,9);c.lineTo(0,5);c.lineTo(-12,9);c.closePath();c.fill()}else if(type==='coaster'){c.beginPath();c.moveTo(-13,9);c.quadraticCurveTo(-7,-20,0,-1);c.quadraticCurveTo(8,16,13,-7);c.stroke();c.moveTo(-10,12);c.lineTo(-10,0);c.moveTo(8,12);c.lineTo(8,4);c.stroke()}else if(type==='friend'){circle(0,-5,5,'#fff');c.fillRect(-4,1,8,11)}else if(type==='ferris'){circle(0,-2,10,null,'#fff',2);for(let j=0;j<8;j++){const a=j*TAU/8;c.beginPath();c.moveTo(0,-2);c.lineTo(10*cos(a),-2+10*sin(a));c.stroke()}c.beginPath();c.moveTo(0,-2);c.lineTo(-8,13);c.lineTo(8,13);c.closePath();c.stroke()}
   else if(type==='shirt'){c.beginPath();c.moveTo(-5,-11);c.lineTo(-16,-5);c.lineTo(-11,2);c.lineTo(-7,-1);c.lineTo(-7,12);c.lineTo(7,12);c.lineTo(7,-1);c.lineTo(11,2);c.lineTo(16,-5);c.lineTo(5,-11);c.quadraticCurveTo(0,-4,-5,-11);c.fill()}else if(type==='flag'){
    c.fillRect(-10,-10,2.5,23);for(let i=0;i<4;i++)for(let j=0;j<3;j++)if((i+j)%2===0)c.fillRect(-8+i*4.7,-10+j*4.7,4.8,4.8)
   }else if(type==='garage'){
@@ -2656,7 +2748,7 @@ function plot(c,large=false){
  for(let a of loot)mark(a,'cash','#ffcf50');
  for(let a of police)if(a.model.visible&&!a.wreck)mark(a,'police','#a62c5b');
  // The five fixed sites are visible even with no active route.
- for(let a of sites)if(a!==dest)mark(a,a.icon,a.color,1);
+ for(let a of sites)if(a!==dest&&!(a.hover&&hoverRiding))mark(a,a.icon,a.color,1);
  if(dest)mark(dest,job?'pin':(dest.icon||'pin'),dest.color||'#ed3e9d',2);
  if(!large){
   const list=edge.concat([...groups.values()]).sort((a,b)=>b.priority-a.priority||Number(b.type==='police')-Number(a.type==='police'));
@@ -2754,15 +2846,15 @@ function platePad(pressed,tap,axis,dt){
 const menu=by('menu'),panel=by('panel'),button=(t,act,primary=false,disabled=false)=>'<button data-do="'+act+'" class="'+(primary?'primary':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
 const actions=(...a)=>'<div class="actions">'+a.join('')+'</div>';
 let selection=0;
-function mpSnapshot(){const p=focus();return {name:save.playerName||'Player',x:p.x,z:p.z,y:ground(p.x,p.z)+(driving?0:feet.y),a:p.a,v:p.v,car:!!driving,type:driving?.type||0,color:driving?.color||save.paint,gender:save.gender,outfit:save.outfit||0,ride:ferrisRide?.kind||'',seat:ferrisRide?.index||0,rate:mpLocalRate}}
+function mpSnapshot(){const p=focus();return {name:save.playerName||'Player',x:p.x,z:p.z,y:ground(p.x,p.z)+(driving?0:feet.y),a:p.a,v:p.v,car:!!driving,type:driving?.type||0,color:driving?.color||save.paint,gender:save.gender,outfit:save.outfit||0,ride:hoverRiding?'hover':ferrisRide?.kind||'',seat:ferrisRide?.index||0,rate:mpLocalRate}}
 async function mpRequest(path,data){const res=await fetch(MP_API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(path==='/join'?60000:10000)});let json=await res.json();if(!res.ok)throw Object.assign(new Error(json.error||'Connection failed'),{status:res.status});return json}
-function removePeer(q){if(q.model)dynamic.remove(q.model);q.label?.remove()}
+function removePeer(q){if(q.bike)dynamic.remove(q.bike);if(q.model)dynamic.remove(q.model);q.label?.remove()}
 function clearPeers(){for(const q of remotePlayers.values())removePeer(q);remotePlayers.clear();mpRides=null}
 function applyPeers(data){
  const seen=new Set();
  for(const t of data.players||[]){seen.add(t.id);let q=remotePlayers.get(t.id);
   if(!q){q={x:t.x,y:t.y,z:t.z,a:t.a,spin:0,target:t};remotePlayers.set(t.id,q);q.label=document.createElement('div');q.label.className='mpName';q.label.style.cssText='position:fixed;z-index:5;pointer-events:none;color:#fff;background:#19243bdb;border:1px solid #41f7ec;border-radius:4px;font:600 12px sans-serif;padding:3px 7px;white-space:nowrap;transform:translate(-50%,-100%)';document.body.appendChild(q.label)}
-  q.target=t;q.label.textContent=t.name;
+  q.target=t;q.label.textContent=t.name;if(t.ride==='hover'&&!q.bike){q.bike=buildHoverBike();dynamic.add(q.bike)}else if(t.ride!=='hover'&&q.bike){dynamic.remove(q.bike);q.bike=null}
   const key=t.car?'car'+t.type+'-'+t.color:'person'+t.gender+t.outfit;
   if(key!==q.key){if(q.model)dynamic.remove(q.model);q.key=key;q.avatar=t.car?null:person(true,t.outfit,t.gender);q.model=q.avatar?q.avatar.group:carMesh(t.type,t.color);if(!q.avatar)dynamic.add(q.model)}
  }
@@ -2771,10 +2863,10 @@ function applyPeers(data){
 }
 function updatePeers(dt){
  for(const q of remotePlayers.values()){
-  const t=q.target,ride=t.ride?ridePose(t.ride,t.seat):null,p=ride||t,k=dist(q,p)>25?1:min(1,dt*13);
+  const t=q.target,ride=t.ride&&t.ride!=='hover'?ridePose(t.ride,t.seat):null,p=ride||t,k=dist(q,p)>25?1:min(1,dt*13);
   q.x=mix(q.x,p.x,k);q.z=mix(q.z,p.z,k);q.y=mix(q.y,p.y,k);q.a+=wrap(p.a-q.a)*k;
-  const visible=dist(q,focus())<145;q.model.visible=visible;
-  if(q.avatar){walk(q.avatar,q.x,q.z,q.a,ride?0:abs(t.v),dt,q.y-ground(q.x,q.z));if(ride){seated(q.avatar);if(ride.quaternion){coasterSeated(q.avatar);q.avatar.group.position.set(ride.x,ride.y,ride.z);q.avatar.group.quaternion.copy(ride.quaternion)}}}
+  const visible=dist(q,focus())<145;q.model.visible=visible;if(q.bike){q.bike.visible=visible;q.bike.position.set(q.x,q.y-.28,q.z);q.bike.rotation.y=-q.a}
+  if(q.avatar){walk(q.avatar,q.x,q.z,q.a,ride?0:abs(t.v),dt,q.y-ground(q.x,q.z));if(q.bike)hoverPose(q.avatar);if(ride){seated(q.avatar);if(ride.quaternion){coasterSeated(q.avatar);q.avatar.group.position.set(ride.x,ride.y,ride.z);q.avatar.group.quaternion.copy(ride.quaternion)}}}
   else{q.model.position.set(q.x,q.y+.01,q.z);q.model.rotation.y=-q.a;q.spin-=t.v*dt/shapes[t.type][4];for(const w of q.model.children)if(w.name==='wheel')w.rotation.x=q.spin}
   const v=new V(q.x,q.y+(t.car?2.1:2.2),q.z).project(camera);
   const onscreen=visible&&v.z<1&&abs(v.x)<1&&abs(v.y)<1;q.label.hidden=!onscreen||!!mode;
@@ -2827,9 +2919,9 @@ function show(view){
     '<div id="plateKeys" hidden>'+[...plateKeys].map(letter=>button(letter,'type'+letter)).join('')+'</div>'+
     actions('<button class="primary" id="plateSave" data-do="plateSave">Drive</button>',button(startingCharacter?'Back':save.plate?'Cancel':'Skip','plateCancel'));
  }else if(mode==='pause'){
- const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Pier ride speed','W','RT (analog, 1–30×)'],['Coaster view','C','R1'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
+ const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Pier ride speed','W','RT (analog, 1–30×)'],['Coaster view','C','R1'],['Hoverbike climb / descend','Space / Shift','A / B'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
  html='<h2>Nocturnal’s Arcade</h2><h1>Paused</h1><p id="playerDisplay"></p><p>'+save.claimed.length+'/20 cash stashes &nbsp; · &nbsp; '+save.jobs.reduce((a,b)=>a+b,0)+' jobs completed</p>'+
- actions(button('Resume','resume',true),button('Multiplayer','multiplayer'),button('City map','map'),button('Recover car','reset'),button('Ride Vomit Comet','rideCoaster',false,!!job||!!heat||!!ferrisRide))+
+ actions(button('Resume','resume',true),button('Multiplayer','multiplayer'),button('City map','map'),button('Recover car','reset'),button('Ride Vomit Comet','rideCoaster',false,!!job||!!heat||!!ferrisRide||hoverRiding),button('Ride Aero Manta','rideHover',false,!!job||!!heat||!!ferrisRide||hoverRiding))+
  '<div class="guide">'+mapping.map((r,i)=>r.map(t=>i?'<span>'+t+'</span>':'<b>'+t+'</b>').join('')).join('')+'</div>'+
  actions(button('Edit character','character'),button('Edit plate','plate'),button(save.mute?'Sound on':'Mute','sound'),button('Fullscreen','full'),(location.protocol==='file:'?'':'<a class="download" href="sunset-outlaws.html" download="Sunset-Outlaws.html">Save offline copy</a>'),button('Return to Arcade','arcade'),job?button('Cancel job','cancel'):'');
  }else if(mode==='map'){
@@ -2870,6 +2962,7 @@ function selectButton(inc){
  list[selection].scrollIntoView({block:'nearest'});return list[selection]
 }
 function menuAction(a){
+ if(a==='rideHover'){if(job||heat||ferrisRide||vehicleAnim||hoverRiding)return;show('');if(driving){lastCar=driving;driving.v=driving.drift=driving.steer=0;resetTires(driving);syncCar(driving,0);driving=null}hover.x=132;hover.z=-115;hover.a=PI/2;hover.alt=.48;hover.v=hover.bank=0;syncHover();feet.x=hover.x-2;feet.z=hover.z;feet.y=feet.v=feet.vy=0;hero.group.visible=true;mountHover();return}
  if(a==='rideCoaster'){if(job||heat||ferrisRide||vehicleAnim)return;show('');if(driving){lastCar=driving;driving.v=driving.drift=driving.steer=0;resetTires(driving);syncCar(driving,0);driving=null}feet.x=coaster.boardX;feet.z=coaster.boardZ;feet.y=feet.v=feet.vy=0;hero.group.visible=true;walk(hero,feet.x,feet.z,feet.a,0,0);toggleFerrisRide('coaster');return}
  if(a==='multiplayer'){show('multiplayer');return}
  if(a==='mpBack'){show('pause');return}
@@ -2923,6 +3016,7 @@ function action(k){
   if(k==='Enter'&&document.activeElement.tagName!=='BUTTON')selectButton(0)?.click();
   return
  }
+ if(hoverRiding){if(k==='KeyF')hoverDismount();else if(k==='KeyC'){hover.first=!hover.first;hero.group.visible=!hover.first;camA=hover.a;refreshKeys()}else if(k==='KeyR')safePosition();return}
  if(ferrisRide){if(k==='KeyF')toggleFerrisRide();else if(k==='KeyC'&&ferrisRide.kind==='coaster')toggleCoasterView();return}
  if(k==='Tab'&&!driving){show('wheel');return}
  if(k==='KeyF')switchCar();
@@ -3055,6 +3149,7 @@ function readInput(dt){
  }
  prevButtons=pressed;
  if(mode)return neutral();
+ if(hoverRiding)return {...neutral(),turn:clamp((held('KeyD')||held('ArrowRight'))-(held('KeyA')||held('ArrowLeft'))+axis(0)+joystick[0],-1,1),gas:max(+held('KeyW'),trigger(7),-joystick[1]),brake:max(+held('KeyS'),trigger(6),joystick[1]),ascend:max(+held('Space'),btn(0)),descend:max(+held('ShiftLeft'),btn(1)),look:axis(2)};
  if(ferrisRide)return {...neutral(),rideThrottle:max(btn(7),+held('KeyW'),+held('ArrowUp')),look:axis(2)};
  if(!pressed[0]&&!pressed[1])preventHeld=false;
  const turn=clamp((held('KeyD')||held('ArrowRight'))-(held('KeyA')||held('ArrowLeft'))+axis(0)+joystick[0],-1,1);
@@ -3113,8 +3208,8 @@ function frame(now){
   for(let i=0;i<pieces;i++){
    clock+=step;boosting=false;slip=false;smokeStep(step);
    updateFerris(step,input);
-   if(vehicleAnim)animateVehicle(step);else if(driving)drive(step,input);else if(!ferrisRide)onFoot(step,input);
-   combatStep(step,vehicleAnim||ferrisRide?neutral():input);updatePolice(step);events(step)
+   if(vehicleAnim)animateVehicle(step);else if(driving)drive(step,input);else if(hoverRiding)updateHover(step,input);else if(!ferrisRide)onFoot(step,input);
+   combatStep(step,vehicleAnim||ferrisRide||hoverRiding?neutral():input);updatePolice(step);events(step)
   }
   updateCity(dt);cameraUpdate(dt,input);updatePeers(dt);
   if((mapTime-=dt)<=0){plot(ctx);mapTime=.04}
