@@ -34,7 +34,7 @@ svg{width:1.2em;height:1.2em;fill:none;stroke:currentColor;stroke-width:2;stroke
 #money em{font-style:normal;color:#74ffc8;margin-right:3px}
 #stars{display:flex;justify-content:flex-end;margin-top:6px;gap:4px}
 #stars svg{height:.52em;width:.52em;stroke:#fff;stroke-width:1.94;fill:#25162eaa}
-#stars svg.on{fill:#ffcd38;stroke:#fff7b4;filter:drop-shadow(0 0 3px #ff8540)}
+#stars svg.on{fill:#ffcd38;stroke:#fff7b4;filter:drop-shadow(0 0 3px #ff8540)}#stars svg:nth-child(6).on{fill:#ff435b;stroke:#fff3c1;filter:drop-shadow(0 0 6px #ff253a)}
 #radar,#dash{position:absolute;bottom:var(--p);width:var(--size);height:var(--size);filter:drop-shadow(0 3px 6px #100b257d)}
 #radar{left:var(--p);border-radius:50%;margin-bottom:16px}
 #mini{width:100%;height:100%;display:block}
@@ -210,7 +210,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
   <button id="audioBtn" class="icon" aria-label="Toggle sound" title="Toggle sound (V)"><svg><use href="#speaker"/></svg></button>
   <button id="pauseBtn" class="icon" aria-label="Pause and controls" title="Pause and controls (Esc)"><svg><use href="#pause"/></svg></button>
  </div>
- <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><small>v1.46</small></div>
+ <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><small>v1.47</small></div>
  <div id="gameInfo" hidden></div><aside id="mpScoreboard" hidden aria-label="Multiplayer scoreboard"></aside>
  <div id="mantaLock" hidden><span></span></div><div id="target" hidden><div><b><svg><use href="#flag"/></svg></b></div><span></span><i></i></div>
  <div id="nearby" hidden></div>
@@ -1955,6 +1955,7 @@ function syncHover(){const site=sites.find(s=>s.hover);site.x=mp?hoverPad.x:hove
  function hoverCarBlocked(x,z,alt){
   for(const v of cars)if(carBikeOverlap(v,x,z,alt))return true;
   for(const v of police)if(v.model.visible&&carBikeOverlap(v,x,z,alt))return true;
+  if(heat===6&&alt<3.6&&heavyUnits.some(u=>!u.air&&u.model.visible&&hypot(x-u.x,z-u.z)<3.4))return true;
   for(const q of remotePlayers.values()){const t=q.target;if(t?.car&&(carBikeOverlap(t,x,z,alt)||carBikeOverlap({...t,x:q.x,z:q.z},x,z,alt)))return true}
   return false;
  }
@@ -2193,6 +2194,7 @@ function footStaticBlocked(x,z,r){
 }
 function footBlocked(x,z,r=.33){
  if(x<WEST-12+r||z<NORTH-12+r||z>SOUTH+12-r||x>(onPier(x,z)?147:71)-r||footStaticBlocked(x,z,r)||footBikeBlocked(x,z,ground(x,z),r))return true;
+ if(heat===6&&heavyUnits.some(u=>!u.air&&u.model.visible&&hypot(x-u.x,z-u.z)<2.5+r))return true;
  for(let v of [...cars,...police.filter(c=>c.model.visible)]){
   if(abs(x-v.x)>4||abs(z-v.z)>4)continue;
   const dx=x-v.x,dz=z-v.z,across=dx*cos(v.a)+dz*sin(v.a),along=-dx*sin(v.a)+dz*cos(v.a);
@@ -2356,6 +2358,7 @@ function boom(x,z,radius=9,exclude=null){
   if(v===exclude||v.wreck)continue;
   let d=hypot(x-v.x,z-v.z);if(d<radius)damageVehicle(v,d<radius*.68?100:70*(1-d/radius)+30)
  }
+ for(const u of heavyUnits)if(u.model.visible&&!u.wreck&&hypot(x-u.x,y-heavyUnitPoint(u).y,z-u.z)<radius)damageHeavy(u,80)
 }
 function restoreBody(v){if(v.cleanGeometry){v.model.children[0].geometry.dispose();v.model.children[0].geometry=v.cleanGeometry;v.cleanGeometry=null}}
 function repairVehicle(v){
@@ -2403,14 +2406,14 @@ function fireWeapon(){
  }
  fireWait=weapon===1?.34:.095;beep(weapon===1?100:150,.08,'sawtooth');
  let hit=null,best=60;
- for(let v of [...cars,...police.filter(c=>c.model.visible)]){
+ for(let v of [...cars,...police.filter(c=>c.model.visible),...heavyUnits.filter(u=>!u.air&&u.model.visible)]){
   if(v.wreck)continue;let x=v.x-p.x,z=v.z-p.z,along=x*dx+z*dz,side=abs(x*dz-z*dx);
   if(along>0&&along<best&&side<1.65){best=along;hit=v}
  }
  // Stop shots against buildings.
  for(let d=.7;d<best;d+=.8)if(blocked(p.x+dx*d,p.z+dz*d,.04)){best=d;hit=null;break}
  particle(p.x+dx*.75,ground(p.x,p.z)+1.2,p.z+dz*.75,0xffe198,.11,.8);
- if(hit){damageVehicle(hit,weapon===1?22:12);particle(hit.x,ground(hit.x,hit.z)+.7,hit.z,0xffb234,.2,.8)}
+ if(hit){if(hit.heavy)damageHeavy(hit,weapon===1?8:5);else damageVehicle(hit,weapon===1?22:12);particle(hit.x,ground(hit.x,hit.z)+.7,hit.z,0xffb234,.2,.8)}
  // Fast moving tracer from the muzzle, with a short visible lifetime.
  particle(p.x+dx*min(best,2),ground(p.x,p.z)+1.1,p.z+dz*min(best,2),0xffe492,.09,.38,dx*min(100,best*12),0,dz*min(100,best*12));
  if(clock-lastOffence>4)wanted(1)
@@ -2430,12 +2433,12 @@ function makeMantaMissile(){
  return {mesh,target:null,life:0,trail:0,shot:0,round:0}
 }
 const mantaMissiles=Array.from({length:8},makeMantaMissile),mpMissiles=Array.from({length:16},makeMantaMissile);
-function mantaPoint(v){return {x:v.x,y:v.peerId?v.y+(v.target.car?.9:v.target.ride==='hover'?.25:1.2):ground(v.x,v.z)+.9,z:v.z}}
+function mantaPoint(v){if(v.heavy)return heavyUnitPoint(v);return {x:v.x,y:v.peerId?v.y+(v.target.car?.9:v.target.ride==='hover'?.25:1.2):ground(v.x,v.z)+.9,z:v.z}}
 function mantaDistance(v){let p=mantaPoint(v);return hypot(p.x-hover.x,p.y-hover.alt,p.z-hover.z)}
-function mantaName(v){return v.peerId?v.target.name:models[v.type]}
-function mantaTargetable(v){if(!v)return false;if(mp)return !!mp.match&&!mp.match.winner&&!!v.peerId&&remotePlayers.get(v.peerId)===v;return !v.peerId&&v!==lastCar&&v!==driving&&!v.wreck&&(cars.includes(v)||(police.includes(v)&&v.model.visible))}
+function mantaName(v){return v.heavy?v.name:v.peerId?v.target.name:models[v.type]}
+function mantaTargetable(v){if(!v)return false;if(mp)return !!mp.match&&!mp.match.winner&&!!v.peerId&&remotePlayers.get(v.peerId)===v;return !v.peerId&&v!==lastCar&&v!==driving&&!v.wreck&&(v.heavy?heat===6&&v.model.visible:cars.includes(v)||(police.includes(v)&&v.model.visible))}
 function mantaValid(v){return mantaTargetable(v)&&mantaDistance(v)<=mantaRange}
-function mantaCandidates(){return (mp?[...remotePlayers.values()]:[...cars,...police]).filter(mantaValid).sort((a,b)=>mantaDistance(a)-mantaDistance(b))}
+function mantaCandidates(){return (mp?[...remotePlayers.values()]:[...cars,...police,...heavyUnits]).filter(mantaValid).sort((a,b)=>mantaDistance(a)-mantaDistance(b))}
 function queueMantaEvent(event){if(mp?.match&&!mp.match.winner&&mp.combat.length<24)mp.combat.push({...event,round:mp.match.round})}
 function cycleMantaTarget(quiet=false){
  if(!hoverRiding)return;
@@ -2455,7 +2458,7 @@ function mantaImpact(m,hit){
  const p=m.mesh.position,v=m.target;
  for(let i=0;i<9;i++)particle(p.x,p.y,p.z,i%3===0?0xffed96:i%3===1?0xff813e:0x625568,.45+i*.045,1.1,rnd(-3,3),rnd(.2,3),rnd(-3,3));
  beep(65,.20,'sawtooth');shake=max(shake,.10);
- if(hit&&mantaTargetable(v)){if(v.peerId){if(m.round===mp?.match?.round)queueMantaEvent({kind:'hit',shot:m.shot,target:v.peerId,x:p.x,y:p.y,z:p.z})}else{damageVehicle(v,28);if(clock-lastOffence>4)wanted(1);if(v.wreck&&mantaTarget===v){mantaTarget=null;inform('Vehicle disabled',1.1)}}}
+ if(hit&&mantaTargetable(v)){if(v.peerId){if(m.round===mp?.match?.round)queueMantaEvent({kind:'hit',shot:m.shot,target:v.peerId,x:p.x,y:p.y,z:p.z})}else{if(v.heavy)damageHeavy(v,28);else damageVehicle(v,28);if(clock-lastOffence>4)wanted(1);if(v.wreck&&mantaTarget===v){mantaTarget=null;inform('Vehicle disabled',1.1)}}}
  clearMantaMissile(m)
 }
 function fireManta(){
@@ -2591,7 +2594,7 @@ function pedestrianReaction(w,dt){
  return false
 }
 function drive(dt,input){
- let v=driving,absV=abs(v.v),off=ground(v.x,v.z)>.05||v.x>16.3;
+ let v=driving,absV=abs(v.v),off=ground(v.x,v.z)>.05||v.x>16.3;if(v.wreck){v.v=v.drift=0;syncCar(v,dt);return}
  const wasBurning=v.burning,lt=input.leftTrigger||0;
  const threshold=v.burnLatch?.15:.32;
  const both=input.gas>=threshold&&input.brake>=threshold;
@@ -2641,6 +2644,7 @@ function drive(dt,input){
  let hit=fenceHit?1:0;
  for(let i of [-1.26,0,1.26])hit=max(hit,bump(v,v.x+sin(v.a)*i,v.z-cos(v.a)*i,1.04));
  for(let o of cars)if(o!==v&&hitCar(v,o))hit=1;
+ for(const u of heavyUnits)if(!u.air&&u.model.visible&&hypot(u.x-v.x,u.z-v.z)<4.3){v.x=ox;v.z=oz;hit=1;break}
  if(hit)impact(v,hit);
  if(v.v>47&&clock-lastOffence>10)wanted(1);
  if(v.burning||v.smokeTail>.27&&v.v>.3)burnRubber(v,dt);
@@ -2834,11 +2838,11 @@ function updateEjectedOfficers(dt){
 }
 let offenceCount=0;
 function wanted(amount,scripted=false){
- lastOffence=clock;if(!scripted&&!heat&&(++offenceCount%2===1))return;heat=min(5,heat+amount);evade=0;heatClock=clock;
- inform('Police pursuit  •  Get out of sight',2.3)
+ lastOffence=clock;if(!scripted&&!heat&&(++offenceCount%2===1))return;const previous=heat;heat=min(6,heat+amount);evade=0;heatClock=clock;
+ if(heat===6&&previous<6){heavyArmor=100;inform('6 STARS • HELICOPTERS AND ARMY TANKS INCOMING',5);beep(85,.45,'sawtooth')}else if(heat<6)inform('Police pursuit  •  Get out of sight',2.3)
 }
 function clearCops(){
- heat=bust=evade=0;for(let c of police){c.model.visible=false;c.wreck=false;c.damage=0;restoreBody(c)}
+ heat=bust=evade=0;for(let c of police){c.model.visible=false;c.wreck=false;c.damage=0;restoreBody(c)}clearHeavyResponse()
 }
 function spawnCop(v,p,index){
  let a=projectRoad(p),dir=(index%2?-1:1),r=35+index*9;
@@ -2877,6 +2881,97 @@ function patrolClearance(v,p){
  }
 }
 
+// Original low-poly six-star response. All projectiles, impacts and scoring are arcade simulation.
+let heavyArmor=100,heavyHitWait=0;
+const heavyUnits=[];
+function makeHeavyUnit(air,index){
+ const group=new THREE.Group(),old=B;B=new Batch();const ink=0x263345,olive=0x506342;
+ let rotor=null,tailRotor=null,turret=null;
+ if(air){
+  pod(0,0,0,1.05,.95,2.1,0x263c55,6,16,10);pod(0,.12,-.94,1.02,.75,1.22,0x68a7b9,6,16,8);
+  box(0,-.37,.26,1.65,.28,2.65,0xe2e7e3);pod(0,.34,1.15,.74,.55,1.15,0x364e66,6,14,8);
+  beam([0,.24,1.52],[0,.60,4.72],.19,0x273c54,8);box(0,1.03,4.54,.16,1.15,.85,0xe3e8ec);
+  for(let s of [-1,1]){beam([s*.65,-.60,-.85],[s*1.12,-1.22,-.85],.065,ink,8);beam([s*.65,-.60,.95],[s*1.12,-1.22,.95],.065,ink,8);beam([s*1.12,-1.22,-1.8],[s*1.12,-1.22,1.65],.09,ink,8);pod(s*.79,.54,.40,.13,.10,.23,s<0?0x5bcaff:0xff465f,8)}
+  rod([0,.73,0],[0,1.31,0],.15,.13,ink,10);B.mesh(group);B=new Batch();
+  box(0,0,0,8.7,.065,.31,0x242b36);box(0,0,0,.31,.065,8.7,0x242b36);box(4.1,.015,0,.43,.075,.31,0xe4e8e0);box(-4.1,.015,0,.43,.075,.31,0xe4e8e0);rotor=new THREE.Group();B.mesh(rotor);rotor.position.set(0,1.31,0);group.add(rotor);
+  B=new Batch();box(0,0,0,.07,1.38,.12,0x202630);box(0,0,0,.07,.12,1.38,0x202630);tailRotor=new THREE.Group();B.mesh(tailRotor);tailRotor.position.set(.18,.68,4.66);group.add(tailRotor);
+ }else{
+  for(let s of [-1,1]){
+   box(s*1.22,.56,0,.75,1.0,4.85,ink);
+   for(let j=-2;j<=2;j++)rod([s*1.64,.55,j*.79],[s*1.68,.55,j*.79],.36,.36,0x84906d,10);
+   for(let j=-5;j<=5;j++){box(s*1.22,.09,j*.43,.79,.095,.12,0x72826c);box(s*1.22,1.02,j*.43,.79,.095,.12,0x72826c)}
+  }
+  box(0,.92,0,2.38,.95,4.50,olive);box(0,1.45,.22,2.30,.28,3.75,0x68784f);
+  box(0,1.22,-2.18,2.09,.32,.28,0x7b8a61);for(let s of [-1,1])box(s*.77,1.36,-2.28,.28,.12,.05,0xffebc2,8);
+  B.mesh(group);B=new Batch();pod(0,.24,0,1.01,.50,1.21,olive,6,12,8);box(0,.57,.07,.58,.11,.61,0x68794c);rod([0,.24,-.80],[0,.24,-2.92],.125,.105,0x384c34,10);rod([0,.24,-2.92],[0,.24,-3.13],.16,.16,0x283c30,10);
+  turret=new THREE.Group();B.mesh(turret);turret.position.y=1.65;group.add(turret);
+ }
+ B=old;group.visible=false;dynamic.add(group);return {heavy:true,air,index,model:group,rotor,tailRotor,turret,name:air?'Police helicopter':'Army tank',x:0,y:0,z:0,a:0,v:0,damage:0,wreck:false,wait:0,respawnAt:0}
+}
+for(let i=0;i<2;i++){heavyUnits.push(makeHeavyUnit(true,i));heavyUnits.push(makeHeavyUnit(false,i))}
+const heavyBoltGeo=new THREE.SphereGeometry(.19,8,6),heavyBoltMat=new THREE.MeshBasicMaterial({color:0xffa04f});
+const heavyBolts=Array.from({length:16},()=>{const mesh=new THREE.Mesh(heavyBoltGeo,heavyBoltMat);mesh.visible=false;dynamic.add(mesh);return {mesh,active:false,vx:0,vy:0,vz:0,life:0}});
+function clearHeavyResponse(){heavyArmor=100;heavyHitWait=0;for(const u of heavyUnits){u.model.visible=false;u.wreck=false;u.damage=0;u.respawnAt=0}for(const b of heavyBolts){b.active=false;b.mesh.visible=false}}
+function heavyPlayerPoint(){const p=focus();return {x:p.x,y:ground(p.x,p.z)+(driving?1:feet.y+.7),z:p.z}}
+function heavyUnitPoint(u){return {x:u.x,y:u.y+(u.air?0:1.45),z:u.z}}
+function heavyRoof(x,z){let h=ground(x,z);for(const b of roofVolumes)if(roofContains(b,x,z,4.5))h=max(h,b.top);for(const b of rects)if(!b.roofs&&roofContains(b,x,z,4.5))h=max(h,b.h||6);if(nearRideFlight(x,z,5))for(const b of rideFlightBoxes)if(roofContains(b,x,z,4.5))h=max(h,b.hi);return h+5}
+function spawnHeavy(u,p){
+ const s=u.index?1:-1;
+ if(u.air){u.x=clamp(p.x+s*53,WEST-10,148);u.z=clamp(p.z+s*36,-488,488);u.y=max(p.y+15,heavyRoof(u.x,u.z))}
+ else{const a=projectRoad(p);u.x=a.x;u.z=a.z;if(a.x===road(a.x))u.z=clamp(a.z+s*57,-475,475);else u.x=clamp(a.x+s*57,WEST,0);u.y=ground(u.x,u.z)}
+ u.a=atan2(p.x-u.x,u.z-p.z);u.v=0;u.wreck=false;u.damage=0;u.wait=2+u.index*.65;u.model.visible=true;u.model.position.set(u.x,u.y,u.z)
+}
+function heavyBurst(x,y,z){for(let i=0;i<13;i++)particle(x,y,z,i%3?0xff9c46:0xffefa4,.45+i*.035,1.5,rnd(-4,4),rnd(.5,4),rnd(-4,4));beep(58,.26,'sawtooth')}
+function damageHeavy(u,amount){if(!u||u.wreck||!u.model.visible)return;u.damage=min(100,u.damage+amount);if(u.damage>=100){const p=heavyUnitPoint(u);heavyBurst(p.x,p.y,p.z);u.wreck=true;u.model.visible=false;u.respawnAt=clock+13;inform(u.name+' destroyed',1.8)}}
+function fireHeavy(u,p){
+ const b=heavyBolts.find(b=>!b.active);if(!b)return;
+ const a=heavyUnitPoint(u),dx=p.x-a.x,dy=p.y-a.y,dz=p.z-a.z,d=hypot(dx,dy,dz);if(d<.1)return;
+ b.active=b.mesh.visible=true;b.mesh.position.set(a.x,a.y,a.z);const speed=u.air?48:36;b.vx=dx/d*speed;b.vy=dy/d*speed;b.vz=dz/d*speed;b.life=3.0;b.air=u.air;u.wait=u.air?1.65+u.index*.18:2.65+u.index*.4;
+ particle(a.x,a.y,a.z,0xffd68e,.16,1.2);beep(u.air?160:85,.10,'triangle')
+}
+function heavyDefeat(){
+ const p=heavyPlayerPoint();heavyBurst(p.x,p.y,p.z);clearCops();cancelJob('Busted');spend(-min(save.cash,600));
+ if(hoverRiding){
+  const oldV=hover.v,oldA=hover.a;hoverRiding=false;hover.first=false;hover.v=hover.bank=hover.pitch=0;hover.turbo=false;hover.x=hoverPad.x;hover.z=hoverPad.z;hover.alt=hoverPad.alt;hover.a=hoverPad.a;syncHover();hero.group.visible=true;feet.v=feet.vy=0;feet.roof=false;feet.fall={vx:clamp(sin(oldA)*oldV,-10,10),vz:clamp(-cos(oldA)*oldV,-10,10),time:0};feet.y=max(.1,feet.y);refreshKeys();updateMpHoverPad();inform('Aero Manta destroyed • Emergency ejection',4);
+ }else if(driving){driving.v=driving.drift=0;inform('Vehicle destroyed • Busted',4)}else{safePosition();inform('Busted • Emergency recovery',4)}
+}
+function heavyHit(air){
+ if(heavyHitWait>0||heat!==6)return;heavyHitWait=.46;shake=max(shake,.24);by('impact').style.opacity=.75;cool=.65;
+ if(driving){damageVehicle(driving,air?12:23);if(driving.wreck)heavyDefeat()}
+ else{heavyArmor=max(0,heavyArmor-(air?13:25));if(!heavyArmor)heavyDefeat();else inform((hoverRiding?'Manta integrity':'Health')+' '+round(heavyArmor)+'%',1.1)}
+}
+function updateHeavy(dt,p){
+ heavyHitWait=max(0,heavyHitWait-dt);let closest=1e6;if(heat!==6)return closest;
+ for(const u of heavyUnits){
+  if(!u.model.visible){if(u.respawnAt>clock)continue;spawnHeavy(u,p)}
+  u.wait-=dt;
+  if(u.air){
+   const phase=clock*.18+u.index*PI,tx=clamp(p.x+cos(phase)*21,WEST-10,149),tz=clamp(p.z+sin(phase)*21,-488,488),dx=tx-u.x,dz=tz-u.z,d=hypot(dx,dz),move=min(d,dt*33),nx=u.x+dx/max(.001,d)*move,nz=u.z+dz/max(.001,d)*move;
+   const height=max(p.y+10+u.index*3,heavyRoof(nx,nz));u.y+=clamp(height-u.y,-dt*13,dt*25);
+   if(u.y>=heavyRoof(nx,nz)-.1){u.x=nx;u.z=nz}
+   u.a+=clamp(wrap(atan2(p.x-u.x,u.z-p.z)-u.a),-dt*2.2,dt*2.2);u.rotor.rotation.y+=dt*24;u.tailRotor.rotation.x+=dt*37;
+  }else{
+   const target=projectRoad(p),path=route(u,target),d=dist(u,target),goal=d<17?target:path.find(o=>dist(o,u)>8)||target;
+   const da=wrap(atan2(goal.x-u.x,u.z-goal.z)-u.a);u.a+=clamp(da,-dt*1.55,dt*1.55);
+   const speed=d>9?min(13,d*.7)*max(0,cos(da)):0;u.v=mix(u.v,speed,min(1,dt*3));const ox=u.x,oz=u.z,nx=u.x+sin(u.a)*u.v*dt,nz=u.z-cos(u.a)*u.v*dt;
+   if(!blocked(nx,nz,2.6)&&nx>=WEST-3&&nx<=5&&nz>=-480&&nz<=480){u.x=nx;u.z=nz}
+   if(hypot(u.x-p.x,u.z-p.z)<4.2&&p.y<2.7){u.x=ox;u.z=oz;u.v=0}
+   u.y=ground(u.x,u.z);u.turret.rotation.y=-wrap(atan2(p.x-u.x,u.z-p.z)-u.a);
+  }
+  u.model.position.set(u.x,u.y,u.z);u.model.rotation.y=-u.a;
+  const a=heavyUnitPoint(u),d=hypot(a.x-p.x,a.y-p.y,a.z-p.z);closest=min(closest,d);
+  if(u.wait<=0&&d<(u.air?66:49)&&(u.air||p.y<9)){fireHeavy(u,p)}
+ }
+ for(const b of heavyBolts){
+  if(!b.active)continue;
+  b.life-=dt;const q=b.mesh.position,nx=q.x+b.vx*dt,ny=q.y+b.vy*dt,nz=q.z+b.vz*dt;
+  const target=heavyPlayerPoint(),dx=nx-target.x,dy=ny-target.y,dz=nz-target.z;
+  if(mantaShotBlocked(nx,ny,nz)||b.life<=0){if(b.life>0)heavyBurst(nx,ny,nz);b.active=b.mesh.visible=false;continue}
+  q.set(nx,ny,nz);
+  if(hypot(dx,dy,dz)<(driving?2.1:1.45)){b.active=b.mesh.visible=false;heavyBurst(nx,ny,nz);heavyHit(b.air);if(heat!==6)return 1e6}
+ }
+ return closest
+}
 function updatePolice(dt){
  if(!heat)return;
  let p=focus(),closest=1e6;
@@ -2896,11 +2991,12 @@ function updatePolice(dt){
   patrolClearance(v,p);closest=min(closest,dist(v,p));
   v.red.visible=sin(clock*15+i)>.0;v.blue.visible=!v.red.visible;syncCar(v,dt);
  }
+ const heavyClosest=heat===6?updateHeavy(dt,heavyPlayerPoint()):1e6;if(!heat)return;
  bust=(!hoverRiding||hover.alt<4)&&closest<(driving?5.95:4.05)&&abs(p.v)<4?bust+dt:max(0,bust-dt*2.8);
  if(bust>3){
   clearCops();cancelJob('Busted');spend(-min(save.cash,400));inform('Busted  •  Fine paid',3.6);return
  }
- if(hoverRiding&&hover.alt>12||closest>47||clock-heatClock>18&&closest>26)evade+=dt;else evade=max(0,evade-dt*2);
+ if(heat===6?(heavyClosest>82&&(hoverRiding&&hover.alt>12||closest>47)):(hoverRiding&&hover.alt>12||closest>47||clock-heatClock>18&&closest>26))evade+=dt;else evade=max(0,evade-dt*2);
  if(evade>6){clearCops();if(job&&!job.goal)advanceJob();else inform('Police evaded')}
 }
 function events(dt){
@@ -3024,7 +3120,7 @@ function cameraUpdate(dt,input){
 </script><script>'use strict';
 const svg=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const labelKey=k=>'<kbd>'+k+'</kbd>';
-const starBox=by('stars');starBox.innerHTML=svg('star').repeat(5);
+const starBox=by('stars');starBox.innerHTML=svg('star').repeat(6);
 const tickPath=Array.from({length:48},(_,i)=>{
  let t=(-128+i*256/47)*PI/180,pt=r=>[110+sin(t)*r,109-cos(t)*r].join(' ');
  return '<path d="M'+pt(100)+' L'+pt(i%4?91:85)+'" stroke-width="'+(i%4?3:4)+'" stroke-linecap="butt"/>'
@@ -3054,16 +3150,16 @@ function hud(){
  by('liquid').setAttribute('transform','translate(0 '+((1-nitro)*102).toFixed(2)+')');
  by('nitroPct').textContent=percent+'%';by('nitro').setAttribute('aria-valuenow',percent);
  by('nitro').classList.toggle('active',!!boosting);
- for(let i=0;i<5;i++)starBox.children[i].classList.toggle('on',heat>i);
+ for(let i=0;i<6;i++)starBox.children[i].classList.toggle('on',heat>i);starBox.setAttribute('aria-label','Wanted level '+heat+' of 6');
  const text=district(p.x,p.z);if(by('street').lastChild.textContent!==text)by('street').lastChild.textContent=text;
  const onlineLabel=mp?'Online · '+mp.room:'Multiplayer';if(by('onlineQuick').lastElementChild.textContent!==onlineLabel)by('onlineQuick').lastElementChild.textContent=onlineLabel;
- let details=['<b>'+gameClockLabel()+' · '+weather.name+'</b>'];if(hoverRiding)details.push('<b>AERO MANTA · '+round(abs(hover.v)*2.237)+' MPH · '+round(max(0,hover.alt-ground(hover.x,hover.z))*3.28084)+' FT'+(hover.turbo?' · TURBO 3×':'')+'</b>');if(hoverRiding)details.push(mantaValid(mantaTarget)?'<b>LOCK: '+(mp?'OPPONENT':models[mantaTarget.type])+' · '+round(mantaDistance(mantaTarget))+' m</b>':(mp?'Auto-lock · '+(padMode?'D-pad → fire':'G fire'):(padMode?'D-pad ← target · → fire':'T target · G fire')));if(mp)details.push('<b>ONLINE · '+mp.room+' · '+(remotePlayers.size+1)+'/8</b>'+(mpError?' · Reconnecting':''));if(ferrisRide)details.push('<b>'+(ferrisRide.kind==='coaster'?'ROLLER COASTER':'FERRIS WHEEL')+' · '+(ferrisRide.kind==='coaster'?coaster.rate:ferris.rate).toFixed(1)+'× SPEED</b>'+(padMode?'RT speed · Y exit':'W speed · F exit'));if(driving?.damage>0)details.push('Vehicle damage: '+round(driving.damage)+'%');
+ let details=['<b>'+gameClockLabel()+' · '+weather.name+'</b>'];if(hoverRiding)details.push('<b>AERO MANTA · '+round(abs(hover.v)*2.237)+' MPH · '+round(max(0,hover.alt-ground(hover.x,hover.z))*3.28084)+' FT'+(hover.turbo?' · TURBO 3×':'')+'</b>');if(hoverRiding)details.push(mantaValid(mantaTarget)?'<b>LOCK: '+(mp?'OPPONENT':mantaName(mantaTarget))+' · '+round(mantaDistance(mantaTarget))+' m</b>':(mp?'Auto-lock · '+(padMode?'D-pad → fire':'G fire'):(padMode?'D-pad ← target · → fire':'T target · G fire')));if(mp)details.push('<b>ONLINE · '+mp.room+' · '+(remotePlayers.size+1)+'/8</b>'+(mpError?' · Reconnecting':''));if(ferrisRide)details.push('<b>'+(ferrisRide.kind==='coaster'?'ROLLER COASTER':'FERRIS WHEEL')+' · '+(ferrisRide.kind==='coaster'?coaster.rate:ferris.rate).toFixed(1)+'× SPEED</b>'+(padMode?'RT speed · Y exit':'W speed · F exit'));if(driving?.damage>0)details.push('Vehicle damage: '+round(driving.damage)+'%');
  if(driving?.burning)details.push('<b>BURNOUT</b>'+(padMode?'Steer with LS · Release LT to launch':touchDevice?'Steer · Release Brake to launch':'Steer with A / D · Release S to launch'));
  else if(driving?.sliding)details.push('<b>DRIFT</b>');
  if(job){
   let j=job;details.push('<b>'+j.site.name+' &nbsp; '+(j.goal?j.next+'/'+j.site.points.length:'Get clear')+' &nbsp; '+Math.ceil(j.time)+'s</b>')
  }
- if(heat)details.push(bust>.1?'Busted in '+(3-bust).toFixed(1)+'s':evade>.15?'Escaping • '+Math.ceil(6-evade)+'s':'Police pursuit');
+ if(heat)details.push(bust>.1?'Busted in '+(3-bust).toFixed(1)+'s':evade>.15?'Escaping • '+Math.ceil(6-evade)+'s':heat===6?'<b>MAXIMUM ALERT · AIR &amp; ARMY</b>':'Police pursuit');if(heat===6&&!driving)details.push((hoverRiding?'Manta integrity: ':'Health: ')+round(heavyArmor)+'%');
  let status=by('gameInfo');status.hidden=!details.length;
  if(details.length)status.innerHTML=details.join('');
  let prompt='',key='';
@@ -3191,6 +3287,7 @@ function plot(c,large=false){
    c.fillStyle='#252039';c.beginPath();c.roundRect(-10,-14,20,28,5);c.fill();
    c.fillStyle=type==='lastcar'?'#fff':'#bce8ff';c.fillRect(-7,-7,14,6);c.fillRect(-7,5,14,4);
    c.fillRect(-12,-8,3,5);c.fillRect(9,-8,3,5);c.fillRect(-12,4,3,5);c.fillRect(9,4,3,5)
+  }else if(type==='helicopter'||type==='tank'){c.font='bold 21px Barlow, sans-serif';c.fillText(type==='helicopter'?'H':'T',0,2);
   }else if(type==='police'){
    c.fillStyle='#ff395a';c.fillRect(-13,-9,12,9);c.fillStyle='#3c91ff';c.fillRect(1,-9,12,9);
    c.font='bold 23px Barlow, sans-serif';c.fillStyle='#fff';c.fillText('P',0,8)
@@ -3204,7 +3301,7 @@ function plot(c,large=false){
  for(let a of cars)if(!a.wreck&&!a.ai&&a!==driving)mark(a,a.occupiedPolice?'police':a===lastCar?'lastcar':'car',a.occupiedPolice?'#a62c5b':a===lastCar?'#fff':'#94b8db');
  for(const q of remotePlayers.values())mark(q,'friend','#20a9b8',1);
  for(let a of loot)mark(a,'cash','#ffcf50');
- for(let a of police)if(a.model.visible&&!a.wreck)mark(a,'police','#a62c5b');
+ for(let a of police)if(a.model.visible&&!a.wreck)mark(a,'police','#a62c5b');for(const u of heavyUnits)if(u.model.visible&&!u.wreck)mark(u,u.air?'helicopter':'tank',u.air?'#f1416b':'#8a9c45');
  // The five fixed sites are visible even with no active route.
  for(let a of sites)if(a!==dest&&!(a.hover&&hoverRiding&&!mp))mark(a,a.icon,a.color,1);
  if(dest)mark(dest,job?'pin':(dest.icon||'pin'),dest.color||'#ed3e9d',2);
@@ -3554,7 +3651,7 @@ function menuAction(a){
  if(a==='weather'){weatherMode=weatherChoices[(weatherChoices.indexOf(weatherMode)+1)%weatherChoices.length];save.weather=weatherMode;persist();show('pause');return}
  if(a==='sound'){toggleSound();show('pause')}
  if(a==='full'){try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{show('');inform('Fullscreen unavailable in this browser')})}catch{show('');inform('Fullscreen unavailable in this browser')}}
- if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=46':'https://nocturnalkens80s-arcade.onrender.com/');return}
+ if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=47':'https://nocturnalkens80s-arcade.onrender.com/');return}
  if(a.startsWith('route')){setWay(sites[Number(a.slice(5))]);show('')}
  if(a==='repair'){if(repairVehicle(driving))show('garage');return}
  if(a==='tune'&&!save.tuned&&save.cash>=5000){save.tuned=true;spend(-5000);show('garage');beep(586,.16)}
