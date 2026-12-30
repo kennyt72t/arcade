@@ -208,7 +208,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
   <button id="audioBtn" class="icon" aria-label="Toggle sound" title="Toggle sound (V)"><svg><use href="#speaker"/></svg></button>
   <button id="pauseBtn" class="icon" aria-label="Pause and controls" title="Pause and controls (Esc)"><svg><use href="#pause"/></svg></button>
  </div>
- <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Fly Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><small>v1.39</small></div>
+ <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Fly Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><small>v1.40</small></div>
  <div id="gameInfo" hidden></div>
  <div id="target" hidden><div><b><svg><use href="#flag"/></svg></b></div><span></span><i></i></div>
  <div id="nearby" hidden></div>
@@ -301,17 +301,24 @@ const sh=new THREE.WebGLRenderTarget(shSize,shSize,{minFilter:THREE.NearestFilte
 sh.depthTexture=new THREE.DepthTexture(shSize,shSize,THREE.UnsignedIntType);
 const sunCam=new THREE.OrthographicCamera(-56,56,56,-56,1,320);
 const shMat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,colorWrite:false});
-const uniforms={clock:{value:0},shadeMap:{value:sh.depthTexture},shadowPV:{value:new THREE.Matrix4()},grain:{value:noise},signs:{value:atlas},sunDirection:{value:new V(-1,0,0)},moonDirection:{value:new V(1,0,0)},daylight:{value:0.5},twilight:{value:1},moonPhase:{value:.5}};
+const uniforms={clock:{value:0},shadeMap:{value:sh.depthTexture},shadowPV:{value:new THREE.Matrix4()},grain:{value:noise},signs:{value:atlas},sunDirection:{value:new V(-1,0,0)},moonDirection:{value:new V(1,0,0)},daylight:{value:0.5},twilight:{value:1},moonPhase:{value:.5},solarEclipse:{value:0},lunarEclipse:{value:0}};
 const DAY_MS=600000,MOON_DAYS=8;
-function celestialAt(ms){const total=ms/DAY_MS,day=total-floor(total),phase=((total/MOON_DAYS+.5)%1+1)%1,angle=(day-.25)*TAU,dir=a=>new V(-cos(a),sin(a)*.955,-sin(a)*.297).normalize();const sun=dir(angle),moon=dir(angle+phase*TAU),s=clamp((sun.y+.12)/.35,0,1);return {day,phase,sun,moon,light:s*s*(3-2*s),twilight:Math.exp(-abs(sun.y)*12)}}
+function celestialAt(ms){
+ const total=ms/DAY_MS,day=total-floor(total),cycle=((total%MOON_DAYS)+MOON_DAYS)%MOON_DAYS;
+ const phase=(cycle<4.5?.5+cycle/9:(cycle-4.5)/7)%1,angle=(day-.25)*TAU,dir=a=>new V(-cos(a),sin(a)*.955,-sin(a)*.297).normalize();
+ const sun=dir(angle),moon=dir(angle+phase*TAU),s=clamp((sun.y+.12)/.35,0,1);
+ const event=(d)=>{const t=clamp(1-abs(d)/.05,0,1);return t*t*(3-2*t)};
+ const solar=event(cycle-4.5),lunar=event(min(cycle,MOON_DAYS-cycle));
+ return {day,phase,sun,moon,solar,lunar,light:s*s*(3-2*s)*(1-.86*solar),twilight:Math.exp(-abs(sun.y)*12)}
+}
 let celestial=celestialAt(Date.now());const lunarNames=['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent'];
-function updateCelestial(ms){celestial=celestialAt(ms);uniforms.sunDirection.value.copy(celestial.sun);uniforms.moonDirection.value.copy(celestial.moon);uniforms.daylight.value=celestial.light;uniforms.twilight.value=celestial.twilight;uniforms.moonPhase.value=celestial.phase;}
-function gameClockLabel(){const m=floor(celestial.day*1440);return String(floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+' · '+lunarNames[round(celestial.phase*8)%8]}
+function updateCelestial(ms){celestial=celestialAt(ms);uniforms.sunDirection.value.copy(celestial.sun);uniforms.moonDirection.value.copy(celestial.moon);uniforms.daylight.value=celestial.light;uniforms.twilight.value=celestial.twilight;uniforms.moonPhase.value=celestial.phase;uniforms.solarEclipse.value=celestial.solar;uniforms.lunarEclipse.value=celestial.lunar;}
+function gameClockLabel(){const m=floor(celestial.day*1440);return String(floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+' · '+(celestial.solar>.02?'Solar eclipse':celestial.lunar>.02?'Lunar eclipse':lunarNames[round(celestial.phase*8)%8])}
 const sky=new THREE.Mesh(new THREE.SphereGeometry(1300,22,12),new THREE.ShaderMaterial({
  uniforms,side:THREE.BackSide,depthWrite:false,
  vertexShader:`varying vec3 dir;
  void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec3 dir;uniform sampler2D grain; uniform float clock,daylight,twilight,moonPhase;uniform vec3 sunDirection,moonDirection;
+ fragmentShader:`varying vec3 dir;uniform sampler2D grain; uniform float clock,daylight,twilight,moonPhase,solarEclipse,lunarEclipse;uniform vec3 sunDirection,moonDirection;
  float cloud(vec2 u){return texture2D(grain,u*.00195).x*.51+texture2D(grain,u*.004).x*.25+texture2D(grain,u*.008).x*.15+texture2D(grain,u*.016).x*.09;}
  float rndStar(vec2 n){return fract(sin(dot(n,vec2(127.1,311.7)))*43758.5453);}
  void main(){
@@ -329,17 +336,17 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(1300,22,12),new THREE.ShaderMa
  float stars=step(.986,rndStar(cell))*(1.-smoothstep(.035,.16,length(local)))*smoothstep(.015,.15,h)*(1.-daylight)*(1.-band);
  col+=stars*vec3(.80,.86,1.);
  float sunVisible=smoothstep(-.065,-.012,sunDirection.y);
- col+=vec3(.35,.22,.07)*exp(-sd*7.)*sunVisible;
+ col+=vec3(.35,.22,.07)*exp(-sd*7.)*sunVisible*(1.-.85*solarEclipse);
  col=mix(col,vec3(1.,.98,.73),(1.-smoothstep(.039,.041,sd))*sunVisible);
  float moonVis=smoothstep(-.045,.015,moonDirection.y);
  vec3 right=normalize(cross(vec3(0.,1.,0.),moonDirection));vec3 up=normalize(cross(moonDirection,right));
- vec2 uvMoon=vec2(dot(d,right),dot(d,up))/.032;float rad=dot(uvMoon,uvMoon);
+ vec2 uvMoon=vec2(dot(d,right),dot(d,up))/mix(.032,.044,smoothstep(0.,.2,solarEclipse));float rad=dot(uvMoon,uvMoon);
  float disk=(1.-smoothstep(.94,1.,rad))*step(0.,dot(d,moonDirection));float z=sqrt(max(0.,1.-rad));float ph=moonPhase*6.2831853;
  float terminator=uvMoon.x*sin(ph)-z*cos(ph);
  float illum=smoothstep(-.045,.045,terminator);
  float textureMoon=.74+.26*cloud(uvMoon*175.);
  vec3 moonCol=mix(vec3(.055,.065,.11),vec3(.92,.93,.84)*textureMoon,illum);
- col=mix(col,moonCol,disk*moonVis*(1.-daylight*.46));
+ moonCol=mix(moonCol,vec3(.55,.13,.045)*textureMoon,lunarEclipse*.94);moonCol=mix(moonCol,vec3(.008,.01,.022),solarEclipse);col=mix(col,moonCol,disk*moonVis*mix(1.-daylight*.46,1.,smoothstep(0.,.1,solarEclipse)));col+=vec3(.65,.57,.42)*solarEclipse*exp(-abs(sd-.047)*100.)*.28;
  col+=vec3(.06,.08,.15)*exp(-md*25.)*moonVis*(1.-daylight)*(.5-.5*cos(ph));
  gl_FragColor=vec4(col,1.);}`}));
 sky.renderOrder=10;scene.add(sky);
@@ -1684,7 +1691,7 @@ function rebuildHero(){
  dynamic.remove(hero.group);hero=person(true,save.outfit||0,save.gender);
  hero.group.visible=!driving;if(!driving)walk(hero,feet.x,feet.z,feet.a,0,0,feet.y)
 }
-let vehicleAnim=null,ferrisRide=null,hoverRiding=false;
+let vehicleAnim=null,ferrisRide=null,hoverRiding=false,hoverMount=null;
  const hoverPad={x:132,z:-115,alt:.48,a:PI/2};let mpPadModel=null,mpPadRequest=null;
  const hoverCeiling=max(140,...rects.map(b=>(b.flightH||b.h||6)+25));
  const hover={x:132,z:-115,a:PI/2,v:0,alt:.48,bank:0,pitch:0,viewPitch:.256,turbo:false,first:false,model:buildHoverBike()};dynamic.add(hover.model);syncHover();
@@ -1917,11 +1924,11 @@ function syncHover(){const site=sites.find(s=>s.hover);site.x=mp?hoverPad.x:hove
   const test=(x,z,alt)=>{if(carBikeOverlap(v,x,z,alt)&&hypot(v.x-x,v.z-z)<=hypot(ox-x,oz-z))blocked=true};
   if(hover.model.visible)test(hover.x,hover.z,hover.alt);
   if(mpPadModel?.visible)test(hoverPad.x,hoverPad.z,hoverPad.alt);
-  for(const q of remotePlayers.values()){if(q.target?.ride==='hover')test(q.x,q.z,q.y-.28)}
+  for(const q of remotePlayers.values()){if(q.target?.ride==='hover'){const t=q.target;test(t.mounting?t.bikeX:q.x,t.mounting?t.bikeZ:q.z,t.mounting?t.bikeY:q.y-.28)}}
   if(blocked){v.x=ox;v.z=oz;v.v=v.drift=0;return true}return false
  }
  function multiplayerPadFree(){
-  if(!mp||mp.padFree===false||mpPadRequest||padCarBlocked())return false;
+  if(!mp||mp.padFree===false||mpPadRequest||hoverMount||padCarBlocked())return false;
   if(hoverRiding&&atHoverPad(hover.x,hover.z,hover.alt))return false;
   for(const q of remotePlayers.values()){const t=q.target;if(t?.ride==='hover'&&(atHoverPad(t.x,t.z,t.y)||atHoverPad(q.x,q.z,q.y)))return false}
   return true;
@@ -1931,7 +1938,7 @@ function syncHover(){const site=sites.find(s=>s.hover);site.x=mp?hoverPad.x:hove
  function updateMpHoverPad(){
   const free=multiplayerPadFree(),localAtPad=localBikeAtPad();
   // Each client owns one ridden/parked bike, plus at most one visible shared spare.
-  hover.model.visible=hoverRiding||(!localAtPad||!padCarBlocked())&&(!mp||!localAtPad||free);
+  hover.model.visible=hoverRiding||!!hoverMount||(!localAtPad||!padCarBlocked())&&(!mp||!localAtPad||free);
   if(mp&&free&&(!localAtPad||hoverRiding)){
    if(!mpPadModel){mpPadModel=buildHoverBike();dynamic.add(mpPadModel);mpPadModel.position.set(hoverPad.x,hoverPad.alt,hoverPad.z);mpPadModel.rotation.y=-hoverPad.a}
    mpPadModel.visible=true;
@@ -1939,8 +1946,8 @@ function syncHover(){const site=sites.find(s=>s.hover);site.x=mp?hoverPad.x:hove
   const site=sites.find(s=>s.hover);site.x=mp?hoverPad.x:hover.x;site.z=mp?hoverPad.z:hover.z;
  }
  function hoverNearby(){
-  if(hoverRiding||driving||ferrisRide||feet.fall)return false;
-  if(mp&&multiplayerPadFree()&&nearHoverPadPickup())return true;
+  if(hoverRiding||hoverMount||driving||ferrisRide||feet.fall)return false;
+  if(mp&&multiplayerPadFree()&&nearHoverPadPickup()&&abs(ground(feet.x,feet.z)+feet.y-hoverPad.alt)<1.6)return true;
   return hover.model.visible&&(!mp||!localBikeAtPad())&&dist(feet,hover)<5.5&&abs(hover.alt-ground(feet.x,feet.z)-feet.y)<1.6;
  }
 function spinHoverRotors(model,dt,turbo=false){for(let i=0;i<model.userData.rotors.length;i++){const r=model.userData.rotors[i];r.rotation.y=wrap(r.rotation.y+(i?1:-1)*dt*(turbo?34:19))}}
@@ -1969,11 +1976,54 @@ function hoverDismount(){
  hoverRiding=false;hover.first=false;hover.v=hover.bank=hover.pitch=0;hover.turbo=false;hover.alt=groundY+.23;syncHover();feet.x=spot.x;feet.z=spot.z;feet.v=feet.vy=0;feet.y=max(0,spot.y-ground(spot.x,spot.z));feet.roof=feet.y>1;feet.land=0;feet.a=hover.a;camA=hover.a;hero.group.visible=true;walk(hero,feet.x,feet.z,feet.a,0,0,feet.y);updateMpHoverPad();refreshKeys();inform('Aero Manta parked');return true
 }
 function mountHover(){
+ if(hoverMount)return;
  if(hoverRiding)return hoverDismount();
  if(!hoverNearby()||vehicleAnim||mode)return;
  if(mp&&nearHoverPadPickup()&&multiplayerPadFree()){requestHoverLaunch(false);return}
- beginHoverRide();
+ startHoverMount(false);
  }
+function footBikeBlocked(x,z,y,r=.33){
+ const hit=(bx,bz,alt,a)=>{if(alt>y+1.65||alt<y-1.1)return false;const dx=x-bx,dz=z-bz;return abs(dx*cos(a)+dz*sin(a))<1.25+r&&abs(dx*sin(a)-dz*cos(a))<1.55+r};
+ if(!hoverRiding&&hover.model.visible&&hit(hover.x,hover.z,hover.alt,hover.a))return true;
+ if(mpPadModel?.visible&&hit(hoverPad.x,hoverPad.z,hoverPad.alt,hoverPad.a))return true;
+ for(const q of remotePlayers.values())if(q.bike?.visible&&hit(q.bike.position.x,q.bike.position.z,q.bike.position.y,q.target.mounting?q.target.bikeA:q.a))return true;
+ return false
+}
+function startHoverMount(quick=false){
+ if(hoverMount||hoverRiding)return false;
+ const base=hoverFloor(hover.x,hover.z,hover.alt)-.23,roof=base>ground(hover.x,hover.z)+1,options=[];
+ // Find a clear boarding point outside the rotor and tail footprint.
+ for(const side of [-1,1])for(const rear of [.9,-.9,1.5]){
+  const x=hover.x+cos(hover.a)*side*2.18-sin(hover.a)*rear,z=hover.z+sin(hover.a)*side*2.18+cos(hover.a)*rear,y=roofHeight(x,z,base+.15);
+  if(abs(y-base)>.65||(roof?roofFootBlocked(x,z,y):footBlocked(x,z)))continue;
+  options.push({x,z,y,side,d:hypot(x-feet.x,z-feet.z)})
+ }
+ options.sort((a,b)=>a.d-b.d);
+ const approachClear=spot=>{const n=max(1,Math.ceil(spot.d/.15));for(let i=1;i<=n;i++){const t=i/n,px=mix(feet.x,spot.x,t),pz=mix(feet.z,spot.z,t);if(roof?roofFootBlocked(px,pz,base):footBlocked(px,pz))return false}return true};
+ const spot=quick?options[0]:options.find(approachClear);if(!spot){inform('Find clear space beside the Aero Manta');return false}
+ if(quick){feet.x=spot.x;feet.z=spot.z;feet.y=max(0,spot.y-ground(spot.x,spot.z))}
+ hoverMount={time:0,approach:quick?.16:clamp(spot.d/3.8,.22,1.05),spot,fromX:feet.x,fromZ:feet.z,fromY:ground(feet.x,feet.z)+feet.y,fromA:feet.a,blend:0};
+ feet.v=feet.vy=0;feet.fall=null;feet.roof=roof;feet.land=0;hero.group.visible=true;hover.model.visible=true;hover.v=hover.pitch=hover.bank=0;
+ if(heldWeaponMesh)heldWeaponMesh.visible=false;camA=hover.a;updateMpHoverPad();refreshKeys();return true
+}
+function blendHoverPose(p,amount){
+ const bones=[...p.arms,...p.forearms,...p.legs,...p.shins,p.torsoPivot].filter(Boolean),start=bones.map(b=>b.quaternion.clone());
+ hoverPose(p);for(let i=0;i<bones.length;i++)bones[i].quaternion.slerp(start[i],1-amount)
+}
+function animateHoverMount(dt){
+ const m=hoverMount;if(!m)return;m.time+=dt;
+ const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},u=ease(m.time/m.approach),t=clamp((m.time-m.approach)/1.10,0,1);
+ let y=mix(m.fromY,m.spot.y,u),x=mix(m.fromX,m.spot.x,u),z=mix(m.fromZ,m.spot.z,u),yaw=m.fromA+wrap(hover.a-m.fromA)*u;
+ if(t>0){
+  // Lift above the rotor before crossing it, then lower onto the saddle.
+  const cross=ease((t-.26)/.49),rise=ease(t/.26),settle=ease((t-.75)/.25);
+  x=mix(m.spot.x,hover.x,cross);z=mix(m.spot.z,hover.z,cross);y=mix(m.spot.y,hover.alt+1.12,rise);y=mix(y,hover.alt+.28,settle);yaw=hover.a;m.blend=ease((t-.21)/.79);
+ }
+ feet.x=x;feet.z=z;feet.y=y-ground(x,z);feet.a=yaw;feet.v=t>0?0:3.3;
+ walk(hero,x,z,yaw,feet.v,dt,feet.y);if(t>0){if(hero.torsoPivot)hero.torsoPivot.rotation.x=-.25*sin(PI*t);blendHoverPose(hero,m.blend)}
+ spinHoverRotors(hover.model,dt*.22);
+ if(t>=1){hoverMount=null;beginHoverRide()}
+}
  function beginHoverRide(){
  hoverRiding=true;feet.roof=false;feet.land=0;hover.first=false;hover.viewPitch=.256;hover.v=hover.pitch=0;hover.turbo=false;camA=hover.a;hero.group.visible=true;if(heldWeaponMesh)heldWeaponMesh.visible=false;updateHover(0,neutral());updateMpHoverPad();refreshKeys();inform('Aero Manta • LS down climb · LS up descend · B turbo',4)
 }
@@ -1984,7 +2034,7 @@ function roofHeight(x,z,limit=Infinity,margin=0){
  let y=ground(x,z);for(const b of roofVolumes)if(b.land&&b.top<=limit&&b.top>y&&roofContains(b,x,z,margin))y=b.top;return y
 }
 function hoverFloor(x,z,current){return roofHeight(x,z,current+.05,1.55)+.23}
-function roofFootBlocked(x,z,y){return roofVolumes.some(b=>b.top>y+.12&&roofContains(b,x,z,.33))}
+function roofFootBlocked(x,z,y){return roofVolumes.some(b=>b.top>y+.12&&roofContains(b,x,z,.33))||footBikeBlocked(x,z,y)}
 function hoverObstruction(x,z,alt){
  if(hoverCarBlocked(x,z,alt)||rideFlightBlocked(x,z,alt))return true;
  for(const b of rects)if(!b.roofs&&abs(x-b.x)<b.w+1.3&&abs(z-b.z)<b.l+1.3&&alt<(b.flightH||b.h||6)+.8)return true;
@@ -2012,7 +2062,7 @@ function updateHover(dt,input){
  walk(hero,feet.x,feet.z,feet.a,0,0,feet.y);hoverPose(hero);hero.group.quaternion.copy(hover.model.quaternion);hero.group.visible=!hover.first;
 }
  function switchCar(){
- if(mode||vehicleAnim||feet.fall)return;
+ if(mode||vehicleAnim||hoverMount||feet.fall)return;
  if(hoverRiding||hoverNearby()){mountHover();return}
  if(!driving&&feet.y>.2)return;
  if(ferrisRide||(!driving&&rideNearby())){toggleFerrisRide();return}
@@ -2102,7 +2152,7 @@ function footStaticBlocked(x,z,r){
  return blocked(x,z,r)||coasterTrackBlocked(x,z,r)||footRects.some(b=>abs(x-b.x)<b.w+r&&abs(z-b.z)<b.l+r);
 }
 function footBlocked(x,z,r=.33){
- if(x<WEST-12+r||z<NORTH-12+r||z>SOUTH+12-r||x>(onPier(x,z)?147:71)-r||footStaticBlocked(x,z,r))return true;
+ if(x<WEST-12+r||z<NORTH-12+r||z>SOUTH+12-r||x>(onPier(x,z)?147:71)-r||footStaticBlocked(x,z,r)||footBikeBlocked(x,z,ground(x,z),r))return true;
  for(let v of [...cars,...police.filter(c=>c.model.visible)]){
   if(abs(x-v.x)>4||abs(z-v.z)>4)continue;
   const dx=x-v.x,dz=z-v.z,across=dx*cos(v.a)+dz*sin(v.a),along=-dx*sin(v.a)+dz*cos(v.a);
@@ -2126,6 +2176,7 @@ function unstickFoot(p){
  }
 }
 function safePosition(){
+ hoverMount=null;
  if(ferrisRide){if(ferrisRide.kind==='ferris'){ferrisRide=null;mpLocalRate=1;hero.group.visible=true;feet.x=ferris.boardX;feet.z=ferris.boardZ}else toggleFerrisRide()}
  feet.fall=null;feet.roof=false;feet.land=feet.y=feet.vy=0;
  if(hoverRiding){hoverRiding=false;hover.first=false;hover.v=hover.bank=hover.pitch=0;hover.turbo=false;hover.x=132;hover.z=-115;hover.a=PI/2;hover.alt=.48;syncHover();hero.group.visible=true}
@@ -2706,7 +2757,7 @@ function events(dt){
  if(clock>noticeUntil)by('message').classList.remove('show');
 }
 function interact(){
- if(vehicleAnim||mode||feet.fall)return;
+ if(vehicleAnim||hoverMount||mode||feet.fall)return;
  if(hoverRiding||hoverNearby()){mountHover();return}
  if(feet.roof)return;
  if(ferrisRide){toggleFerrisRide();return}if(!driving&&rideNearby()){toggleFerrisRide();return}if(!near)return;
@@ -2720,6 +2771,7 @@ function interact(){
 }
 function cameraUpdate(dt,input){
  camera.up.set(0,1,0);
+ if(hoverMount){const y=ground(feet.x,feet.z)+feet.y;camera.position.set(hover.x-sin(hover.a)*4.8+cos(hover.a)*5.5,hover.alt+3.7,hover.z+cos(hover.a)*4.8+sin(hover.a)*5.5);camera.lookAt(hover.x,y+1.1,hover.z);camera.updateMatrixWorld();return}
  if(hoverRiding){
   // Independent, unlimited azimuth; releasing the stick leaves the chosen view.
   camA=wrap(camA+(input.look||0)*dt*2.8);
@@ -3092,7 +3144,7 @@ function platePad(pressed,tap,axis,dt){
 const menu=by('menu'),panel=by('panel'),button=(t,act,primary=false,disabled=false)=>'<button data-do="'+act+'" class="'+(primary?'primary':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
 const actions=(...a)=>'<div class="actions">'+a.join('')+'</div>';
 let selection=0;
-function mpSnapshot(){const p=focus();return {name:save.playerName||'Player',x:p.x,z:p.z,y:ground(p.x,p.z)+(driving?0:feet.y),a:p.a,v:p.v,car:!!driving,type:driving?.type||0,color:driving?.color||save.paint,gender:save.gender,outfit:save.outfit||0,ride:hoverRiding?'hover':ferrisRide?.kind||'',seat:ferrisRide?.index||0,rate:mpLocalRate,pitch:hoverRiding?hover.pitch:0,bank:hoverRiding?hover.bank:0,turbo:hoverRiding&&hover.turbo,falling:!driving&&!hoverRiding&&!ferrisRide&&(!!feet.fall||feet.y>.08&&feet.vy<-.5),vy:feet.vy||0,land:feet.land||0}}
+function mpSnapshot(){const p=focus();return {name:save.playerName||'Player',x:p.x,z:p.z,y:ground(p.x,p.z)+(driving?0:feet.y),a:p.a,v:p.v,car:!!driving,type:driving?.type||0,color:driving?.color||save.paint,gender:save.gender,outfit:save.outfit||0,ride:hoverRiding||hoverMount?'hover':ferrisRide?.kind||'',seat:ferrisRide?.index||0,rate:mpLocalRate,pitch:hoverRiding?hover.pitch:0,bank:hoverRiding?hover.bank:0,turbo:hoverRiding&&hover.turbo,mounting:!!hoverMount,mountBlend:hoverMount?.blend||0,bikeX:hover.x,bikeZ:hover.z,bikeY:hover.alt,bikeA:hover.a,falling:!driving&&!hoverRiding&&!ferrisRide&&(!!feet.fall||feet.y>.08&&feet.vy<-.5),vy:feet.vy||0,land:feet.land||0}}
 async function mpRequest(path,data){const res=await fetch(MP_API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(path==='/join'?60000:10000)});let json=await res.json();if(!res.ok)throw Object.assign(new Error(json.error||'Connection failed'),{status:res.status});return json}
 function removePeer(q){if(q.bike)dynamic.remove(q.bike);if(q.model)dynamic.remove(q.model);q.label?.remove()}
 function clearPeers(){for(const q of remotePlayers.values())removePeer(q);remotePlayers.clear();mpRides=null;if(mpPadModel){dynamic.remove(mpPadModel);mpPadModel=null}updateMpHoverPad()}
@@ -3113,8 +3165,8 @@ function updatePeers(dt){
  for(const q of remotePlayers.values()){
   const t=q.target,ride=t.ride&&t.ride!=='hover'?ridePose(t.ride,t.seat):null,p=ride||t,k=dist(q,p)>25?1:min(1,dt*13);
   q.x=mix(q.x,p.x,k);q.z=mix(q.z,p.z,k);q.y=mix(q.y,p.y,k);q.a+=wrap(p.a-q.a)*k;
-  const visible=dist(q,focus())<145;q.model.visible=visible;if(q.bike){q.bike.visible=visible;q.bike.position.set(q.x,q.y-.28,q.z);q.bike.rotation.order='YXZ';q.bike.rotation.set(mix(q.bike.rotation.x,t.pitch||0,k),-q.a,mix(q.bike.rotation.z,t.bank||0,k));spinHoverRotors(q.bike,dt,!!t.turbo)}
-  if(q.avatar){walk(q.avatar,q.x,q.z,q.a,ride||q.bike?0:abs(t.v),dt,q.y-ground(q.x,q.z));if(q.bike){hoverPose(q.avatar);q.avatar.group.quaternion.copy(q.bike.quaternion)}if(!ride&&!q.bike&&(t.falling||t.land>0))fallingPose(q.avatar,t.vy||0,clock,t.land||0);if(ride){seated(q.avatar);if(ride.quaternion){coasterSeated(q.avatar);q.avatar.group.position.set(ride.x,ride.y,ride.z);q.avatar.group.quaternion.copy(ride.quaternion)}}}
+  const visible=dist(q,focus())<145;q.model.visible=visible;if(q.bike){q.bike.visible=visible;q.bike.position.set(t.mounting?t.bikeX:q.x,t.mounting?t.bikeY:q.y-.28,t.mounting?t.bikeZ:q.z);q.bike.rotation.order='YXZ';q.bike.rotation.set(mix(q.bike.rotation.x,t.pitch||0,k),-(t.mounting?t.bikeA:q.a),mix(q.bike.rotation.z,t.bank||0,k));spinHoverRotors(q.bike,dt,!!t.turbo)}
+  if(q.avatar){walk(q.avatar,q.x,q.z,q.a,ride||q.bike&&!t.mounting?0:abs(t.v),dt,q.y-ground(q.x,q.z));if(q.bike){if(t.mounting){blendHoverPose(q.avatar,t.mountBlend||0)}else{hoverPose(q.avatar);q.avatar.group.quaternion.copy(q.bike.quaternion)}}if(!ride&&!q.bike&&(t.falling||t.land>0))fallingPose(q.avatar,t.vy||0,clock,t.land||0);if(ride){seated(q.avatar);if(ride.quaternion){coasterSeated(q.avatar);q.avatar.group.position.set(ride.x,ride.y,ride.z);q.avatar.group.quaternion.copy(ride.quaternion)}}}
   else{q.model.position.set(q.x,q.y+.01,q.z);q.model.rotation.y=-q.a;q.spin-=t.v*dt/shapes[t.type][4];for(const w of q.model.children)if(w.name==='wheel')w.rotation.x=q.spin}
   const v=new V(q.x,q.y+(t.car?2.1:2.2),q.z).project(camera);
   const onscreen=visible&&v.z<1&&abs(v.x)<1&&abs(v.y)<1;q.label.hidden=!onscreen||!!mode;
@@ -3137,7 +3189,7 @@ async function mpTick(){
 }
 function mpLeave(){if(!mp)return;const old=mp;mp=null;clearPeers();mpError='';mpRequest('/leave',{room:old.room,token:old.token}).catch(()=>{});show('multiplayer')}
 function show(view){
- if(vehicleAnim&&view)return;
+ if((vehicleAnim||hoverMount)&&view)return;
  menuLock=true;navDir=navWait=0;mapCursor=null;preventHeld=true;
  mode=view;Object.keys(keys).forEach(k=>keys[k]=false);joystick=[0,0];by('stick').firstChild.style.transform='';selection=0;
  by('overlay').hidden=!mode;by('hud').hidden=!!mode;menu.className=mode;menu.scrollTop=0;by('close').hidden=registrationMode()&&startingCharacter;by('close').blur();
@@ -3169,9 +3221,9 @@ function show(view){
  }else if(mode==='pause'){
  const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Pier ride speed','W','RT (analog, 1–30×)'],['Ferris wheel view','C','L1'],['Coaster view','C','R1'],['Multiplayer','O','D-pad left'],['Flying machine','J','D-pad right'],['Hoverbike climb / descend','Space / Shift','A / X or LS down / up'],['Hoverbike view','C','L1'],['Hoverbike 360° look','Drag mouse','Right stick'],['Hoverbike turbo (hold)','B','B'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
  html='<h2>Nocturnal’s Arcade</h2><h1>Paused</h1><p id="playerDisplay"></p><p>'+save.claimed.length+'/20 cash stashes &nbsp; · &nbsp; '+save.jobs.reduce((a,b)=>a+b,0)+' jobs completed</p>'+
- actions(button('Resume','resume',true),button('Multiplayer','multiplayer'),button('City map','map'),button('Recover car','reset'),button('Ride Vomit Comet','rideCoaster',false,!!job||!!heat||!!ferrisRide||hoverRiding),button('Ride Aero Manta','rideHover',false,!!job||!!heat||!!ferrisRide||hoverRiding))+
+ actions(button('Resume','resume',true),button('Back to main screen','mainScreen'),button('Back to Arcade','arcade'),button('Multiplayer','multiplayer'),button('City map','map'),button('Recover car','reset'),button('Ride Vomit Comet','rideCoaster',false,!!job||!!heat||!!ferrisRide||hoverRiding),button('Ride Aero Manta','rideHover',false,!!job||!!heat||!!ferrisRide||hoverRiding))+
  '<div class="guide">'+mapping.map((r,i)=>r.map(t=>i?'<span>'+t+'</span>':'<b>'+t+'</b>').join('')).join('')+'</div>'+
- actions(button('Edit character','character'),button('Edit plate','plate'),button(save.mute?'Sound on':'Mute','sound'),button('Fullscreen','full'),(location.protocol==='file:'?'':'<a class="download" href="vice-outlaws.html" download="Vice-Outlaws.html">Save offline copy</a>'),button('Return to Arcade','arcade'),job?button('Cancel job','cancel'):'');
+ actions(button('Edit character','character'),button('Edit plate','plate'),button(save.mute?'Sound on':'Mute','sound'),button('Fullscreen','full'),(location.protocol==='file:'?'':'<a class="download" href="vice-outlaws.html" download="Vice-Outlaws.html">Save offline copy</a>'),job?button('Cancel job','cancel'):'');
  }else if(mode==='map'){
   html='<h2>Sunset Bay</h2><h1>City map</h1><div class="mapGrid"><canvas id="bigmap" width="1100" height="1100" aria-label="City map, click to set a waypoint"></canvas><div><p>'+(job?'Finish or cancel your job to change the route.':'Select a job or garage, or tap the map to mark a destination.')+'</p><div class="list">'+sites.map((s,i)=>'<button data-do="route'+i+'" '+(job?'disabled':'')+'><span style="color:'+s.color+'">'+svg(s.icon)+'</span>'+s.name+'<small>'+(s.prize?dollars(s.prize)+' · ':'')+round(dist(focus(),s))+' m</small></button>').join('')+'</div><p>Gold $ = cash stashes ('+save.claimed.length+'/20 found) · Blue cars = parked vehicles · White car = last vehicle · Red/blue P = police · Outward arrows = distant markers; numbers group nearby bearings · Bright ring = current destination</p>'+
  actions(button('Resume','resume',true),job?button('Cancel job','cancel'):waypoint?button('Clear route','clear'):'')+'</div></div>'
@@ -3213,8 +3265,8 @@ function launchHoverAtPad(quick){
  if(padCarBlocked()){inform('Move the car off the Aero Manta landing pad first',3);return}
  if(quick){show('');if(driving){lastCar=driving;driving.v=driving.drift=driving.steer=0;resetTires(driving);syncCar(driving,0);driving=null}}
  hover.x=hoverPad.x;hover.z=hoverPad.z;hover.a=hoverPad.a;hover.alt=hoverPad.alt;hover.v=hover.bank=hover.pitch=0;hover.turbo=false;syncHover();
- if(quick){feet.x=hover.x-2;feet.z=hover.z;feet.y=feet.v=feet.vy=0;hero.group.visible=true}
- beginHoverRide();
+ if(quick){feet.x=hover.x+cos(hover.a)*2.18;feet.z=hover.z+sin(hover.a)*2.18;feet.y=feet.v=feet.vy=0;hero.group.visible=true}
+ startHoverMount(quick);
  }
  async function requestHoverLaunch(quick){
   if(!mp||mpPadRequest)return;
@@ -3222,15 +3274,15 @@ function launchHoverAtPad(quick){
   const active=mp;mpPadRequest=active;updateMpHoverPad();
   try{
    await mpRequest('/launchHover',{room:active.room,token:active.token});
-   if(mp!==active||hoverRiding||job||heat||ferrisRide||vehicleAnim||(!quick&&(driving||!nearHoverPadPickup())))return;
+   if(mp!==active||hoverRiding||hoverMount||job||heat||ferrisRide||vehicleAnim||(!quick&&(driving||!nearHoverPadPickup())))return;
    active.padFree=false;launchHoverAtPad(quick);
   }catch(e){if(mp===active)inform(e.message||'Landing pad unavailable',3)}
   finally{if(mpPadRequest===active)mpPadRequest=null;updateMpHoverPad()}
  }
- function quickHover(){if(hoverRiding){inform('Aero Manta · LS down climb · LS up descend · A/X alternate · B turbo',4);return}if(job||heat||ferrisRide||vehicleAnim||feet.fall){inform('Finish your job, lose police, or exit the ride first',3);return}menuAction('rideHover')}
+ function quickHover(){if(hoverRiding){inform('Aero Manta · LS down climb · LS up descend · A/X alternate · B turbo',4);return}if(job||heat||ferrisRide||vehicleAnim||hoverMount||feet.fall){inform('Finish your job, lose police, or exit the ride first',3);return}menuAction('rideHover')}
 function menuAction(a){
- if(a==='rideHover'){if(job||heat||ferrisRide||vehicleAnim||hoverRiding||feet.fall)return;if(mp){requestHoverLaunch(true);return}launchHoverAtPad(true);return}
- if(a==='rideCoaster'){if(job||heat||ferrisRide||vehicleAnim||feet.fall)return;show('');if(driving){lastCar=driving;driving.v=driving.drift=driving.steer=0;resetTires(driving);syncCar(driving,0);driving=null}feet.x=coaster.boardX;feet.z=coaster.boardZ;feet.y=feet.v=feet.vy=0;hero.group.visible=true;walk(hero,feet.x,feet.z,feet.a,0,0);toggleFerrisRide('coaster');return}
+ if(a==='rideHover'){if(job||heat||ferrisRide||vehicleAnim||hoverRiding||hoverMount||feet.fall)return;if(mp){requestHoverLaunch(true);return}launchHoverAtPad(true);return}
+ if(a==='rideCoaster'){if(job||heat||ferrisRide||vehicleAnim||hoverMount||feet.fall)return;show('');if(driving){lastCar=driving;driving.v=driving.drift=driving.steer=0;resetTires(driving);syncCar(driving,0);driving=null}feet.x=coaster.boardX;feet.z=coaster.boardZ;feet.y=feet.v=feet.vy=0;hero.group.visible=true;walk(hero,feet.x,feet.z,feet.a,0,0);toggleFerrisRide('coaster');return}
  if(a==='multiplayer'){show('multiplayer');return}
  if(a==='mpBack'){show('pause');return}
  if(a==='mpCreate'||a==='mpJoin'){mpJoin(a==='mpCreate');return}
@@ -3255,7 +3307,7 @@ function menuAction(a){
  if(a==='clear'){setWay(null);show('')}
  if(a==='sound'){toggleSound();show('pause')}
  if(a==='full'){try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{show('');inform('Fullscreen unavailable in this browser')})}catch{show('');inform('Fullscreen unavailable in this browser')}}
- if(a==='arcade')location.assign('https://nocturnalkens80s-arcade.onrender.com/');
+ if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=40':'https://nocturnalkens80s-arcade.onrender.com/');return}
  if(a.startsWith('route')){setWay(sites[Number(a.slice(5))]);show('')}
  if(a==='repair'){if(repairVehicle(driving))show('garage');return}
  if(a==='tune'&&!save.tuned&&save.cash>=5000){save.tuned=true;spend(-5000);show('garage');beep(586,.16)}
@@ -3273,7 +3325,7 @@ by('weaponBtn').onclick=()=>{if(!driving&&!vehicleAnim)show('wheel')};
 by('fireBtn').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);keys.KeyG=true};
 by('fireBtn').onlostpointercapture=()=>keys.KeyG=false;
 function action(k){
- if(vehicleAnim)return;
+ if(vehicleAnim||hoverMount)return;
  if(k==='Tab'&&mode==='wheel'){show('');return}
  if(k==='Escape'||k==='KeyP'){show(mode?'':'pause');return}
  if(k==='KeyM'){show(mode==='map'?'':'map');return}
@@ -3477,8 +3529,8 @@ function frame(now){
   for(let i=0;i<pieces;i++){
    clock+=step;boosting=false;slip=false;smokeStep(step);
    updateFerris(step,input);
-   if(vehicleAnim)animateVehicle(step);else if(driving)drive(step,input);else if(hoverRiding)updateHover(step,input);else if(!ferrisRide)onFoot(step,input);
-   combatStep(step,vehicleAnim||ferrisRide||hoverRiding||feet.fall?neutral():input);updatePolice(step);events(step)
+   if(hoverMount)animateHoverMount(step);else if(vehicleAnim)animateVehicle(step);else if(driving)drive(step,input);else if(hoverRiding)updateHover(step,input);else if(!ferrisRide)onFoot(step,input);
+   combatStep(step,hoverMount||vehicleAnim||ferrisRide||hoverRiding||feet.fall?neutral():input);updatePolice(step);events(step)
   }
   updateCity(dt);cameraUpdate(dt,input);updatePeers(dt);updateMpHoverPad();
   if((mapTime-=dt)<=0){plot(ctx);mapTime=.04}
