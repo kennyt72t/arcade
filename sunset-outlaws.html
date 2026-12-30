@@ -167,6 +167,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
  <symbol id="bolt" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M11 1h9l-6.7 8.4h6L5.2 23l4.1-10.6H4Z"/></symbol>
  <symbol id="flag" viewBox="0 0 24 24"><path d="M3 22V3h18v13H4"/><path stroke="none" fill="currentColor" d="M3 3h6v4.33h6V3h6v4.33h-6v4.33h6V16h-6v-4.34H9V16H3v-4.34h6V7.33H3Z"/></symbol>
  <symbol id="crate" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5v10l-10 5-10-5ZM2 7l10 5 10-5M12 12v10M7 4.5l10 5"/></symbol>
+ <symbol id="ferris" viewBox="0 0 24 24"><circle cx="12" cy="10" r="8"/><path d="M12 2v16M4 10h16M6.4 4.4l11.2 11.2M17.6 4.4 6.4 15.6M12 10 5 22h14Z"/></symbol>
  <symbol id="shirt" viewBox="0 0 24 24"><path d="M8 3 2 7l3 5 3-2v11h8V10l3 2 3-5-6-4q-4 5-8 0Z"/></symbol>
  <symbol id="garage" viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13h-4V11H7v10ZM8 14h8M8 18h8"/></symbol>
  <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
@@ -747,6 +748,7 @@ function beach(z){
  for(let n of [-38,18])lamp(10.34,z+n,-1);
  let coast=B.mesh(fixed);details.push(coast)
 }
+const ferris={x:105,y:24,z:-115,r:20,angle:0,rate:1,cabins:[],rotor:null,group:null,boardX:112,boardZ:-115};
 function landscape(){
  B=new Batch();slab(-360,-.006,0,751,990,0x585062,1);
  for(let x=WEST;x<=0;x+=STEP)for(let z=NORTH;z<=SOUTH;z+=STEP){
@@ -809,18 +811,43 @@ function landscape(){
  box(110,.08,-115,80,.33,23,0xba7759,2);
  for(let i=0;i<=16;i++)for(let s of [-1,1])box(70+i*5,.15,-115+s*10.6,.51,2.4,.56,0x905345);
  for(let x of [103,107])for(let s of [-1,1]){beam([x,0,-115+8*s],[x,24,-115],.52,0xd03a68);placeFoot(x,-115+8*s,1.15,1.15)}
- let point=(i,r,x)=>[x,24+r*sin(i*TAU/32),-115+r*cos(i*TAU/32)];
+ // Fixed supports, a separately animated wheel and upright passenger gondolas.
+ box(110,.43,-115,7,.36,5.5,0x9e755c);
+ box(110,.67,-115,5,.12,4.4,0xffbd69);
+ let pier=B.mesh(fixed);layers.push({x:110,z:-115,nearMesh:pier,farMesh:null});
+ ferris.group=new THREE.Group();ferris.group.position.set(ferris.x,ferris.y,ferris.z);dynamic.add(ferris.group);
+ B=new Batch();
+ const point=(i,r,x)=>[x,r*sin(i*TAU/32),r*cos(i*TAU/32)];
  for(let i=0;i<32;i++){
-  for(let x of [104,106]){
+  for(let x of [-1,1]){
    beam(point(i,20,x),point(i+1,20,x),.21,0xffb243,5,8);
-   if(i%2===0)beam([x,24,-115],point(i,20,x),.104,0xffe0b5,5)
+   if(i%2===0){beam([x,0,0],point(i,20,x),.104,0xffe0b5,5);beam(point(i,20,-1),point(i,20,1),.13,0xffdb91,5)}
   }
-  let [x,y,z]=point(i,20,105);
-  if(i%2===0){box(x,y-.48,z,3,2,2,pick(trims));box(x,y-.35,z,3.04,.86,2.03,0x344361)}
  }
- let pier=B.mesh(fixed);layers.push({x:110,z:-115,nearMesh:pier,farMesh:null})
+ rod([-1.5,0,0],[1.5,0,0],.8,.8,0xd03a68,12,8);
+ ferris.rotor=B.mesh(ferris.group);
+ for(let i=0;i<16;i++){
+  const col=pick(trims),cabin=new THREE.Group();ferris.group.add(cabin);B=new Batch();
+  // Open-sided basket with rails and a bench leaves the rider visible.
+  box(0,-1.01,0,3,.16,2.25,col);
+  box(0,-.72,-.89,2.7,.38,.34,0x34314c);
+  box(0,-.27,-1.02,2.9,1,.16,col);
+  box(0,-.8,1.04,2.9,.48,.14,col);
+  for(let x of [-1.4,1.4]){
+   box(x,-.49,0,.14,1.05,2.18,col);
+   beam([x,.04,-1.04],[x,.04,1.04],.07,0xffe5bb);
+   for(let z of [-1.04,1.04])beam([x,.04,z],[x,1.03,z],.05,0xffe5bb);
+  }
+  beam([-1.4,1.03,0],[1.4,1.03,0],.11,0xffe5bb,8);
+  B.mesh(cabin);ferris.cabins.push(cabin)
+ }
+ positionFerris();
 }
 landscape();
+function positionFerris(){
+ ferris.rotor.rotation.x=-ferris.angle;
+ ferris.cabins.forEach((c,i)=>{const a=ferris.angle+i*TAU/ferris.cabins.length;c.position.set(0,ferris.r*sin(a),ferris.r*cos(a))})
+}
 function onPier(x,z){return x>=69&&x<=148&&abs(z+115)<10.5}
 function ground(x,z){
  if(shopLayout&&abs(x-shopLayout.x)<18&&abs(z-shopLayout.z)<17)return .24;
@@ -1447,7 +1474,8 @@ const sites=[
  {x:-480,z:-235,name:'The Getaway',icon:'bolt',color:'#9764ff',prize:3500,seconds:105,points:[[-720,0],[-360,360]],desc:'Get past two checkpoints with the police on your tail. Lose them before time runs out.'},
  {x:-120,z:297,name:'Palm Garage',icon:'garage',color:'#16c4b9'},
  {x:-603,z:-356,name:'Hills Garage',icon:'garage',color:'#16c4b9'},
- {x:-17,z:277,name:'Sunset Style Clothing',icon:'shirt',color:'#e34cb7',clothing:true}
+ {x:-17,z:277,name:'Sunset Style Clothing',icon:'shirt',color:'#e34cb7',clothing:true},
+ {x:ferris.boardX,z:ferris.boardZ,name:'Sol Pier Ferris Wheel',icon:'ferris',color:'#ffb243',ferris:true}
 ];
 const cars=[],walkers=[],loot=[],police=[],officers=[];
 const outfits=['Beach casual','Pink streetwear','Night racer','Sunset tan','Blue denim','Remove outfit (underwear)'];
@@ -1458,7 +1486,7 @@ function rebuildHero(){
  dynamic.remove(hero.group);hero=person(true,save.outfit||0,save.gender);
  hero.group.visible=!driving;if(!driving)walk(hero,feet.x,feet.z,feet.a,0,0,feet.y)
 }
-let vehicleAnim=null;
+let vehicleAnim=null,ferrisRide=null;
 let driving=car(2.6,321,0,0,save.paint),lastCar=driving,feet={x:0,z:0,a:0,v:0,y:0,vy:0};
 hero.group.visible=false;cars.push(driving);
 let focus=()=>driving||feet;
@@ -1592,8 +1620,33 @@ function finishVehicleAnimation(abort=false){
  if(heldWeaponMesh)heldWeaponMesh.visible=true;
  hero.group.rotation.x=0;if(hero.torsoPivot)hero.torsoPivot.rotation.set(0,0,0);camA=v.a;orbit=orbitTime=pitch=0;moved=false;refreshKeys();beep(128,.11)
 }
+function toggleFerrisRide(){
+ if(ferrisRide){
+  ferrisRide=null;ferris.rate=1;feet.x=ferris.boardX;feet.z=ferris.boardZ;feet.v=feet.y=feet.vy=0;
+  walk(hero,feet.x,feet.z,feet.a,0,0);refreshKeys();inform('Back on Sol Pier');return
+ }
+ if(driving||vehicleAnim||mode)return;
+ let index=0;
+ for(let i=1;i<ferris.cabins.length;i++)if(ferris.cabins[i].position.y<ferris.cabins[index].position.y)index=i;
+ ferrisRide={index};feet.v=feet.vy=0;camA=PI/2;pitch=0;hero.group.visible=true;
+ if(heldWeaponMesh)heldWeaponMesh.visible=false;
+ updateFerris(0,{rideThrottle:0});refreshKeys();inform('Ferris wheel • Hold RT to accelerate')
+}
+function updateFerris(dt,input){
+ ferris.rate=ferrisRide?1+9*clamp(input.rideThrottle||0,0,1):1;
+ ferris.angle=(ferris.angle+dt*.105*ferris.rate)%TAU;
+ positionFerris();
+ if(!ferrisRide)return;
+ const cabin=ferris.cabins[ferrisRide.index].position;
+ feet.x=ferris.x;feet.z=ferris.z+cabin.z-.7;
+ feet.y=ferris.y+cabin.y-1.4-ground(feet.x,feet.z);feet.a=PI;feet.v=feet.vy=0;
+ // Seated avatar follows the upright basket without inheriting wheel rotation.
+ walk(hero,feet.x,feet.z,feet.a,0,0,feet.y);
+ for(let i=0;i<2;i++){hero.legs[i].rotation.x=PI/2;hero.shins[i].rotation.x=-PI/2;hero.arms[i].rotation.x=.6;hero.forearms[i].rotation.x=.25}
+}
 function switchCar(){
  if(mode||vehicleAnim)return;
+ if(ferrisRide||(!driving&&dist(feet,{x:ferris.boardX,z:ferris.boardZ})<7)){toggleFerrisRide();return}
  const enter=!driving,v=enter?nearestCar():driving;
  if(!v){inform('Move closer to a car');return}
  if(!enter&&abs(v.v)>5){inform('Slow down to exit');return}
@@ -1699,6 +1752,7 @@ function unstickFoot(p){
  }
 }
 function safePosition(){
+ if(ferrisRide)toggleFerrisRide();
  if(vehicleAnim)finishVehicleAnimation(true);
  let p=focus(),spot=projectRoad(p);
  let v=driving||lastCar;if(v.wreck){v.wreck=false;v.damage=0;v.model.visible=true;v.model.children[0].rotation.set(0,0,0);restoreBody(v)}resetTires(v);
@@ -2209,6 +2263,7 @@ function events(dt){
 }
 function interact(){
  if(vehicleAnim||!near||mode)return;
+ if(near.ferris){if(driving)inform('Get out to ride the Ferris wheel');else if(dist(feet,{x:ferris.boardX,z:ferris.boardZ})<7)toggleFerrisRide();return}
  if(near.clothing){if(driving){inform('Exit your car to enter the store');return}if(!insideShop(feet)){feet.x=-23;feet.z=277;feet.v=0;walk(hero,feet.x,feet.z,feet.a,0,0);if(shopRoof)shopRoof.visible=true}show('clothing');return}
  if(!driving){inform('Get in a car first');return}
  if(heat){inform('Lose the police first');return}
@@ -2216,6 +2271,7 @@ function interact(){
  show(near.prize?'job':'garage')
 }
 function cameraUpdate(dt,input){
+ if(ferrisRide){camA+=input.look*dt*2.2;const c=ferris.cabins[ferrisRide.index].position,y=ferris.y+c.y;camera.position.set(feet.x-sin(camA)*7.8,y+2.65,feet.z+cos(camA)*7.8);camera.lookAt(feet.x,y+.35,feet.z);camera.updateMatrixWorld();return}
  if(vehicleAnim){
   const a=vehicleAnim,v=a.v,p=doorPoint(v,a.side*5.2,3.8),target=doorPoint(v,a.side*.76,0),base=ground(v.x,v.z);
   const dx=p.x-target.x,dz=p.z-target.z;let clip=1;
@@ -2277,15 +2333,15 @@ const tickPath=Array.from({length:48},(_,i)=>{
 by('ticks').innerHTML=tickPath.join('');
 let carLabel='',lastSpeed=-1,initialHints=true;
 function refreshKeys(){
- let items=driving?(padMode?[['RT','Gas'],['LT','Brake / drift'],['X','Camera'],['B','Boost'],['Y','Exit car'],['View','Map']]:[['W A S D','Drive'],['Space','Handbrake'],['Shift','Boost'],['F','Exit car'],['M','Map']]):(padMode?[['LS','Move'],['RS','Look'],['A','Jump'],['B','Sprint'],['Y','Enter']]:[['W A S D','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['F','Enter car']]);
- if(!driving){items.push(padMode?['L1 / RT','Wheel / Fire']:['Tab / G','Wheel / Fire']);if(padMode)items.push(['R1','Use marker'])}
+ let items=ferrisRide?(padMode?[['Y','Exit ride'],['RT','Speed 1–10×'],['RS','Look']]:[['F','Exit ride'],['W','Speed 10×'],['Drag','Look']]):driving?(padMode?[['RT','Gas'],['LT','Brake / drift'],['X','Camera'],['B','Boost'],['Y','Exit car'],['View','Map']]:[['W A S D','Drive'],['Space','Handbrake'],['Shift','Boost'],['F','Exit car'],['M','Map']]):(padMode?[['LS','Move'],['RS','Look'],['A','Jump'],['B','Sprint'],['Y','Enter']]:[['W A S D','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['F','Enter car']]);
+ if(!driving&&!ferrisRide){items.push(padMode?['L1 / RT','Wheel / Fire']:['Tab / G','Wheel / Fire']);if(padMode)items.push(['R1','Use marker'])}
  document.body.classList.toggle('controller',padMode);
  by('keys').innerHTML=items.map(([k,v])=>'<div>'+labelKey(k)+v+'</div>').join('');
- by('weaponHud').hidden=!!driving;by('weaponBtn').textContent=weaponNames[weapon]+' · Wheel';by('dash').hidden=!driving;by('keys').style.opacity=1;initialHints=true;
+ by('weaponHud').hidden=!!driving||!!ferrisRide;by('weaponBtn').textContent=weaponNames[weapon]+' · Wheel';by('dash').hidden=!driving;by('keys').style.opacity=1;initialHints=true;
  by('keys').style.transition='opacity .4s';
  const pad=by('pad').children;
- [pad[0].textContent,pad[1].textContent,pad[2].textContent]=driving?['Exit','Boost','Drift']:['Enter','Sprint','Jump'];
- pad[3].hidden=pad[4].hidden=!driving
+ [pad[0].textContent,pad[1].textContent,pad[2].textContent]=ferrisRide?['Exit','Speed','Look']:driving?['Exit','Boost','Drift']:['Enter','Sprint','Jump'];
+ pad[3].hidden=pad[4].hidden=!driving;pad[1].dataset.key=ferrisRide?'KeyW':'ShiftLeft';pad[2].hidden=!!ferrisRide
 }
 function hud(){
  const p=focus();let mph=round(abs(p.v)*2.237);
@@ -2300,7 +2356,7 @@ function hud(){
  by('nitro').classList.toggle('active',!!boosting);
  for(let i=0;i<5;i++)starBox.children[i].classList.toggle('on',heat>i);
  const text=district(p.x,p.z);if(by('street').lastChild.textContent!==text)by('street').lastChild.textContent=text;
- let details=[];if(driving?.damage>0)details.push('Vehicle damage: '+round(driving.damage)+'%');
+ let details=[];if(ferrisRide)details.push('<b>FERRIS WHEEL · '+ferris.rate.toFixed(1)+'× SPEED</b>'+(padMode?'RT speed · Y exit':'W speed · F exit'));if(driving?.damage>0)details.push('Vehicle damage: '+round(driving.damage)+'%');
  if(driving?.burning)details.push('<b>BURNOUT</b>'+(padMode?'Steer with LS · Release LT to launch':touchDevice?'Steer · Release Brake to launch':'Steer with A / D · Release S to launch'));
  else if(driving?.sliding)details.push('<b>DRIFT</b>');
  if(job){
@@ -2311,7 +2367,9 @@ function hud(){
  if(details.length)status.innerHTML=details.join('');
  let prompt='',key='';
  if(near&&driving){prompt=near.name;key=padMode?'LB':'E'}
- if(!driving&&near?.clothing){prompt=insideShop(p)?'Browse outfits':'Enter Sunset Style';key=padMode?'RB':'E'}
+ if(ferrisRide){prompt='Exit Ferris wheel';key=padMode?'Y':'F'}
+ else if(!driving&&dist(feet,{x:ferris.boardX,z:ferris.boardZ})<7){prompt='Ride Ferris wheel';key=padMode?'Y':'F'}
+ else if(!driving&&near?.clothing){prompt=insideShop(p)?'Browse outfits':'Enter Sunset Style';key=padMode?'RB':'E'}
  else if(!driving){let v=nearestCar();if(v){prompt=v.occupiedPolice?'Pull officer out · Steal Patrol':'Enter '+models[v.type];key=padMode?'Y':'F'}}
  by('nearby').hidden=!prompt||!!vehicleAnim;
  if(prompt&&carLabel!==prompt+key){by('nearby').innerHTML=(touchDevice&&!padMode?'Tap':labelKey(key))+' '+prompt;carLabel=prompt+key}
@@ -2419,7 +2477,8 @@ function plot(c,large=false){
    c.fillStyle=color;c.fill();c.strokeStyle='#fff';c.lineWidth=3;c.stroke();c.restore();
   }else circle(0,0,r,color,'#1b152d',3);
   c.scale(r/20,r/20);c.fillStyle='#fff';c.strokeStyle='#fff';c.lineWidth=3;c.lineCap='round';c.lineJoin='round';
-  if(type==='shirt'){c.beginPath();c.moveTo(-5,-11);c.lineTo(-16,-5);c.lineTo(-11,2);c.lineTo(-7,-1);c.lineTo(-7,12);c.lineTo(7,12);c.lineTo(7,-1);c.lineTo(11,2);c.lineTo(16,-5);c.lineTo(5,-11);c.quadraticCurveTo(0,-4,-5,-11);c.fill()}else if(type==='flag'){
+  if(type==='ferris'){circle(0,-2,10,null,'#fff',2);for(let j=0;j<8;j++){const a=j*TAU/8;c.beginPath();c.moveTo(0,-2);c.lineTo(10*cos(a),-2+10*sin(a));c.stroke()}c.beginPath();c.moveTo(0,-2);c.lineTo(-8,13);c.lineTo(8,13);c.closePath();c.stroke()}
+  else if(type==='shirt'){c.beginPath();c.moveTo(-5,-11);c.lineTo(-16,-5);c.lineTo(-11,2);c.lineTo(-7,-1);c.lineTo(-7,12);c.lineTo(7,12);c.lineTo(7,-1);c.lineTo(11,2);c.lineTo(16,-5);c.lineTo(5,-11);c.quadraticCurveTo(0,-4,-5,-11);c.fill()}else if(type==='flag'){
    c.fillRect(-10,-10,2.5,23);for(let i=0;i<4;i++)for(let j=0;j<3;j++)if((i+j)%2===0)c.fillRect(-8+i*4.7,-10+j*4.7,4.8,4.8)
   }else if(type==='garage'){
    c.beginPath();c.moveTo(-10,9);c.lineTo(-10,-5);c.lineTo(0,-11);c.lineTo(10,-5);c.lineTo(10,9);c.stroke();
@@ -2568,7 +2627,7 @@ function show(view){
     '<div id="plateKeys" hidden>'+[...plateKeys].map(letter=>button(letter,'type'+letter)).join('')+'</div>'+
     actions('<button class="primary" id="plateSave" data-do="plateSave">Drive</button>',button(startingCharacter?'Back':save.plate?'Cancel':'Skip','plateCancel'));
  }else if(mode==='pause'){
- const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
+ const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Ferris wheel speed','W','RT (analog, 1–10×)'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
  html='<h2>Nocturnal’s Arcade</h2><h1>Paused</h1><p id="playerDisplay"></p><p>'+save.claimed.length+'/20 cash stashes &nbsp; · &nbsp; '+save.jobs.reduce((a,b)=>a+b,0)+' jobs completed</p>'+
  actions(button('Resume','resume',true),button('City map','map'),button('Recover car','reset'))+
  '<div class="guide">'+mapping.map((r,i)=>r.map(t=>i?'<span>'+t+'</span>':'<b>'+t+'</b>').join('')).join('')+'</div>'+
@@ -2639,7 +2698,7 @@ function menuAction(a){
 }
 panel.onclick=e=>{let b=e.target.closest('[data-do]');if(b&&!b.disabled)menuAction(b.dataset.do)};
 by('pauseBtn').onclick=()=>show('pause');by('close').onclick=()=>mode==='character'?cancelCharacter():mode==='plate'?cancelPlate():show('');
-by('radar').onclick=()=>show('map');by('nearby').onclick=()=>driving||near?.clothing?interact():switchCar();
+by('radar').onclick=()=>show('map');by('nearby').onclick=()=>ferrisRide?toggleFerrisRide():driving||near?.clothing?interact():switchCar();
 by('audioBtn').onclick=()=>toggleSound();
 by('weaponBtn').onclick=()=>{if(!driving&&!vehicleAnim)show('wheel')};
 by('fireBtn').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);keys.KeyG=true};
@@ -2656,6 +2715,7 @@ function action(k){
   if(k==='Enter'&&document.activeElement.tagName!=='BUTTON')selectButton(0)?.click();
   return
  }
+ if(ferrisRide){if(k==='KeyF')toggleFerrisRide();return}
  if(k==='Tab'&&!driving){show('wheel');return}
  if(k==='KeyF')switchCar();
  if(k==='KeyE')interact();
@@ -2786,6 +2846,7 @@ function readInput(dt){
  }
  prevButtons=pressed;
  if(mode)return neutral();
+ if(ferrisRide)return {...neutral(),rideThrottle:max(btn(7),+held('KeyW'),+held('ArrowUp')),look:axis(2)};
  if(!pressed[0]&&!pressed[1])preventHeld=false;
  const turn=clamp((held('KeyD')||held('ArrowRight'))-(held('KeyA')||held('ArrowLeft'))+axis(0)+joystick[0],-1,1);
  const gas=max(+(held('KeyW')||held('ArrowUp')),driving?trigger(7):-axis(1),driving?0:-joystick[1]);
@@ -2842,8 +2903,9 @@ function frame(now){
   let pieces=max(1,Math.ceil(dt/.016)),step=dt/pieces;
   for(let i=0;i<pieces;i++){
    clock+=step;boosting=false;slip=false;smokeStep(step);
-   if(vehicleAnim)animateVehicle(step);else if(driving)drive(step,input);else onFoot(step,input);
-   combatStep(step,vehicleAnim?neutral():input);updatePolice(step);events(step)
+   updateFerris(step,input);
+   if(vehicleAnim)animateVehicle(step);else if(driving)drive(step,input);else if(!ferrisRide)onFoot(step,input);
+   combatStep(step,vehicleAnim||ferrisRide?neutral():input);updatePolice(step);events(step)
   }
   updateCity(dt);cameraUpdate(dt,input);
   if((mapTime-=dt)<=0){plot(ctx);mapTime=.04}
