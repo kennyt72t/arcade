@@ -303,7 +303,7 @@ const sh=new THREE.WebGLRenderTarget(shSize,shSize,{minFilter:THREE.NearestFilte
 sh.depthTexture=new THREE.DepthTexture(shSize,shSize,THREE.UnsignedIntType);
 const sunCam=new THREE.OrthographicCamera(-56,56,56,-56,1,320);
 const shMat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,colorWrite:false});
-const uniforms={clock:{value:0},shadeMap:{value:sh.depthTexture},shadowPV:{value:new THREE.Matrix4()},grain:{value:noise},signs:{value:atlas},sunDirection:{value:new V(-1,0,0)},moonDirection:{value:new V(1,0,0)},daylight:{value:0.5},twilight:{value:1},moonPhase:{value:.5},solarEclipse:{value:0},lunarEclipse:{value:0},rainAmount:{value:0},snowAmount:{value:0},snowCover:{value:0}};
+const uniforms={clock:{value:0},shadeMap:{value:sh.depthTexture},shadowPV:{value:new THREE.Matrix4()},grain:{value:noise},signs:{value:atlas},sunDirection:{value:new V(-1,0,0)},moonDirection:{value:new V(1,0,0)},daylight:{value:0.5},twilight:{value:1},moonPhase:{value:.5},solarEclipse:{value:0},lunarEclipse:{value:0},rainAmount:{value:0},snowAmount:{value:0},snowCover:{value:0},eclipseGround:{value:new THREE.Vector4(0,0,230,0)},eclipseClearDaylight:{value:1}};
 const DAY_MS=600000,MOON_DAYS=8,ECLIPSE_HALF_MS=DAY_MS*.05,ECLIPSE_WARN_MS=300000;
 const SEASON_MS=DAY_MS,SEASON_NAMES=['Spring','Summer','Autumn','Winter'];
 const smoothSeason=(a,b,x)=>{const q=clamp((x-a)/(b-a),0,1);return q*q*(3-2*q)};
@@ -331,7 +331,12 @@ function celestialAt(ms){
  return {day,phase,sun,moon,solar,lunar,light:s*s*(3-2*s)*(1-.86*solar),twilight:Math.exp(-abs(sun.y)*12)}
 }
 let celestial=celestialAt(Date.now());const lunarNames=['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent'];
-function updateCelestial(ms){celestial=celestialAt(ms);uniforms.sunDirection.value.copy(celestial.sun);uniforms.moonDirection.value.copy(celestial.moon);uniforms.daylight.value=celestial.light;uniforms.twilight.value=celestial.twilight;uniforms.moonPhase.value=celestial.phase;uniforms.solarEclipse.value=celestial.solar;uniforms.lunarEclipse.value=celestial.lunar;}
+function eclipseFootprint(ms,solar){
+ const period=DAY_MS*MOON_DAYS,mid=DAY_MS*4.5;const offset=((ms%period)+period)%period-mid;
+ const progress=clamp((offset+ECLIPSE_HALF_MS)/(2*ECLIPSE_HALF_MS),0,1);
+ return {x:-1030+1430*progress,z:-245+490*progress,radius:225,strength:solar};
+}
+function updateCelestial(ms){celestial=celestialAt(ms);uniforms.sunDirection.value.copy(celestial.sun);uniforms.moonDirection.value.copy(celestial.moon);uniforms.daylight.value=celestial.light;uniforms.twilight.value=celestial.twilight;uniforms.moonPhase.value=celestial.phase;uniforms.solarEclipse.value=celestial.solar;uniforms.lunarEclipse.value=celestial.lunar;const footprint=eclipseFootprint(ms,celestial.solar);uniforms.eclipseGround.value.set(footprint.x,footprint.z,footprint.radius,footprint.strength);const clear=clamp((celestial.sun.y+.12)/.35,0,1);uniforms.eclipseClearDaylight.value=clear*clear*(3-2*clear);}
 function gameClockLabel(){const m=floor(celestial.day*1440);return String(floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+' · '+(celestial.solar>.02?'Solar eclipse':celestial.lunar>.02?'Lunar eclipse':lunarNames[round(celestial.phase*8)%8])}
 const sky=new THREE.Mesh(new THREE.SphereGeometry(1300,22,12),new THREE.ShaderMaterial({
  uniforms,side:THREE.BackSide,depthWrite:false,
@@ -380,7 +385,7 @@ const mat=new THREE.ShaderMaterial({
  c=tint; k=kind; vuv=uv;sv=shadowPV*w;gl_Position=projectionMatrix*viewMatrix*w;}`,
  fragmentShader:`
  varying vec3 p,n,c;varying float k;varying vec2 vuv;varying vec4 sv;
- uniform sampler2D shadeMap; uniform sampler2D grain; uniform sampler2D signs;uniform float clock,daylight,twilight,rainAmount,snowAmount,snowCover;uniform vec3 sunDirection,moonDirection;
+ uniform sampler2D shadeMap; uniform sampler2D grain; uniform sampler2D signs;uniform float clock,daylight,twilight,rainAmount,snowAmount,snowCover,eclipseClearDaylight;uniform vec3 sunDirection,moonDirection;uniform vec4 eclipseGround;
  float shadow(vec3 sc){
  if(max(abs(sc.x),abs(sc.y))>.997)return 1.;
  vec2 uv=sc.xy*.5+.5;float ref=sc.z*.5+.5-.00052;
@@ -392,11 +397,19 @@ const mat=new THREE.ShaderMaterial({
  #endif
  }
  void main(){
+ // World-space umbra and penumbra projected onto city surfaces.
+ float moonShadow=0.;
+ if(eclipseGround.w>0.){
+  vec2 groundPoint=p.xz-p.y*sunDirection.xz/max(sunDirection.y,.1);
+  float distanceToShadow=length(groundPoint-eclipseGround.xy);
+  moonShadow=1.-smoothstep(eclipseGround.z*.76,eclipseGround.z*1.14,distanceToShadow);
+ }
+ float groundLight=mix(daylight,eclipseClearDaylight,eclipseGround.w*(1.-moonShadow));
  vec3 norm=normalize(n);if(!gl_FrontFacing)norm=-norm;
  vec3 ray=p-cameraPosition; float d=length(ray); ray/=d;
  vec3 sun=normalize(sunDirection);
  float light=max(dot(norm,sun),0.);
- float lit=1.;if(d<83. && k<7.5&&daylight>.15)lit=shadow(sv.xyz);
+ float lit=1.;if(d<83. && k<7.5&&groundLight>.15)lit=shadow(sv.xyz);
  float fres=pow(1.-abs(dot(norm,ray)),3.);
  vec3 base=c; float reflection=0.;
  if(k>.5&&k<1.5){
@@ -417,7 +430,7 @@ const mat=new THREE.ShaderMaterial({
  float edge=step(.055,w.x)*step(.09,w.y)*step(w.y,.97)*step(w.x,.98);
  vec3 window=mix(base*.53+vec3(.02,.05,.18),base+vec3(.06,.095,.08),.32+.4*hash+.24*norm.x);
  window+=vec3(.29,.1,.05)*smoothstep(.0,.8,ray.y);
- if(hash>(.55+daylight*.261))window=mix(vec3(1.,.59,.29),vec3(1.,.88,.6),w.x*.4+w.y*.56);
+ if(hash>(.55+groundLight*.261))window=mix(vec3(1.,.59,.29),vec3(1.,.88,.6),w.x*.4+w.y*.56);
  base=mix(base*.5,window,edge);
  }else if(k>3.5&&k<4.5){
  float rip=texture2D(grain,p.xz*vec2(.039,.004)+clock*.006).r;
@@ -438,18 +451,19 @@ const mat=new THREE.ShaderMaterial({
  float up=smoothstep(.42,.93,norm.y);float cover=max(snowAmount,snowCover);
  if(k>.5&&k<2.5){float patches=texture2D(grain,p.xz*.067).r;float puddle=smoothstep(.48,.69,patches)*rainAmount*up;base=mix(base,base*.63,puddle);base=mix(base,vec3(.72,.79,.86),cover*up*mix(.38,.86,smoothstep(.35,.63,patches))*(k<1.5?.70:1.));}
  if(abs(k-4.)>.5&&k<7.5&&p.y>3.)base=mix(base,vec3(.79,.83,.88),cover*up*.72);if(k>6.5&&k<7.5&&p.y<3.)base=mix(base,vec3(.78,.85,.9),cover*up*.78);
- vec3 amb=mix(vec3(.22,.25,.38),vec3(.62,.66,.75),daylight)+vec3(.10,.08,.09)*norm.y;
- vec3 direct=mix(vec3(.69,.72,.83),vec3(.91,.53,.24),twilight)*daylight;
+ vec3 amb=mix(vec3(.22,.25,.38),vec3(.62,.66,.75),groundLight)+vec3(.10,.08,.09)*norm.y;
+ vec3 direct=mix(vec3(.69,.72,.83),vec3(.91,.53,.24),twilight)*groundLight;
  vec3 color=base*(amb+direct*light*lit)+vec3(.027,.026,.053)*(1.-light*lit);
  if(k<.5||abs(k-3.)<.5)color*=.85+.15*smoothstep(.0,3.,p.y);
- if(abs(k-3.)<.5)color=mix(color,base,mix(.18,.32,daylight));
- if(abs(k-1.)<.5){color+=reflection*vec3(1.,.5,.22)*(.26+lit*.74)*daylight;float sheen=pow(1.-abs(dot(ray,norm)),2.5);color+=rainAmount*up*sheen*vec3(.13,.19,.25)*(.35+.65*daylight);}
- if(abs(k-4.)<.5)color=base*mix(vec3(.22,.28,.44),vec3(1.),daylight);if(k>7.5)color=base;
+ if(abs(k-3.)<.5)color=mix(color,base,mix(.18,.32,groundLight));
+ if(abs(k-1.)<.5){color+=reflection*vec3(1.,.5,.22)*(.26+lit*.74)*groundLight;float sheen=pow(1.-abs(dot(ray,norm)),2.5);color+=rainAmount*up*sheen*vec3(.13,.19,.25)*(.35+.65*groundLight);}
+ if(abs(k-4.)<.5)color=base*mix(vec3(.22,.28,.44),vec3(1.),groundLight);if(k>7.5)color=base;
  if(abs(k-9.)<.5)color=texture2D(signs,vuv).rgb;
  if(abs(k-6.)<.5) color+=vec3(.11,.015,.005)*base;
+ if(k<7.5)color*=mix(vec3(1.),vec3(.59,.65,.78),moonShadow*eclipseGround.w);
  float fog=1.-exp(-max(0.,d-14.)*(.00348+rainAmount*.0045+snowAmount*.003));if(abs(k-4.)<.5)fog*=.46;if(k>9.5)fog*=.80;
- vec3 haze=mix(vec3(.063,.088,.19),mix(vec3(.73,.83,.93),vec3(1.,.64,.54),twilight),daylight);
- haze=mix(haze,mix(vec3(.10,.13,.19),vec3(.61,.66,.71),daylight),max(rainAmount,snowAmount)*.75);color=mix(color,haze,fog*.96);
+ vec3 haze=mix(vec3(.063,.088,.19),mix(vec3(.73,.83,.93),vec3(1.,.64,.54),twilight),groundLight);
+ haze=mix(haze,mix(vec3(.10,.13,.19),vec3(.61,.66,.71),groundLight),max(rainAmount,snowAmount)*.75);color=mix(color,haze,fog*.96);
  gl_FragColor=vec4(color,1.);}`});
 const colCache=new Map();
 function rgb(c){
@@ -529,7 +543,7 @@ function makePrecipitation(isSnow){
 const rainParticles=makePrecipitation(false),snowParticles=makePrecipitation(true);
 function updateWeather(now,time){
  season=seasonAt(now);activeTornado=tornadoAt(now,weatherMode);weather=weatherAt(now,weatherMode,max(celestial.solar,celestial.lunar));uniforms.rainAmount.value=weather.rain;uniforms.snowAmount.value=weather.snow;uniforms.snowCover.value=season.snowCover;updateSeasonScenery(now,time);
- uniforms.daylight.value=celestial.light*(1-.27*weather.rain-.13*weather.snow);
+ uniforms.daylight.value=celestial.light*(1-.27*weather.rain-.13*weather.snow);uniforms.eclipseClearDaylight.value*=1-.27*weather.rain-.13*weather.snow;
  precipitation.visible=max(weather.rain,weather.snow,season.falling)>.005||!!activeTornado;
  rainParticles.visible=weather.rain>.005;snowParticles.visible=weather.snow>.005;
  for(const [obj,intensity] of [[rainParticles,weather.rain],[snowParticles,weather.snow]]){obj.material.uniforms.weatherTime.value=time;obj.material.uniforms.intensity.value=intensity;obj.geometry.setDrawRange(0,(slow||reduced?Math.floor(obj.geometry.attributes.position.count*.55):obj.geometry.attributes.position.count)&(obj===rainParticles?~1:~0))}
@@ -538,7 +552,7 @@ let lastShadow={x:999,z:999},shadowTime=0;
 function renderWorld(pos,time){
  uniforms.clock.value=time;const now=Date.now();updateCelestial(now);updateWeather(now,time);
  sky.position.copy(camera.position);
- if(celestial.light>.15&&(dist(lastShadow,pos)>14||now-shadowTime>6000)){shadowTime=now;
+ if(uniforms.eclipseClearDaylight.value>.15&&(dist(lastShadow,pos)>14||now-shadowTime>6000)){shadowTime=now;
   lastShadow={x:pos.x,z:pos.z};
   sky.visible=dynamic.visible=shadows.visible=precipitation.visible=false;
   scene.overrideMaterial=shMat;
