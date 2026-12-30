@@ -117,6 +117,17 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
 #nitro strong{font-size:1.02em;line-height:1;letter-spacing:.02em;transform:skew(-7deg);text-shadow:1px 2px 3px #130d2c}
 #nitro.active strong{color:#54ffff}
 #overlay:has(.plate){background:linear-gradient(#100c2180,#100c2121 60%,transparent);backdrop-filter:none;align-items:start;padding-top:clamp(16px,8vh,100px)}
+#menu.character{width:min(94vw,520px);padding:24px 28px;text-align:center;max-height:94dvh}
+#menu.character h1{font-size:clamp(30px,5vh,43px);margin:6px 0 17px}
+#menu.character label{display:block;font:15px/1.4 Arial,sans-serif;color:#e2d9ed;margin-top:15px}
+#menu.character #driverName{background:#17142e;color:white;border:2px solid #766589;box-shadow:none;font-size:27px;text-transform:none;margin:8px auto 12px}
+#menu.character #driverName::placeholder{color:#a49ab6}
+#characterChoices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#panel #characterChoices button{padding:15px 8px;display:grid;justify-items:center;gap:8px}
+#panel #characterChoices button[aria-pressed=true]{border-color:var(--cyan);background:#16484d;box-shadow:0 0 0 1px var(--cyan)}
+#characterChoices svg{width:34px;height:34px}
+#menu.character .actions{margin-top:13px}
+@media(max-height:600px){#menu.character{padding:12px 18px}#menu.character h1{margin:3px 0 8px}#panel #characterChoices button{padding:5px}#characterChoices svg{width:22px;height:22px}#menu.character label{margin-top:7px}#menu.character #driverName{font-size:21px;margin:5px auto}}
 #menu.plate{width:min(93vw,485px);padding:24px 28px;max-height:86dvh;text-align:center;box-shadow:0 12px 40px #17092b66}
 #menu.plate h1{font-size:clamp(31px,4.6vh,43px);margin:5px 0 12px}
 #menu.plate #close{top:13px;right:12px;width:30px;height:30px}
@@ -1251,13 +1262,14 @@ function forms(rows,color,steps=12){
   }
  }
 }
-function person(player=false,outfit=0){
+function person(player=false,outfit=0,gender='female'){
+ const female=player&&gender!=='male';
  let group=new THREE.Group(),arms=[],legs=[],forearms=[],shins=[];
- const skin=player?0xeab78c:pick([0x92583e,0xd69765,0xf5bd97,0x714530]),shirt=player?[0x10c4b9,0xe84d96,0x252240,0xf3c8a5,0x386ed4][outfit]||0x10c4b9:pick([0xfce8c1,0xeb5451,0xff85b9,0x27213b,0x3162bf,0x36af89,0xffb125]),pants=player?[0x262239,0x40314a,0xe3e7ef,0x8d5749,0x263b74][outfit]||0x262239:pick([0x385172,0x362b3f,0xffdfc5]),hair=player?0xf5c55c:pick([0x342232,0x492b22,0x221828]);
+ const skin=player?0xeab78c:pick([0x92583e,0xd69765,0xf5bd97,0x714530]),shirt=player?[0x10c4b9,0xe84d96,0x252240,0xf3c8a5,0x386ed4][outfit]||0x10c4b9:pick([0xfce8c1,0xeb5451,0xff85b9,0x27213b,0x3162bf,0x36af89,0xffb125]),pants=player?[0x262239,0x40314a,0xe3e7ef,0x8d5749,0x263b74][outfit]||0x262239:pick([0x385172,0x362b3f,0xffdfc5]),hair=player?(female?0xf5c55c:0x342526):pick([0x342232,0x492b22,0x221828]);
  const n=player?22:10,detail=player?14:8;
  B=new Batch();
  forms([[.785,.08,.075],[.844,.179,.126],[.921,.192,.128],[1.01,.176,.117]],pants,n);
- forms(player?[[.906,.188,.129],[.932,.21,.143],[1.035,.155,.119],[1.143,.163,.129],[1.288,.208,.171,0,-.026],[1.368,.202,.125],[1.41,.184,.106],[1.442,.103,.093],[1.443,.067,.075]]:[[.906,.178,.126],[.932,.205,.144],[1.035,.187,.132],[1.143,.196,.142],[1.288,.239,.153,0,-.009],[1.368,.242,.13],[1.41,.217,.111],[1.442,.103,.093],[1.443,.067,.075]],shirt,n);
+ forms(female?[[.906,.188,.129],[.932,.21,.143],[1.035,.155,.119],[1.143,.163,.129],[1.288,.208,.171,0,-.026],[1.368,.202,.125],[1.41,.184,.106],[1.442,.103,.093],[1.443,.067,.075]]:[[.906,.178,.126],[.932,.205,.144],[1.035,.187,.132],[1.143,.196,.142],[1.288,.239,.153,0,-.009],[1.368,.242,.13],[1.41,.217,.111],[1.442,.103,.093],[1.443,.067,.075]],shirt,n);
  forms([[1.394,.09,.087],[1.478,.072,.081],[1.548,.089,.086]],skin,detail);
  forms([[1.49,.051,.069,0,-.032],[1.516,.094,.106,0,-.03],[1.563,.121,.132,0,-.014],[1.632,.144,.144],[1.72,.142,.152],[1.775,.116,.137],[1.815,.066,.079],[1.83,.008,.008]],skin,n);
  pod(0,1.606,-.143,.024,.034,.027,skin,0,detail,5);
@@ -1270,7 +1282,7 @@ function person(player=false,outfit=0){
  beam([-.018,1.661,-.148],[.018,1.661,-.148],.009,dark,5);
  pod(0,1.699,.047,.151,.143,.151,hair,0,detail,8);
  pod(0,1.757,-.026,.152,.102,.144,hair,0,detail,7);
- if(player){
+ if(female){
   pod(0,1.55,.105,.158,.283,.112,hair,0,22,12);
   for(let side of [-1,1]){
    pod(side*.127,1.467,.067,.055,.249,.078,0xefb958,0,14,8);
@@ -1278,7 +1290,7 @@ function person(player=false,outfit=0){
    pod(side*.115,1.737,-.07,.062,.099,.10,0xffdf85,0,12,8);
   }
   if(outfit===0)forms([[1.396,.105,.096],[1.439,.119,.11],[1.461,.104,.101]],tint(shirt,.73),16);
- }else if((seed>>>4)%3===1){
+ }else if(!player&&(seed>>>4)%3===1){
   pod(0,1.617,.119,.14,.213,.104,hair,0,10,6);
   pod(0,1.797,.139,.098,.099,.089,hair,0,9,6);
  }
@@ -1287,7 +1299,7 @@ function person(player=false,outfit=0){
   B=new Batch();
   forms([[-.31,.056,.061,.028*s],[-.224,.076,.074,s*.023],[-.12,.077,.078,.017*s],[-.04,.068,.069]],skin,detail);
   forms([[-.189,.089,.096,s*.025],[-.15,.092,.102,s*.021],[-.05,.096,.104],[.009,.087,.095],[.054,.062,.068], [.067,.013,.022]],shirt,detail);
-  let arm=B.mesh(group);arm.position.set(s*.218,1.337,0);arms.push(arm);
+  let arm=B.mesh(group);arm.position.set(s*(player&&!female?.245:.218),1.337,0);arms.push(arm);
   B=new Batch();
   forms([[-.262,.041,.042],[-.179,.047,.052],[-.087,.065,.065],[-.021,.062,.063],[.035,.037,.04]],skin,detail);
   pod(0,-.29,-.007,.047,.078,.052,skin,0,detail,6);
@@ -1337,7 +1349,11 @@ const cars=[],walkers=[],loot=[],police=[];
 const outfits=['Beach casual','Pink streetwear','Night racer','Sunset tan','Blue denim'];
 const weaponNames=['Unarmed','Pistol','Machine gun','Grenades'];let weapon=0,fireWait=0;
 const insideShop=p=>p.x>-54&&p.x<-19&&abs(p.z-277)<16;
-let hero=person(true,save.outfit||0);
+let hero=person(true,save.outfit||0,save.gender);
+function rebuildHero(){
+ dynamic.remove(hero.group);hero=person(true,save.outfit||0,save.gender);
+ hero.group.visible=!driving;if(!driving)walk(hero,feet.x,feet.z,feet.a,0,0,feet.y)
+}
 let driving=car(2.6,321,0,0,save.paint),lastCar=driving,feet={x:0,z:0,a:0,v:0,y:0,vy:0};
 hero.group.visible=false;cars.push(driving);
 let focus=()=>driving||feet;
@@ -2152,7 +2168,24 @@ function plot(c,large=false){
  }
 }
 const plateKeys='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-let letterPosition=0;
+let letterPosition=0,startingCharacter=true,chosenGender='female';
+function chooseGender(gender){
+ chosenGender=gender==='male'?'male':'female';
+ for(const g of ['male','female'])by('choose-'+g)?.setAttribute('aria-pressed',String(chosenGender===g));
+}
+function cleanName(value){return Array.from(value.replace(/[\u0000-\u001f\u007f]/g,'')).slice(0,24).join('')}
+function editCharacterName(){const field=by('driverName');if(field)field.value=cleanName(field.value)}
+function cancelCharacter(){if(!startingCharacter)show('pause')}
+function acceptCharacter(){
+ const name=cleanName(by('driverName').value).trim()||'Nocturnal';
+ const changed=save.gender!==chosenGender;
+ save.gender=chosenGender;save.playerName=name;
+ if(!save.plate){save.plate=cleanPlate(name).trim()||'NOCTURNAL';paintPlate()}
+ persist();if(changed)rebuildHero();
+ const first=startingCharacter;startingCharacter=false;show('');preventHeld=true;
+ if(first)inform('Welcome, '+name);
+}
+const registrationMode=()=>mode==='plate'||mode==='character';
 function cleanPlate(text){
  return text.toUpperCase().replace(/[^A-Z0-9 -]/g,'').replace(/ +/g,' ').slice(0,10)
 }
@@ -2179,8 +2212,8 @@ function plateController(){
  }
 }
 function platePad(pressed,tap,axis,dt){
- if(tap(1)){show('');return}
- if(tap(3)||tap(9)){acceptPlate();return}
+ if(tap(1)){if(mode==='character')cancelCharacter();else show('');return}
+ if(tap(3)||tap(9)){if(mode==='character')acceptCharacter();else acceptPlate();return}
  const dx=axis(0),dy=axis(1);
  let dir=pressed[12]?-9:pressed[13]?9:pressed[14]?-1:pressed[15]?1:
   max(abs(dx),abs(dy))<.5?0:abs(dx)>abs(dy)?Math.sign(dx):9*Math.sign(dy);
@@ -2194,8 +2227,8 @@ function platePad(pressed,tap,axis,dt){
  if(tap(2))field.value=field.value.slice(0,-1);
  if(tap(0))field.value+=plateKeys[letterPosition];
  if(tap(5))field.value+=' ';
- if(tap(4))field.value+='-';
- editPlate()
+ if(tap(4)){if(mode==='character')chooseGender(chosenGender==='male'?'female':'male');else field.value+='-'}
+ if(mode==='character')editCharacterName();else editPlate()
 }
 
 const menu=by('menu'),panel=by('panel'),button=(t,act,primary=false,disabled=false)=>'<button data-do="'+act+'" class="'+(primary?'primary':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
@@ -2204,10 +2237,19 @@ let selection=0;
 function show(view){
  menuLock=true;navDir=navWait=0;mapCursor=null;preventHeld=true;
  mode=view;Object.keys(keys).forEach(k=>keys[k]=false);joystick=[0,0];by('stick').firstChild.style.transform='';selection=0;
- by('overlay').hidden=!mode;by('hud').hidden=!!mode;menu.className=mode;menu.scrollTop=0;by('close').blur();
+ by('overlay').hidden=!mode;by('hud').hidden=!!mode;menu.className=mode;menu.scrollTop=0;by('close').hidden=mode==='character'&&startingCharacter;by('close').blur();
  if(!mode){panel.innerHTML='';if(document.activeElement?.tagName==='BUTTON')document.activeElement.blur();return}
  let html='';
- if(mode==='plate'){
+ if(mode==='character'){
+  letterPosition=0;chosenGender=save.gender==='male'?'male':'female';
+  html='<h2>Sunset Outlaws</h2><h1>Choose your character</h1>'+
+   '<div id="characterChoices" role="group" aria-label="Character">'+
+   '<button id="choose-male" data-do="genderMale" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="16" cy="9" r="5"/><path d="M5 29v-4a11 11 0 0 1 22 0v4"/></svg>Male</button>'+
+   '<button id="choose-female" data-do="genderFemale" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="16" cy="10" r="5"/><path d="M8 15V10a8 8 0 0 1 16 0v5M6 29v-4a10 10 0 0 1 20 0v4"/></svg>Female</button></div>'+
+   '<label for="driverName">Your name</label><input id="driverName" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Enter your name">'+
+   '<div id="plateKeys" hidden>'+[...plateKeys].map(letter=>button(letter,'type'+letter)).join('')+'</div>'+
+   actions(button(startingCharacter?'Start game':'Save character','characterSave',true),startingCharacter?'':button('Cancel','characterCancel'));
+ }else if(mode==='plate'){
   letterPosition=0;
   html='<h2>Sunset Bay &nbsp; / &nbsp; Driver registration</h2><h1>Your license plate</h1>'+
     '<label for="driverName">What name do you want on your plate?</label>'+
@@ -2217,10 +2259,10 @@ function show(view){
     actions('<button class="primary" id="plateSave" data-do="plateSave">Drive</button>',button(save.plate?'Cancel':'Skip','resume'));
  }else if(mode==='pause'){
  const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Use marker','E','LB (L1)'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','RB'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
- html='<h2>Nocturnal’s Arcade</h2><h1>Paused</h1><p>'+save.claimed.length+'/20 cash stashes &nbsp; · &nbsp; '+save.jobs.reduce((a,b)=>a+b,0)+' jobs completed</p>'+
+ html='<h2>Nocturnal’s Arcade</h2><h1>Paused</h1><p id="playerDisplay"></p><p>'+save.claimed.length+'/20 cash stashes &nbsp; · &nbsp; '+save.jobs.reduce((a,b)=>a+b,0)+' jobs completed</p>'+
  actions(button('Resume','resume',true),button('City map','map'),button('Recover car','reset'))+
  '<div class="guide">'+mapping.map((r,i)=>r.map(t=>i?'<span>'+t+'</span>':'<b>'+t+'</b>').join('')).join('')+'</div>'+
- actions(button('Edit plate','plate'),button(save.mute?'Sound on':'Mute','sound'),button('Fullscreen','full'),(location.protocol==='file:'?'':'<a class="download" href="sunset-outlaws.html" download="Sunset-Outlaws.html">Save offline copy</a>'),button('Return to Arcade','arcade'),job?button('Cancel job','cancel'):'');
+ actions(button('Edit character','character'),button('Edit plate','plate'),button(save.mute?'Sound on':'Mute','sound'),button('Fullscreen','full'),(location.protocol==='file:'?'':'<a class="download" href="sunset-outlaws.html" download="Sunset-Outlaws.html">Save offline copy</a>'),button('Return to Arcade','arcade'),job?button('Cancel job','cancel'):'');
  }else if(mode==='map'){
   html='<h2>Sunset Bay</h2><h1>City map</h1><div class="mapGrid"><canvas id="bigmap" width="1100" height="1100" aria-label="City map, click to set a waypoint"></canvas><div><p>'+(job?'Finish or cancel your job to change the route.':'Select a job or garage, or tap the map to mark a destination.')+'</p><div class="list">'+sites.map((s,i)=>'<button data-do="route'+i+'" '+(job?'disabled':'')+'><span style="color:'+s.color+'">'+svg(s.icon)+'</span>'+s.name+'<small>'+(s.prize?dollars(s.prize)+' · ':'')+round(dist(focus(),s))+' m</small></button>').join('')+'</div><p>Gold $ = cash stashes ('+save.claimed.length+'/20 found) · Blue cars = parked vehicles · White car = last vehicle · Red/blue P = police · Outward arrows = distant markers; numbers group nearby bearings · Bright ring = current destination</p>'+
  actions(button('Resume','resume',true),job?button('Cancel job','cancel'):waypoint?button('Clear route','clear'):'')+'</div></div>'
@@ -2242,12 +2284,13 @@ function show(view){
    placeMarker(p)
   }
  }
- if(mode==='plate'){
-   const field=by('driverName');field.value=save.plate||'';
-   field.oninput=editPlate;
+ if(mode==='pause')by('playerDisplay').textContent=save.playerName||'Nocturnal';
+ if(registrationMode()){
+   const field=by('driverName');field.value=mode==='character'?(save.playerName||save.plate||''):(save.plate||'');
+   field.oninput=mode==='character'?editCharacterName:editPlate;
    field.onfocus=()=>{if(padMode){padMode=false;refreshKeys();plateController();controllerMenuHint()}};
-   editPlate();plateController();
-   if(!padMode&&!touchDevice){field.focus();field.select()}
+   if(mode==='character'){chooseGender(chosenGender);editCharacterName()}else editPlate();plateController();
+   if(mode==='plate'&&!padMode&&!touchDevice){field.focus();field.select()}
  }else if(padMode)selectButton(0)
 }
 function selectButton(inc){
@@ -2256,10 +2299,14 @@ function selectButton(inc){
  list[selection].scrollIntoView({block:'nearest'});return list[selection]
 }
 function menuAction(a){
+ if(a==='character'){show('character');return}
+ if(a==='characterSave'){acceptCharacter();return}
+ if(a==='characterCancel'){cancelCharacter();return}
+ if(a==='genderMale'||a==='genderFemale'){chooseGender(a==='genderMale'?'male':'female');return}
  if(a==='plate'){show('plate');return}
  if(a==='plateSave'){acceptPlate();return}
- if(a.startsWith('type')){by('driverName').value+=a.slice(4);editPlate();return}
- if(a.startsWith('outfit')){save.outfit=Number(a.slice(6));persist();dynamic.remove(hero.group);hero=person(true,save.outfit);walk(hero,feet.x,feet.z,feet.a,0,0);show('clothing');return}
+ if(a.startsWith('type')){by('driverName').value+=a.slice(4);if(mode==='character')editCharacterName();else editPlate();return}
+ if(a.startsWith('outfit')){save.outfit=Number(a.slice(6));persist();rebuildHero();show('clothing');return}
  if(a.startsWith('weapon')){weapon=Number(a.slice(6));show('');refreshKeys();inform(weaponNames[weapon]);return}
  if(a==='resume')show('');
  if(a==='reset')safePosition();
@@ -2278,7 +2325,7 @@ function menuAction(a){
  }
 }
 panel.onclick=e=>{let b=e.target.closest('[data-do]');if(b&&!b.disabled)menuAction(b.dataset.do)};
-by('pauseBtn').onclick=()=>show('pause');by('close').onclick=()=>show('');
+by('pauseBtn').onclick=()=>show('pause');by('close').onclick=()=>mode==='character'?cancelCharacter():show('');
 by('radar').onclick=()=>show('map');by('nearby').onclick=()=>driving||near?.clothing?interact():switchCar();
 by('audioBtn').onclick=()=>toggleSound();
 by('weaponBtn').onclick=()=>{if(!driving)show('wheel')};
@@ -2304,10 +2351,10 @@ function action(k){
 }
 addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return;
- if(mode==='plate'){
+ if(registrationMode()){
   unlock();
-  if(e.code==='Escape'){e.preventDefault();show('')}
-  else if(e.code==='Enter'&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();acceptPlate()}
+  if(e.code==='Escape'){e.preventDefault();if(mode==='character')cancelCharacter();else show('')}
+  else if(e.code==='Enter'&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();if(mode==='character')acceptCharacter();else acceptPlate()}
   else if(e.target===by('driverName')&&padMode){padMode=false;refreshKeys();plateController();controllerMenuHint()}
   return
  }
@@ -2343,13 +2390,13 @@ function controllerMenuHint(){
  const hint=by('padGuide');
  if(!hint)return;
  hint.hidden=!padMode;
- hint.textContent=mode==='plate'?'D-pad Move · A Type · X Erase · RB Space · LB Hyphen · Y Drive · B Back':mode==='map'&&!job?'D-pad  Select   ·   Right stick  Aim   ·   A  Mark   ·   B  Back':'D-pad or left stick  Navigate   ·   A  Select   ·   B  Back';
+ hint.textContent=mode==='character'?'LB Gender · D-pad Move · A Type · X Erase · RB Space · Y Start'+(startingCharacter?'':' · B Back'):mode==='plate'?'D-pad Move · A Type · X Erase · RB Space · LB Hyphen · Y Drive · B Back':mode==='map'&&!job?'D-pad  Select   ·   Right stick  Aim   ·   A  Mark   ·   B  Back':'D-pad or left stick  Navigate   ·   A  Select   ·   B  Back';
 }
 function padLost(){
  if(padMode){
   padMode=false;refreshKeys();
   if(!mode)show('pause');
-  controllerMenuHint();if(mode==='plate')plateController();
+  controllerMenuHint();if(registrationMode())plateController();
  }
  activePad=-1;prevButtons=[];navDir=0;navWait=0;
 }
@@ -2387,12 +2434,12 @@ function readInput(dt){
  const pressed=gp?gp.buttons.map((b,i)=>b.pressed||btn(i)>.52):[];
  const tap=i=>!!pressed[i]&&!prevButtons[i];
  if(gp&&!padMode&&engaged(gp)){
-  if(mode==='plate'){menuLock=false;navDir=0}
+  if(registrationMode()){menuLock=false;navDir=0}
   padMode=true;refreshKeys();unlock();controllerMenuHint();
-  if(mode==='plate')plateController();else if(mode)selectButton(0)
+  if(registrationMode())plateController();else if(mode)selectButton(0)
  }
  if(document.hidden){prevButtons=pressed;return neutral()}
- if(mode==='plate'){
+ if(registrationMode()){
   if(gp&&padMode)platePad(pressed,tap,axis,dt);
   prevButtons=pressed;return neutral()
  }
@@ -2502,7 +2549,7 @@ function frame(now){
 refreshKeys();soundIcon();spend(0);
 by('load').hidden=true;frame(performance.now());
 
-if(!save.plate)show('plate');
+show('character');
 </script>
 <pre hidden>The MIT License
 
