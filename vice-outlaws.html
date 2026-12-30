@@ -210,7 +210,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
   <button id="audioBtn" class="icon" aria-label="Toggle sound" title="Toggle sound (V)"><svg><use href="#speaker"/></svg></button>
   <button id="pauseBtn" class="icon" aria-label="Pause and controls" title="Pause and controls (Esc)"><svg><use href="#pause"/></svg></button>
  </div>
- <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><button id="autoMantaQuick" title="Call and board the Aero Manta for a scenic automatic flight — U or D-pad up while flying" aria-pressed="false"><svg><use href="#hover"/></svg><span>Auto Ride Manta</span></button><button id="flipQuick" title="Flip off — Z or left stick click"><span aria-hidden="true">🖕</span><span>Flip off</span></button><button id="smokeQuick" title="Blue smoke — K or R1 while flying" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M3 19h8a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h10M13 19h5a3 3 0 0 0 0-6h-3" stroke="currentColor" stroke-width="2" fill="none"/></svg><span>Blue smoke: Off</span></button><small>v1.51</small></div>
+ <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><button id="autoMantaQuick" title="Call and board the Aero Manta for a scenic automatic flight — U or D-pad up while flying" aria-pressed="false"><svg><use href="#hover"/></svg><span>Auto Ride Manta</span></button><button id="flipQuick" title="Flip off — Z or left stick click"><span aria-hidden="true">🖕</span><span>Flip off</span></button><button id="smokeQuick" title="Blue smoke — K or R1 while flying" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M3 19h8a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h10M13 19h5a3 3 0 0 0 0-6h-3" stroke="currentColor" stroke-width="2" fill="none"/></svg><span>Blue smoke: Off</span></button><small>v1.52</small></div>
  <div id="gameInfo" hidden></div><aside id="mpScoreboard" hidden aria-label="Multiplayer scoreboard"></aside>
  <div id="mantaLock" hidden><span></span></div><div id="target" hidden><div><b><svg><use href="#flag"/></svg></b></div><span></span><i></i></div>
  <div id="nearby" hidden></div>
@@ -304,13 +304,20 @@ sh.depthTexture=new THREE.DepthTexture(shSize,shSize,THREE.UnsignedIntType);
 const sunCam=new THREE.OrthographicCamera(-56,56,56,-56,1,320);
 const shMat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,colorWrite:false});
 const uniforms={clock:{value:0},shadeMap:{value:sh.depthTexture},shadowPV:{value:new THREE.Matrix4()},grain:{value:noise},signs:{value:atlas},sunDirection:{value:new V(-1,0,0)},moonDirection:{value:new V(1,0,0)},daylight:{value:0.5},twilight:{value:1},moonPhase:{value:.5},solarEclipse:{value:0},lunarEclipse:{value:0},rainAmount:{value:0},snowAmount:{value:0}};
-const DAY_MS=600000,MOON_DAYS=8;
+const DAY_MS=600000,MOON_DAYS=8,ECLIPSE_HALF_MS=DAY_MS*.05,ECLIPSE_WARN_MS=300000;
 let weatherMode='auto',weather={rain:0,snow:0,name:'Clear'};const weatherChoices=['auto','rain','snow','clear'],weatherLabels={auto:'Auto',rain:'Rain',snow:'Snow',clear:'Clear'};
 function weatherAt(ms,mode='auto',eclipse=0){
  if(mode==='rain')return {rain:1,snow:0,name:'Rain'};if(mode==='snow')return {rain:0,snow:1,name:'Snow'};if(mode==='clear')return {rain:0,snow:0,name:'Clear'};
  const t=((ms%DAY_MS)+DAY_MS)%DAY_MS/1000, ramp=(start,end)=>{const q=clamp(min((t-start)/12,(end-t)/12),0,1);return q*q*(3-2*q)*(1-clamp(eclipse*2,0,1))};
  const rain=ramp(180,300),snow=ramp(420,540);return {rain,snow,name:rain>.03?'Rain':snow>.03?'Snow':'Clear'}
 }
+function nextEclipse(ms){
+ const period=DAY_MS*MOON_DAYS;
+ const upcoming=(name,offset)=>{const base=offset-ECLIPSE_HALF_MS;let start=(floor((ms-base)/period)+1)*period+base;return {name,start,remaining:start-ms}};
+ const solar=upcoming('Solar eclipse',DAY_MS*4.5),lunar=upcoming('Lunar eclipse',0);return solar.start<lunar.start?solar:lunar
+}
+function eclipseWarningAt(ms){const event=nextEclipse(ms);return event.remaining<=ECLIPSE_WARN_MS?event:null}
+function eclipseCountdown(ms){const seconds=Math.ceil(ms/1000);return floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')}
 function celestialAt(ms){
  const total=ms/DAY_MS,day=total-floor(total),cycle=((total%MOON_DAYS)+MOON_DAYS)%MOON_DAYS;
  const phase=(cycle<4.5?.5+cycle/9:(cycle-4.5)/7)%1,angle=(day-.25)*TAU,dir=a=>new V(-cos(a),sin(a)*.955,-sin(a)*.297).normalize();
@@ -2160,7 +2167,12 @@ function applyFlipPose(p,remaining){
  if(amount>0){const a=amount*amount*(3-2*amount);p.arms[0].quaternion.slerp(flipUpper,a);p.forearms[0].quaternion.slerp(flipLower,a)}
 }
 function toggleMantaSmoke(){if(!hoverRiding)return;mantaSmoke=!mantaSmoke;mantaSmokeWait=0;updateExtraButtons();inform('Blue smoke '+(mantaSmoke?'on':'off'),1.1)}
-function emitMantaSmoke(x,y,z,a){particle(x-sin(a)*1.45,y+.64,z+cos(a)*1.45,0x288fff,1.35,1.85,-sin(a)*.5,.32,cos(a)*.5)}
+function emitMantaSmoke(x,y,z,a){
+ const i=mantaTrailIndex++%MANTA_TRAIL_COUNT,t=performance.now()/1000;
+ mantaTrailPositions.setXYZ(i,x-sin(a)*1.45,y+.64,z+cos(a)*1.45);
+ mantaTrailBorn.setX(i,t);mantaTrailDirections.setXYZ(i,-sin(a)*.22,.20,cos(a)*.22);
+ mantaTrailPositions.needsUpdate=mantaTrailBorn.needsUpdate=mantaTrailDirections.needsUpdate=true;mantaTrailLast=t;mantaTrail.visible=true
+}
 function extraMantaStep(dt){
  if(!flipAllowed())flipTimer=0;else flipTimer=max(0,flipTimer-dt);
  if(!hoverRiding){mantaSmoke=false;mantaSmokeWait=0;return}
@@ -2433,6 +2445,24 @@ function burnRubber(v,dt,light=false){
   puff.scale.setScalar(.67);puff.material.opacity=.29
  }
 }
+// Dedicated ten-second world-space Manta smoke pool. One points draw call
+// supports all eight riders without recycling combat or burnout particles.
+const MANTA_TRAIL_COUNT=1536,MANTA_TRAIL_LIFE=10;
+let mantaTrailIndex=0,mantaTrailLast=-Infinity;
+const mantaTrailGeometry=new THREE.BufferGeometry();
+const mantaTrailPositions=new THREE.BufferAttribute(new Float32Array(MANTA_TRAIL_COUNT*3),3).setUsage(THREE.DynamicDrawUsage);
+const mantaTrailBorn=new THREE.BufferAttribute(new Float32Array(MANTA_TRAIL_COUNT).fill(-100000),1).setUsage(THREE.DynamicDrawUsage);
+const mantaTrailDirections=new THREE.BufferAttribute(new Float32Array(MANTA_TRAIL_COUNT*3),3).setUsage(THREE.DynamicDrawUsage);
+mantaTrailGeometry.setAttribute('position',mantaTrailPositions);mantaTrailGeometry.setAttribute('born',mantaTrailBorn);mantaTrailGeometry.setAttribute('drift',mantaTrailDirections);
+const mantaTrail=new THREE.Points(mantaTrailGeometry,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{plume:{value:plume},now:{value:0},viewport:{value:1},life:{value:MANTA_TRAIL_LIFE}},
+ vertexShader:`attribute float born;attribute vec3 drift;uniform float now,viewport,life;varying float opacity;
+ void main(){float age=now-born;float t=clamp(age/life,0.,1.);opacity=(age>=0.&&age<life)?(.88*smoothstep(0.,.12,age)*(1.-smoothstep(.20,1.,t))):0.;
+ vec4 v=modelViewMatrix*vec4(position+drift*max(0.,age),1.);
+ if(opacity<=0.||v.z>=-.1){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;}
+ gl_Position=projectionMatrix*v;gl_PointSize=clamp((3.5+9.*pow(t,.75))*projectionMatrix[1][1]*viewport/(2.*-v.z),1.,256.);}`,
+ fragmentShader:`uniform sampler2D plume;varying float opacity;void main(){float a=texture2D(plume,gl_PointCoord).a*opacity;if(a<.006)discard;gl_FragColor=vec4(.11,.49,1.,a);}`}));
+mantaTrail.frustumCulled=false;mantaTrail.visible=false;mantaTrail.renderOrder=14;dynamic.add(mantaTrail);
+function updateMantaTrail(now){const t=now/1000;mantaTrail.visible=t-mantaTrailLast<MANTA_TRAIL_LIFE;mantaTrail.material.uniforms.now.value=t;mantaTrail.material.uniforms.viewport.value=renderer.domElement.height}
 const combatParticles=Array.from({length:90},()=>{
  const m=new THREE.Sprite(new THREE.SpriteMaterial({map:plume,transparent:true,depthWrite:false}));m.visible=false;dynamic.add(m);return m
 });
@@ -3250,6 +3280,7 @@ function refreshKeys(){
  [pad[0].textContent,pad[1].textContent,pad[2].textContent]=ferrisRide?['Exit','Speed','Look']:driving?['Exit','Boost','Drift']:['Enter','Sprint','Jump'];
  pad[5].hidden=!hoverRiding;pad[3].hidden=pad[4].hidden=!driving;pad[1].dataset.key=ferrisRide?'KeyW':'ShiftLeft';pad[2].hidden=false;pad[2].dataset.key=ferrisRide?'KeyC':'Space';if(ferrisRide)pad[2].textContent=ferrisRide.firstPerson?'3rd person':'1st person';if(hoverRiding){let labels=['Exit','Descend','Climb','Brake','Throttle'],codes=['KeyF','ShiftLeft','Space','KeyS','KeyW'];for(let i=0;i<5;i++){pad[i].textContent=labels[i];pad[i].dataset.key=codes[i];pad[i].hidden=false}}
 }
+let warnedEclipseStart=null;
 function hud(){
  updateAutoRideButton();updateExtraButtons();
  const p=focus();let mph=round(abs(p.v)*2.237);
@@ -3265,7 +3296,7 @@ function hud(){
  for(let i=0;i<6;i++)starBox.children[i].classList.toggle('on',heat>i);starBox.setAttribute('aria-label','Wanted level '+heat+' of 6');
  const text=district(p.x,p.z);if(by('street').lastChild.textContent!==text)by('street').lastChild.textContent=text;
  const onlineLabel=mp?'Online · '+mp.room:'Multiplayer';if(by('onlineQuick').lastElementChild.textContent!==onlineLabel)by('onlineQuick').lastElementChild.textContent=onlineLabel;
- let details=['<b>'+gameClockLabel()+' · '+weather.name+'</b>'];if(hoverRiding)details.push('<b>AERO MANTA · '+round(abs(hover.v)*2.237)+' MPH · '+round(max(0,hover.alt-ground(hover.x,hover.z))*3.28084)+' FT'+(hover.turbo?' · TURBO 3×':'')+(hoverAuto?' · AUTO RIDE':'')+'</b>');if(hoverRiding)details.push(mantaValid(mantaTarget)?'<b>LOCK: '+(mantaTarget.peerId?'OPPONENT':mantaName(mantaTarget))+' · '+round(mantaDistance(mantaTarget))+' m</b>':(mantaLockMode==='players'?'Player auto-lock · '+(padMode?'D-pad → fire':'G fire'):(padMode?'D-pad ← vehicle · → fire':'T vehicle · G fire')));if(mp)details.push('<b>ONLINE · '+mp.room+' · '+(remotePlayers.size+1)+'/8</b>'+(mpError?' · Reconnecting':''));if(ferrisRide)details.push('<b>'+(ferrisRide.kind==='coaster'?'ROLLER COASTER':'FERRIS WHEEL')+' · '+(ferrisRide.kind==='coaster'?coaster.rate:ferris.rate).toFixed(1)+'× SPEED</b>'+(padMode?'RT speed · Y exit':'W speed · F exit'));if(driving?.damage>0)details.push('Vehicle damage: '+round(driving.damage)+'%');
+ let details=['<b>'+gameClockLabel()+' · '+weather.name+'</b>'];const eclipseAlert=eclipseWarningAt(Date.now());if(eclipseAlert){details.push('<b style="color:#ffdb85">⚠ '+eclipseAlert.name+' in '+eclipseCountdown(eclipseAlert.remaining)+'</b>');if(warnedEclipseStart!==eclipseAlert.start){warnedEclipseStart=eclipseAlert.start;inform(eclipseAlert.name+' in '+eclipseCountdown(eclipseAlert.remaining)+' · Watch the sky!',6);beep(660,.22)}}if(hoverRiding)details.push('<b>AERO MANTA · '+round(abs(hover.v)*2.237)+' MPH · '+round(max(0,hover.alt-ground(hover.x,hover.z))*3.28084)+' FT'+(hover.turbo?' · TURBO 3×':'')+(hoverAuto?' · AUTO RIDE':'')+'</b>');if(hoverRiding)details.push(mantaValid(mantaTarget)?'<b>LOCK: '+(mantaTarget.peerId?'OPPONENT':mantaName(mantaTarget))+' · '+round(mantaDistance(mantaTarget))+' m</b>':(mantaLockMode==='players'?'Player auto-lock · '+(padMode?'D-pad → fire':'G fire'):(padMode?'D-pad ← vehicle · → fire':'T vehicle · G fire')));if(mp)details.push('<b>ONLINE · '+mp.room+' · '+(remotePlayers.size+1)+'/8</b>'+(mpError?' · Reconnecting':''));if(ferrisRide)details.push('<b>'+(ferrisRide.kind==='coaster'?'ROLLER COASTER':'FERRIS WHEEL')+' · '+(ferrisRide.kind==='coaster'?coaster.rate:ferris.rate).toFixed(1)+'× SPEED</b>'+(padMode?'RT speed · Y exit':'W speed · F exit'));if(driving?.damage>0)details.push('Vehicle damage: '+round(driving.damage)+'%');
  if(driving?.burning)details.push('<b>BURNOUT</b>'+(padMode?'Steer with LS · Release LT to launch':touchDevice?'Steer · Release Brake to launch':'Steer with A / D · Release S to launch'));
  else if(driving?.sliding)details.push('<b>DRIFT</b>');
  if(job){
@@ -3811,7 +3842,7 @@ function menuAction(a){
  if(a==='weather'){weatherMode=weatherChoices[(weatherChoices.indexOf(weatherMode)+1)%weatherChoices.length];save.weather=weatherMode;persist();show('pause');return}
  if(a==='sound'){toggleSound();show('pause')}
  if(a==='full'){try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{show('');inform('Fullscreen unavailable in this browser')})}catch{show('');inform('Fullscreen unavailable in this browser')}}
- if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=51':'https://nocturnalkens80s-arcade.onrender.com/');return}
+ if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=52':'https://nocturnalkens80s-arcade.onrender.com/');return}
  if(a.startsWith('route')){setWay(sites[Number(a.slice(5))]);show('')}
  if(a.startsWith('mantaColor')){const c=[0x168e9d,...colors][Number(a.slice(10))];if(mode==='garage'&&hoverRiding&&mantaGarage()&&!heat&&save.cash>=250&&c!==undefined&&c!==sanitizeMantaPaint(save.mantaPaint)){save.mantaPaint=c;repaintMantaModel(hover.model,c);spend(-250);show('');inform('Aero Manta repainted · $250')}return}
  if(a==='repair'){if(repairVehicle(driving))show('garage');return}
@@ -4040,7 +4071,7 @@ function frame(now){
   }
   applyFlipPose(hero,flipTimer);updateCity(dt);cameraUpdate(dt,input);updatePeers(dt);updateMpHoverPad();
   if((mapTime-=dt)<=0){plot(ctx);mapTime=.04}
-  hud();renderWorld(focus(),clock);
+  updateMantaTrail(performance.now());hud();renderWorld(focus(),clock);
   if(startupFrames<2&&++startupFrames===2)document.body.classList.remove('startup');
   if(frameCount++>8&&delta<1){
    avg+=.065*(delta-avg);
