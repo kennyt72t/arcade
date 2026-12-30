@@ -1393,34 +1393,62 @@ function forms(rows,color,steps=12){
  }
 }
 function person(player=false,outfit=0,gender='female',officer=false,clerk=false){
- const female=player&&gender!=='male',underwear=player&&outfit===5;
+ const female=player&&gender!=='male',underwear=player&&outfit===5,sport=female&&outfit===0;
  let group=new THREE.Group(),arms=[],legs=[],forearms=[],shins=[];
- const skin=player?0xeab78c:pick([0x92583e,0xd69765,0xf5bd97,0x714530]),shirt=clerk?0x9854ac:officer?0x253e65:underwear?0x303b59:player?[0x10c4b9,0xe84d96,0x252240,0xf3c8a5,0x386ed4][outfit]||0x10c4b9:pick([0xfce8c1,0xeb5451,0xff85b9,0x27213b,0x3162bf,0x36af89,0xffb125]),pants=clerk?0x292745:officer?0x172942:underwear?0x303b59:player?[0x262239,0x40314a,0xe3e7ef,0x8d5749,0x263b74][outfit]||0x262239:pick([0x385172,0x362b3f,0xffdfc5]),hair=player?(female?0xf5c55c:0x342526):pick([0x342232,0x492b22,0x221828]);
+ const skin=player?(female?0xc8946e:0xeab78c):pick([0x92583e,0xd69765,0xf5bd97,0x714530]),shirt=clerk?0x9854ac:officer?0x253e65:underwear?0x303b59:sport?0x292f30:player?[0x10c4b9,0xe84d96,0x252240,0xf3c8a5,0x386ed4][outfit]||0x10c4b9:pick([0xfce8c1,0xeb5451,0xff85b9,0x27213b,0x3162bf,0x36af89,0xffb125]),pants=clerk?0x292745:officer?0x172942:underwear?0x303b59:sport?0x343b3b:player?[0x262239,0x40314a,0xe3e7ef,0x8d5749,0x263b74][outfit]||0x262239:pick([0x385172,0x362b3f,0xffdfc5]),hair=player?(female?0x34251f:0x342526):pick([0x342232,0x492b22,0x221828]);
  const n=player?22:10,detail=player?14:8;
  B=new Batch();
  forms([[.785,.08,.075],[.844,.179,.126],[.921,.192,.128],[1.01,.176,.117]],pants,n);
  const torso=female?[[.906,.188,.129],[.932,.21,.143],[1.035,.155,.119],[1.143,.163,.129],[1.288,.208,.171,0,-.026],[1.368,.202,.125],[1.41,.184,.106],[1.442,.103,.093],[1.443,.067,.075]]:[[.906,.178,.126],[.932,.205,.144],[1.035,.187,.132],[1.143,.196,.142],[1.288,.239,.153,0,-.009],[1.368,.242,.13],[1.41,.217,.111],[1.442,.103,.093],[1.443,.067,.075]];
- if(underwear&&female){forms([...torso.slice(0,4),[1.18,.174,.148]],skin,n);forms([[1.18,.174,.148],...torso.slice(4)],shirt,n)}else forms(torso,underwear?skin:shirt,n);
+ if(sport){
+  // Original fitted athletic top with a rust stripe, charcoal trim and
+  // a small olive accent. Skin and cloth share the same continuous contours.
+  const hem=[1.105,.16,.125],stripeA=[1.156,.165,.134],stripeB=[1.237,.193,.155,0,-.014],neckline=[1.365,.202,.125];
+  forms([...torso.slice(0,3),hem],skin,n);
+  forms([hem,stripeA],0x30393a,n);
+  forms([stripeA,[1.194,.176,.144,0,-.008],stripeB],0x9d5140,n);
+  forms([stripeB,[1.258,.201,.162,0,-.020]],0x697254,n);
+  forms([[1.258,.201,.162,0,-.020],torso[4],neckline],shirt,n);
+  forms([neckline,...torso.slice(6)],skin,n);
+  for(const side of [-1,1]){
+   beam([side*.125,1.356,-.112],[side*.143,1.423,-.049],.020,shirt,8);
+   beam([side*.143,1.423,-.049],[side*.135,1.425,.051],.020,shirt,8);
+   beam([side*.135,1.425,.051],[side*.125,1.356,.112],.020,shirt,8);
+  }
+ }else if(underwear&&female){forms([...torso.slice(0,4),[1.18,.174,.148]],skin,n);forms([[1.18,.174,.148],...torso.slice(4)],shirt,n)}else forms(torso,underwear?skin:shirt,n);
  forms([[1.394,.09,.087],[1.478,.072,.081],[1.548,.089,.086]],skin,detail);
  forms([[1.49,.051,.069,0,-.032],[1.516,.094,.106,0,-.03],[1.563,.121,.132,0,-.014],[1.632,.144,.144],[1.72,.142,.152],[1.775,.116,.137],[1.815,.066,.079],[1.83,.008,.008]],skin,n);
  pod(0,1.606,-.143,.024,.034,.027,skin,0,detail,5);
- pod(0,1.558,-.144,.038,.008,.008,tint(skin,.56),0,detail,4);
+ pod(0,1.558,-.144,.038,.008,.008,female?0x93594d:tint(skin,.56),0,detail,4);
  for(let s of [-1,1]){
   pod(s*.138,1.609,0,.021,.044,.027,skin,0,8,5);
-  pod(s*.062,1.652,-.135,.063,.036,.024,dark,0,detail,6);
-  beam([s*.1,1.66,-.129],[s*.149,1.653,0],.009,dark,5)
+  if(female){
+   pod(s*.058,1.648,-.137,.035,.016,.011,0xf1e0d4,0,12,6);
+   pod(s*.054,1.648,-.146,.014,.014,.005,0x52402b,0,10,6);
+   pod(s*.054,1.648,-.151,.006,.009,.003,0x211b21,0,8,5);
+   beam([s*.031,1.679,-.143],[s*.083,1.685,-.129],.006,0x3b2921,6);
+   beam([s*.083,1.685,-.129],[s*.097,1.674,-.113],.005,0x3b2921,6);
+   for(let j=0;j<12;j++){const a=j*TAU/12,b=(j+1)*TAU/12;beam([s*.151+.027*cos(a),1.568+.038*sin(a),-.007],[s*.151+.027*cos(b),1.568+.038*sin(b),-.007],.004,0xf2c46c,5)}
+  }else{pod(s*.062,1.652,-.135,.063,.036,.024,dark,0,detail,6);beam([s*.1,1.66,-.129],[s*.149,1.653,0],.009,dark,5)}
  }
- beam([-.018,1.661,-.148],[.018,1.661,-.148],.009,dark,5);
+ if(!female)beam([-.018,1.661,-.148],[.018,1.661,-.148],.009,dark,5);
  pod(0,1.699,.047,.151,.143,.151,hair,0,detail,8);
  pod(0,1.757,-.026,.152,.102,.144,hair,0,detail,7);
  if(female){
-  pod(0,1.55,.105,.158,.283,.112,hair,0,22,12);
+  // Swept-back dark hair with a tied ponytail, shaped strands and restrained gold jewelry.
+  pod(0,1.751,.131,.107,.115,.094,0x483127,0,18,10);
+  pod(0,1.774,.204,.062,.053,.063,0x211c21,0,12,8);
+  pod(.015,1.648,.246,.095,.164,.095,hair,0,20,12);
+  pod(.026,1.493,.268,.071,.128,.064,0x422a22,0,18,10);
+  pod(.035,1.402,.242,.046,.079,.052,0x302019,0,14,8);
   for(let side of [-1,1]){
-   pod(side*.127,1.467,.067,.055,.249,.078,0xefb958,0,14,8);
-   pod(side*.096,1.294,.12,.058,.139,.067,0xffd77c,0,12,8);
-   pod(side*.115,1.737,-.07,.062,.099,.10,0xffdf85,0,12,8);
+   pod(side*.114,1.763,.020,.047,.079,.108,0x53392a,0,14,8);
+   beam([side*.062,1.824,-.063],[side*.10,1.825,.043],.008,0x694934,6);
+   beam([side*.10,1.825,.043],[side*.065,1.776,.156],.008,0x694934,6);
   }
-  if(outfit===0)forms([[1.396,.105,.096],[1.439,.119,.11],[1.461,.104,.101]],tint(shirt,.73),16);
+  beam([-.09,1.43,-.084],[0,1.309,-.182],.0045,0xe9bd68,6);
+  beam([.09,1.43,-.084],[0,1.309,-.182],.0045,0xe9bd68,6);
+  pod(0,1.29,-.194,.019,.029,.008,0xe9bd68,0,12,6);
  }else if(!player&&!officer&&(seed>>>4)%3===1){
   pod(0,1.617,.119,.14,.213,.104,hair,0,10,6);
   pod(0,1.797,.139,.098,.099,.089,hair,0,9,6);
@@ -1445,7 +1473,7 @@ function person(player=false,outfit=0,gender='female',officer=false,clerk=false)
  for(let s of [-1,1]){
   B=new Batch();
   forms([[-.31,.056,.061,.028*s],[-.224,.076,.074,s*.023],[-.12,.077,.078,.017*s],[-.04,.068,.069]],skin,detail);
-  forms([[-.189,.089,.096,s*.025],[-.15,.092,.102,s*.021],[-.05,.096,.104],[.009,.087,.095],[.054,.062,.068], [.067,.013,.022]],underwear?skin:shirt,detail);
+  forms([[-.189,.089,.096,s*.025],[-.15,.092,.102,s*.021],[-.05,.096,.104],[.009,.087,.095],[.054,.062,.068], [.067,.013,.022]],underwear||sport?skin:shirt,detail);
   let arm=B.mesh(torsoPivot||group);arm.position.set(s*(player&&!female?.245:.218),1.337-(torsoPivot?.9:0),0);arms.push(arm);
   B=new Batch();
   forms([[-.262,.041,.042],[-.179,.047,.052],[-.087,.065,.065],[-.021,.062,.063],[.035,.037,.04]],skin,detail);
@@ -1494,7 +1522,7 @@ const sites=[
  {x:ferris.boardX,z:ferris.boardZ,name:'Sol Pier Ferris Wheel',icon:'ferris',color:'#ffb243',ferris:true}
 ];
 const cars=[],walkers=[],loot=[],police=[],officers=[];
-const outfits=['Beach casual','Pink streetwear','Night racer','Sunset tan','Blue denim','Remove outfit (underwear)'];
+const outfits=['Street casual','Pink streetwear','Night racer','Sunset tan','Blue denim','Remove outfit (underwear)'];
 const weaponNames=['Unarmed','Pistol','Machine gun','Grenades'];let weapon=0,fireWait=0;
 const insideShop=p=>p.x>-54&&p.x<-19&&abs(p.z-277)<16;
 let hero=person(true,save.outfit||0,save.gender);
@@ -1886,6 +1914,12 @@ function boom(x,z,radius=9,exclude=null){
  }
 }
 function restoreBody(v){if(v.cleanGeometry){v.model.children[0].geometry.dispose();v.model.children[0].geometry=v.cleanGeometry;v.cleanGeometry=null}}
+function repairVehicle(v){
+ if(mode!=='garage'||!v||v!==driving||save.cash<500||!(v.damage>0||v.wreck))return false;
+ restoreBody(v);v.damage=0;v.wreck=false;v.fxWait=0;
+ v.model.visible=true;v.proxy.visible=false;resetTires(v);v.v=v.drift=v.steer=0;syncCar(v,0);
+ spend(-500);beep(660,.18);return true
+}
 function damageVehicle(v,amount){
  if(!v||v.wreck)return;
  v.damage=min(100,(v.damage||0)+amount);
@@ -2658,7 +2692,7 @@ function show(view){
  }else if(mode==='wheel'){
   html='<h2>On-foot equipment</h2><h1>Weapon wheel</h1><div class="weaponRing">'+weaponNames.map((name,i)=>button(name+(weapon===i?' ✓':''),'weapon'+i,weapon===i)).join('')+'<div class="wheelCenter" aria-hidden="true">Right stick</div></div><p>G / RT / Fire to use equipped weapon.</p>'+actions(button('Close','resume'));
  }else if(mode==='garage'){
-  html='<h2>'+models[driving.type]+' &nbsp; · &nbsp; '+dollars(save.cash)+'</h2><h1>'+near.name+'</h1><p>Respray for $250</p><div class="swatches">'+colors.map((col,i)=>'<button data-do="color'+i+'" aria-label="'+['Crimson','Amber','Turquoise','Cobalt','Pearl','Purple','Graphite','Pink'][i]+'" style="background:#'+col.toString(16).padStart(6,'0')+'" '+(save.cash<250||driving.color===col?'disabled':'')+'></button>').join('')+'</div><p>'+(save.tuned?'Engine upgrade installed on all cars.':'Upgrade all cars for 18% more acceleration and 12% higher top speed.')+'</p>'+actions(save.tuned?'':button('Tune engine · $5,000','tune',false,save.cash<5000),button('Back to city','resume',true))
+  html='<h2>'+models[driving.type]+' &nbsp; · &nbsp; '+dollars(save.cash)+'</h2><h1>'+near.name+'</h1><p>Vehicle condition: <b>'+Math.round(100-(driving.damage||0))+'%</b></p>'+actions(button('Repair to 100% · $500','repair',true,save.cash<500||!(driving.damage>0||driving.wreck)))+'<p>Respray for $250</p><div class="swatches">'+colors.map((col,i)=>'<button data-do="color'+i+'" aria-label="'+['Crimson','Amber','Turquoise','Cobalt','Pearl','Purple','Graphite','Pink'][i]+'" style="background:#'+col.toString(16).padStart(6,'0')+'" '+(save.cash<250||driving.color===col?'disabled':'')+'></button>').join('')+'</div><p>'+(save.tuned?'Engine upgrade installed on all cars.':'Upgrade all cars for 18% more acceleration and 12% higher top speed.')+'</p>'+actions(save.tuned?'':button('Tune engine · $5,000','tune',false,save.cash<5000),button('Back to city','resume',true))
  }
  panel.innerHTML=html+'<div id="padGuide" hidden></div>';controllerMenuHint();
  if(mode==='map'){
@@ -2706,6 +2740,7 @@ function menuAction(a){
  if(a==='full'){try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{show('');inform('Fullscreen unavailable in this browser')})}catch{show('');inform('Fullscreen unavailable in this browser')}}
  if(a==='arcade')location.assign('https://nocturnalkens80s-arcade.onrender.com/');
  if(a.startsWith('route')){setWay(sites[Number(a.slice(5))]);show('')}
+ if(a==='repair'){if(repairVehicle(driving))show('garage');return}
  if(a==='tune'&&!save.tuned&&save.cash>=5000){save.tuned=true;spend(-5000);show('garage');beep(586,.16)}
  if(a.startsWith('color')&&save.cash>=250){
   let v=driving;dynamic.remove(v.model);v.color=colors[Number(a.slice(5))];dynamic.remove(v.proxy);v.proxy=proxyCar(v.type,v.color);v.proxy.visible=false;dynamic.add(v.proxy);v.model=carMesh(v.type,v.color);dynamic.add(v.model);if(v.red&&v.blue){v.model.add(v.red,v.blue)}syncCar(v,0);
