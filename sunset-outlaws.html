@@ -1897,6 +1897,54 @@ function resetTires(v){
  v.slideTime=0;v.sliding=false;smokeWait=0;skidTimer=0
 }
 
+// Non-graphic arcade impact reaction; pedestrians recover after the tumble.
+function hitPedestrians(v,dt){
+ const vx=sin(v.a)*v.v+cos(v.a)*v.drift,vz=-cos(v.a)*v.v+sin(v.a)*v.drift,speed=hypot(vx,vz);
+ if(speed<3.5)return;
+ const c=cos(v.a),s=sin(v.a),width=shapes[v.type][0];
+ for(const w of walkers){
+  if(w.knock||w.recover||w.returning||abs(w.x-v.x)>5||abs(w.z-v.z)>5)continue;
+  const dx=w.x-v.x,dz=w.z-v.z,side=dx*c+dz*s,along=dx*s-dz*c;
+  if(abs(side)>width+.38||abs(along)>2.52+.34)continue;
+  if(dx*vx+dz*vz<-.5)continue;
+  const push=side<0?-1:1,dirX=vx/speed+c*push*.35,dirZ=vz/speed+s*push*.35;
+  const len=hypot(dirX,dirZ)||1,strength=clamp(speed*.62,3,24);
+  w.knock={vx:dirX/len*strength,vz:dirZ/len*strength,vy:clamp(2.3+speed*.21,3.5,10),y:0,t:0,spin:clamp(speed*.15,2.8,8),sign:push};
+  w.homeX=w.x;w.homeZ=w.z;w.homeA=w.a;
+ }
+}
+function pedestrianReaction(w,dt){
+ if(w.knock){
+  const k=w.knock;k.t+=dt;k.vy-=18*dt;
+  const nx=clamp(w.x+k.vx*dt,WEST+1,69),nz=clamp(w.z+k.vz*dt,NORTH+1,SOUTH-1);
+  if(!blocked(nx,w.z,.36))w.x=nx;else k.vx*=-.25;
+  if(!blocked(w.x,nz,.36))w.z=nz;else k.vz*=-.25;
+  k.y+=k.vy*dt;
+  walk(w,w.x,w.z,w.a,0,0);
+  const tilt=k.t*k.spin;
+  w.group.rotation.x=tilt;w.group.rotation.z=sin(tilt*.8)*.35*k.sign;
+  w.group.position.y=ground(w.x,w.z)+max(0,k.y)+.76*abs(sin(tilt));
+  for(let i=0;i<2;i++){w.arms[i].rotation.x=sin(k.t*8+i*2)*.8;w.arms[i].rotation.z=(i?1:-1)*.52;w.legs[i].rotation.x=sin(k.t*7+i*3)*.65}
+  if(k.y<=0&&k.t>.15){w.knock=null;w.recover={t:0,sign:k.sign};}
+  return true
+ }
+ if(w.recover){
+  const k=w.recover;k.t+=dt;
+  const rise=clamp((k.t-.55)/.75,0,1),angle=(1-rise)*PI*.5;
+  walk(w,w.x,w.z,w.a,0,0);w.group.rotation.x=angle;w.group.position.y=ground(w.x,w.z)+.19*sin(angle);
+  for(let i=0;i<2;i++)w.arms[i].rotation.z=(i?1:-1)*.52*(1-rise);
+  if(rise>=1){w.recover=null;w.returning=true}
+  return true
+ }
+ if(w.returning){
+  const dx=w.homeX-w.x,dz=w.homeZ-w.z,d=hypot(dx,dz);
+  if(d<.2){w.x=w.homeX;w.z=w.homeZ;w.a=w.homeA;w.returning=false;return false}
+  const step=min(d,dt*2.4),nx=w.x+dx/d*step,nz=w.z+dz/d*step;
+  if(blocked(nx,nz,.33)){w.returning=false;w.a=w.homeA;return false}
+  w.x=nx;w.z=nz;w.a=atan2(dx,-dz);walk(w,w.x,w.z,w.a,2.4,dt);return true
+ }
+ return false
+}
 function drive(dt,input){
  let v=driving,absV=abs(v.v),off=ground(v.x,v.z)>.05||v.x>16.3;
  const wasBurning=v.burning,lt=input.leftTrigger||0;
@@ -1944,6 +1992,7 @@ function drive(dt,input){
  }
  v.a=wrap(v.a+yaw*dt);
  v.x+=(sin(v.a)*v.v+cos(v.a)*v.drift)*dt;v.z+=(-cos(v.a)*v.v+sin(v.a)*v.drift)*dt;
+ hitPedestrians(v,dt);
  let hit=0;
  for(let i of [-1.26,0,1.26])hit=max(hit,bump(v,v.x+sin(v.a)*i,v.z-cos(v.a)*i,1.04));
  for(let o of cars)if(o!==v&&hitCar(v,o))hit=1;
@@ -2010,9 +2059,10 @@ function updateCity(dt){
  updateEjectedOfficers(dt);
  for(let w of walkers){
   w.group.visible=dist(p,w)<78;
+  if(w.knock||w.recover||w.returning){if(pedestrianReaction(w,dt))continue}
   if(!w.group.visible)continue;
   w.z-=cos(w.a)*dt*w.v;if(w.z<w.base+13||w.z>w.base+107)w.a=PI-w.a;
-  if(driving&&dist(p,w)<4.9)w.z=clamp(w.z+Math.sign(w.z-p.z)*dt*8,w.base+13,w.base+107);
+  if(driving&&abs(driving.v)<3.5&&dist(p,w)<4.9)w.z=clamp(w.z+Math.sign(w.z-p.z)*dt*8,w.base+13,w.base+107);
   walk(w,w.x,w.z,w.a,w.v,dt)
  }
  for(let i=loot.length-1;i>=0;i--){
