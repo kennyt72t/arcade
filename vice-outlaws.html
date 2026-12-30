@@ -210,7 +210,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
   <button id="audioBtn" class="icon" aria-label="Toggle sound" title="Toggle sound (V)"><svg><use href="#speaker"/></svg></button>
   <button id="pauseBtn" class="icon" aria-label="Pause and controls" title="Pause and controls (Esc)"><svg><use href="#pause"/></svg></button>
  </div>
- <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><button id="autoMantaQuick" title="Call and board the Aero Manta for a scenic automatic flight — U or D-pad up while flying" aria-pressed="false"><svg><use href="#hover"/></svg><span>Auto Ride Manta</span></button><button id="flipQuick" title="Flip off — Z or left stick click"><span aria-hidden="true">🖕</span><span>Flip off</span></button><button id="smokeQuick" title="Blue smoke — K or R1 while flying" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M3 19h8a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h10M13 19h5a3 3 0 0 0 0-6h-3" stroke="currentColor" stroke-width="2" fill="none"/></svg><span>Blue smoke: Off</span></button><small>v1.53</small></div>
+ <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><button id="autoMantaQuick" title="Call and board the Aero Manta for a scenic automatic flight — U or D-pad up while flying" aria-pressed="false"><svg><use href="#hover"/></svg><span>Auto Ride Manta</span></button><button id="flipQuick" title="Flip off — Z or left stick click"><span aria-hidden="true">🖕</span><span>Flip off</span></button><button id="smokeQuick" title="Blue smoke — K or R1 while flying" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M3 19h8a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h10M13 19h5a3 3 0 0 0 0-6h-3" stroke="currentColor" stroke-width="2" fill="none"/></svg><span>Blue smoke: Off</span></button><small>v1.54</small></div>
  <div id="gameInfo" hidden></div><aside id="mpScoreboard" hidden aria-label="Multiplayer scoreboard"></aside>
  <div id="mantaLock" hidden><span></span></div><div id="target" hidden><div><b><svg><use href="#flag"/></svg></b></div><span></span><i></i></div>
  <div id="nearby" hidden></div>
@@ -303,13 +303,17 @@ const sh=new THREE.WebGLRenderTarget(shSize,shSize,{minFilter:THREE.NearestFilte
 sh.depthTexture=new THREE.DepthTexture(shSize,shSize,THREE.UnsignedIntType);
 const sunCam=new THREE.OrthographicCamera(-56,56,56,-56,1,320);
 const shMat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,colorWrite:false});
-const uniforms={clock:{value:0},shadeMap:{value:sh.depthTexture},shadowPV:{value:new THREE.Matrix4()},grain:{value:noise},signs:{value:atlas},sunDirection:{value:new V(-1,0,0)},moonDirection:{value:new V(1,0,0)},daylight:{value:0.5},twilight:{value:1},moonPhase:{value:.5},solarEclipse:{value:0},lunarEclipse:{value:0},rainAmount:{value:0},snowAmount:{value:0}};
+const uniforms={clock:{value:0},shadeMap:{value:sh.depthTexture},shadowPV:{value:new THREE.Matrix4()},grain:{value:noise},signs:{value:atlas},sunDirection:{value:new V(-1,0,0)},moonDirection:{value:new V(1,0,0)},daylight:{value:0.5},twilight:{value:1},moonPhase:{value:.5},solarEclipse:{value:0},lunarEclipse:{value:0},rainAmount:{value:0},snowAmount:{value:0},snowCover:{value:0}};
 const DAY_MS=600000,MOON_DAYS=8,ECLIPSE_HALF_MS=DAY_MS*.05,ECLIPSE_WARN_MS=300000;
-let weatherMode='auto',weather={rain:0,snow:0,name:'Clear'};const weatherChoices=['auto','rain','snow','clear'],weatherLabels={auto:'Auto',rain:'Rain',snow:'Snow',clear:'Clear'};
+const SEASON_MS=DAY_MS,SEASON_NAMES=['Spring','Summer','Autumn','Winter'];
+const smoothSeason=(a,b,x)=>{const q=clamp((x-a)/(b-a),0,1);return q*q*(3-2*q)};
+function seasonAt(ms){const year=SEASON_MS*4,cycle=((ms%year)+year)%year,index=floor(cycle/SEASON_MS),progress=(cycle%SEASON_MS)/SEASON_MS;const growth=index===0?.035+.965*smoothSeason(0,.38,progress):index===1?1:index===2?1-.965*smoothSeason(.16,.96,progress):.035;const autumn=index===2?smoothSeason(0,.30,progress):0;const falling=index===2?smoothSeason(.02,.18,progress)*(1-smoothSeason(.84,1,progress)):0;const snowCover=index===3?smoothSeason(0,.24,progress)*(1-smoothSeason(.75,1,progress))*.92:0;return {index,name:SEASON_NAMES[index],progress,growth,autumn,falling,snowCover}}
+function tornadoAt(ms,mode='auto'){if(mode!=='auto'&&mode!=='rain')return null;const se=seasonAt(ms),seconds=se.progress*SEASON_MS/1000;const start=se.index===1?185:se.index===2?395:-1,duration=75;if(start<0||seconds<start||seconds>=start+duration)return null;const t=(seconds-start)/duration,id=floor(ms/SEASON_MS),x=se.index===1?0:-240;return {id,x,z:-420+840*t,t,end:ms+(start+duration-seconds)*1000}}
+let season=seasonAt(Date.now()),activeTornado=null,weatherMode='auto',weather={rain:0,snow:0,name:'Clear'};const weatherChoices=['auto','rain','snow','clear'],weatherLabels={auto:'Auto',rain:'Rain',snow:'Snow',clear:'Clear'};
 function weatherAt(ms,mode='auto',eclipse=0){
  if(mode==='rain')return {rain:1,snow:0,name:'Rain'};if(mode==='snow')return {rain:0,snow:1,name:'Snow'};if(mode==='clear')return {rain:0,snow:0,name:'Clear'};
  const t=((ms%DAY_MS)+DAY_MS)%DAY_MS/1000, ramp=(start,end)=>{const q=clamp(min((t-start)/12,(end-t)/12),0,1);return q*q*(3-2*q)*(1-clamp(eclipse*2,0,1))};
- const rain=ramp(180,300),snow=ramp(420,540);return {rain,snow,name:rain>.03?'Rain':snow>.03?'Snow':'Clear'}
+ const se=seasonAt(ms);let rain=0,snow=0;if(se.index===0)rain=max(ramp(75,185),ramp(320,450));else if(se.index===1)rain=max(ramp(160,275),ramp(460,505));else if(se.index===2)rain=max(ramp(125,210),ramp(375,490));else snow=max(ramp(50,260),ramp(335,565));if(tornadoAt(ms,mode))rain=max(rain,.9*(1-clamp(eclipse*2,0,1)));return {rain,snow,name:rain>.03?'Rain':snow>.03?'Snow':'Clear'}
 }
 function nextEclipse(ms){
  const period=DAY_MS*MOON_DAYS;
@@ -376,7 +380,7 @@ const mat=new THREE.ShaderMaterial({
  c=tint; k=kind; vuv=uv;sv=shadowPV*w;gl_Position=projectionMatrix*viewMatrix*w;}`,
  fragmentShader:`
  varying vec3 p,n,c;varying float k;varying vec2 vuv;varying vec4 sv;
- uniform sampler2D shadeMap; uniform sampler2D grain; uniform sampler2D signs;uniform float clock,daylight,twilight,rainAmount,snowAmount;uniform vec3 sunDirection,moonDirection;
+ uniform sampler2D shadeMap; uniform sampler2D grain; uniform sampler2D signs;uniform float clock,daylight,twilight,rainAmount,snowAmount,snowCover;uniform vec3 sunDirection,moonDirection;
  float shadow(vec3 sc){
  if(max(abs(sc.x),abs(sc.y))>.997)return 1.;
  vec2 uv=sc.xy*.5+.5;float ref=sc.z*.5+.5-.00052;
@@ -431,9 +435,9 @@ const mat=new THREE.ShaderMaterial({
  base+=vec3(.48,.33,.24)*(glint+.25*fres+.38*smoothstep(.18,.68,r.y));
  base+=vec3(.36,.225,.18)*pow(max(0.,1.-abs(r.y-.27)*5.),3.);
  }else if(k>6.5&&k<7.5){base+=vec3((texture2D(grain,p.xz*.124).x-.5)*.098);}
- float up=smoothstep(.42,.93,norm.y);
- if(k>.5&&k<2.5){float patches=texture2D(grain,p.xz*.067).r;float puddle=smoothstep(.48,.69,patches)*rainAmount*up;base=mix(base,base*.63,puddle);base=mix(base,vec3(.72,.79,.86),snowAmount*up*mix(.38,.86,smoothstep(.35,.63,patches))*(k<1.5?.70:1.));}
- if(abs(k-4.)>.5&&k<7.5&&p.y>3.)base=mix(base,vec3(.79,.83,.88),snowAmount*up*.72);
+ float up=smoothstep(.42,.93,norm.y);float cover=max(snowAmount,snowCover);
+ if(k>.5&&k<2.5){float patches=texture2D(grain,p.xz*.067).r;float puddle=smoothstep(.48,.69,patches)*rainAmount*up;base=mix(base,base*.63,puddle);base=mix(base,vec3(.72,.79,.86),cover*up*mix(.38,.86,smoothstep(.35,.63,patches))*(k<1.5?.70:1.));}
+ if(abs(k-4.)>.5&&k<7.5&&p.y>3.)base=mix(base,vec3(.79,.83,.88),cover*up*.72);if(k>6.5&&k<7.5&&p.y<3.)base=mix(base,vec3(.78,.85,.9),cover*up*.78);
  vec3 amb=mix(vec3(.22,.25,.38),vec3(.62,.66,.75),daylight)+vec3(.10,.08,.09)*norm.y;
  vec3 direct=mix(vec3(.69,.72,.83),vec3(.91,.53,.24),twilight)*daylight;
  vec3 color=base*(amb+direct*light*lit)+vec3(.027,.026,.053)*(1.-light*lit);
@@ -524,9 +528,9 @@ function makePrecipitation(isSnow){
 }
 const rainParticles=makePrecipitation(false),snowParticles=makePrecipitation(true);
 function updateWeather(now,time){
- weather=weatherAt(now,weatherMode,max(celestial.solar,celestial.lunar));uniforms.rainAmount.value=weather.rain;uniforms.snowAmount.value=weather.snow;
+ season=seasonAt(now);activeTornado=tornadoAt(now,weatherMode);weather=weatherAt(now,weatherMode,max(celestial.solar,celestial.lunar));uniforms.rainAmount.value=weather.rain;uniforms.snowAmount.value=weather.snow;uniforms.snowCover.value=season.snowCover;updateSeasonScenery(now,time);
  uniforms.daylight.value=celestial.light*(1-.27*weather.rain-.13*weather.snow);
- precipitation.visible=max(weather.rain,weather.snow)>.005;
+ precipitation.visible=max(weather.rain,weather.snow,season.falling)>.005||!!activeTornado;
  rainParticles.visible=weather.rain>.005;snowParticles.visible=weather.snow>.005;
  for(const [obj,intensity] of [[rainParticles,weather.rain],[snowParticles,weather.snow]]){obj.material.uniforms.weatherTime.value=time;obj.material.uniforms.intensity.value=intensity;obj.geometry.setDrawRange(0,(slow||reduced?Math.floor(obj.geometry.attributes.position.count*.55):obj.geometry.attributes.position.count)&(obj===rainParticles?~1:~0))}
 }
@@ -541,7 +545,7 @@ function renderWorld(pos,time){
   const s=celestial.sun.clone();s.y=max(.32,s.y);s.normalize().multiplyScalar(140);sunCam.position.set(pos.x+s.x,s.y,pos.z+s.z);sunCam.lookAt(pos.x,0,pos.z);
   renderer.setRenderTarget(sh);renderer.render(scene,sunCam);renderer.setRenderTarget(null);
   uniforms.shadowPV.value.multiplyMatrices(sunCam.projectionMatrix,sunCam.matrixWorldInverse);
-  scene.overrideMaterial=null; sky.visible=dynamic.visible=shadows.visible=true;precipitation.visible=max(weather.rain,weather.snow)>.005
+  scene.overrideMaterial=null; sky.visible=dynamic.visible=shadows.visible=true;precipitation.visible=max(weather.rain,weather.snow,season.falling)>.005||!!activeTornado
  }
  // The default framebuffer retains hardware multisample antialiasing even while moving.
  renderer.render(scene,camera)
@@ -683,9 +687,35 @@ for(let i=0;i<7;i++){
  }
  simpleTrees.push(B.mesh(null).geometry)
 }
+const seasonalTrees=[];
+function deciduousModels(){
+ const old=B;B=new Batch();rod([0,0,0],[0,4.8,0],.36,.19,0x77513d,8);rod([0,4.8,0],[.12,7.5,0],.19,.065,0x77513d,7);
+ for(let j=0;j<7;j++){let a=j*2.39996,h=3.25+j*.31,r=1.75+.25*sin(j*2);rod([0,h,0],[cos(a)*r,h+2.25,sin(a)*r],.17,.057,0x80543f,6);rod([cos(a)*r*.52,h+1.2,sin(a)*r*.52],[cos(a+.38)*r*.9,h+2.8,sin(a+.38)*r*.9],.09,.025,0x8b6248,5)}
+ const trunk=B.mesh(null);B=new Batch();
+ for(let j=0;j<12;j++){let a=j*2.39996,r=j===0?0:1.1+.9*sin(j*.94)**2,cx=cos(a)*r,cz=sin(a)*r,cy=(j%3)*.65+.2,rad=1.18+.4*sin(j*1.7)**2,ry=rad*.87,col=[0x329448,0x4eaa50,0x227c40,0x69b45a][j%4];let ring=(k,y,f)=>[cx+cos(k*TAU/8)*rad*f,cy+y*ry,cz+sin(k*TAU/8)*rad*f];for(let k=0;k<8;k++){let bottom=[cx,cy-ry,cz],top=[cx,cy+ry,cz];Q(bottom,ring(k+1,-.35,.72),ring(k,-.35,.72),null,col);Q(ring(k,-.35,.72),ring(k+1,-.35,.72),ring(k+1,.3,1),ring(k,.3,1),col);Q(ring(k,.3,1),ring(k+1,.3,1),top,null,tint(col,1.14))}}
+ const foliage=B.mesh(null),baseTint=foliage.geometry.getAttribute('tint').array.slice();B=old;return {trunk,foliage,baseTint}
+}
+const seasonalModel=deciduousModels();
 function palm(x,z,s=1,solid=true){
- let j=floor(rnd(0,7)),m=palms[j].clone();m.full=m.geometry;m.simple=simpleTrees[j];m.position.set(x,.06,z);m.rotation.y=rnd(0,TAU);m.scale.setScalar(s);fixed.add(m);trees.push(m);
- if(solid)poles.push({x,z,r:.27*s});
+ let j=floor(rnd(0,7)),angle=rnd(0,TAU),m;
+ if(x<-28&&abs(round(x*13+z*17))%4===0){m=new THREE.Group();m.add(seasonalModel.trunk.clone());m.crown=seasonalModel.foliage.clone();m.crown.position.y=5.6;m.add(m.crown);m.seasonal=true;seasonalTrees.push(m)}else{m=palms[j].clone();m.full=m.geometry;m.simple=simpleTrees[j].geometry||simpleTrees[j]}
+ m.position.set(x,.06,z);m.rotation.y=angle;m.scale.setScalar(s);fixed.add(m);trees.push(m);
+ if(solid){m.treePole={x,z,r:.27*s};poles.push(m.treePole)}
+}
+function buildSeasonLeaves(){
+ const n=18,coords=new Float32Array(seasonalTrees.length*n*3),seed=new Float32Array(seasonalTrees.length*n*2);
+ for(let i=0;i<seasonalTrees.length;i++){let m=seasonalTrees[i];for(let j=0;j<n;j++){let k=i*n+j;coords.set([m.position.x,m.position.y+6.5*m.scale.x,m.position.z],k*3);seed.set([(j+.5)/n,(sin(k*91.7)*43758.5453%1+1)%1],k*2)}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(coords,3));g.setAttribute('seed',new THREE.BufferAttribute(seed,2));
+ const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0},intensity:{value:0},viewport:{value:1}},vertexShader:`attribute vec2 seed;uniform float time,intensity,viewport;varying float alpha,angle;varying vec3 leafColor;void main(){float t=fract(time*.085+seed.x+seed.y*.13);float a=seed.y*6.283+time*.8;float height=position.y;float fall=max(0.,1.-t*1.22);vec3 p=vec3(position.x+cos(a)*(.8+t*2.1)+t*2.4,max(.22,height*fall),position.z+sin(a)*(.8+t*2.1)+t*.9);vec4 mv=viewMatrix*vec4(p,1.);float d=-mv.z;alpha=smoothstep(0.,.09,t)*(1.-smoothstep(.85,1.,t))*smoothstep(seed.y-.13,seed.y+.05,intensity)*(1.-smoothstep(65.,115.,d));angle=a*2.9;leafColor=mix(vec3(.95,.26,.055),vec3(1.,.76,.12),seed.y);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(.24*projectionMatrix[1][1]*viewport/(2.*max(d,.5)),2.,17.);}`,fragmentShader:`varying float alpha,angle;varying vec3 leafColor;void main(){vec2 p=gl_PointCoord-.5;p=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*p;float shape=1.-smoothstep(.85,1.,abs(p.x)*2.1+abs(p.y)*3.2);if(alpha*shape<.02)discard;gl_FragColor=vec4(leafColor,alpha*shape);}`});
+ const obj=new THREE.Points(g,material);obj.frustumCulled=false;obj.renderOrder=19;obj.visible=false;precipitation.add(obj);return obj
+}
+let lastSeasonTint=-1;
+function updateSeasonScenery(now,time){
+ const crown=seasonalModel.foliage.geometry.getAttribute('tint'),warm=season.autumn;
+ if(abs(warm-lastSeasonTint)>.005||lastSeasonTint<0){lastSeasonTint=warm;let b=seasonalModel.baseTint;for(let i=0;i<crown.count;i++){let r=b[i*3],g=b[i*3+1],bl=b[i*3+2];crown.setXYZ(i,mix(r,.88+g*.12,warm),mix(g,.22+g*.23,warm),mix(bl,.055,warm))}crown.needsUpdate=true}
+ for(let m of seasonalTrees){m.crown.visible=season.growth>.055;m.crown.scale.setScalar(max(.03,season.growth))}
+ seasonalLeafFall.visible=season.falling>.005;seasonalLeafFall.material.uniforms.time.value=time;seasonalLeafFall.material.uniforms.intensity.value=season.falling;seasonalLeafFall.material.uniforms.viewport.value=renderer.domElement.height;
+ updateTornadoVisual(time)
 }
 function bush(x,z,r=1){
  placeFoot(x,z,r*1.5,r*1.5);
@@ -1055,7 +1085,16 @@ function landscape(){
  }
  positionFerris();
 }
-landscape();buildCoaster();
+landscape();buildCoaster();const seasonalLeafFall=buildSeasonLeaves();
+function makeTornadoFunnel(){
+ const N=1600,coord=new Float32Array(N*3);for(let i=0;i<N;i++){const h=n=>{let a=sin(n*127.1+37.7)*43758.5453;return a-floor(a)};coord.set([h(i*3+1),h(i*3+2),h(i*3+3)],i*3)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(coord,3));
+ const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0},center:{value:new THREE.Vector3()},viewport:{value:1},strength:{value:1}},vertexShader:`uniform float time,viewport,strength;uniform vec3 center;varying float opacity;varying vec3 shade;void main(){float h=fract(position.y+time*.085);float a=position.x*6.283+time*(2.4-h*1.25)+h*4.;float r=(2.8+h*h*27.)*(.62+position.z*.65);vec3 p=center+vec3(cos(a)*r+sin(h*5.+time*.38)*6.*h,h*68.,sin(a)*r+cos(h*4.+time*.32)*6.*h);vec4 mv=viewMatrix*vec4(p,1.);float d=-mv.z;opacity=strength*(.22+.24*position.z)*(1.-smoothstep(290.,520.,d));shade=mix(vec3(.34,.29,.25),vec3(.48,.49,.55),h);gl_Position=projectionMatrix*mv;gl_PointSize=clamp((4.+h*11.)*projectionMatrix[1][1]*viewport/(2.*max(d,1.)),3.,150.);}`,fragmentShader:`varying float opacity;varying vec3 shade;void main(){float a=opacity*(1.-smoothstep(.06,.5,length(gl_PointCoord-.5)));if(a<.012)discard;gl_FragColor=vec4(shade,a);}`});
+ const m=new THREE.Points(g,mat);m.frustumCulled=false;m.renderOrder=18;m.visible=false;precipitation.add(m);return m
+}
+const tornadoFunnel=makeTornadoFunnel();
+function updateTornadoVisual(time){tornadoFunnel.visible=!!activeTornado;if(!activeTornado)return;const u=tornadoFunnel.material.uniforms;u.center.value.set(activeTornado.x,0,activeTornado.z);u.time.value=time;u.viewport.value=renderer.domElement.height;u.strength.value=.65+.35*sin(activeTornado.t*PI)}
+
 // The wheel and gondolas sweep this volume on each revolution. Thin height slices
 // keep the curved silhouette while preventing rotating cabins from hitting a stopped bike.
 function addFerrisFlightBounds(){
@@ -2220,6 +2259,7 @@ function updateHover(dt,input){
  walk(hero,feet.x,feet.z,feet.a,0,0,feet.y);hoverPose(hero);hero.group.quaternion.copy(hover.model.quaternion);hero.group.visible=!hover.first;
 }
  function switchCar(){
+ if(driving?.stormLift){inform('Wait until the car lands');return}
  if(mode||vehicleAnim||hoverMount||feet.fall||feet.splat>0)return;
  if(hoverRiding&&openMantaGarage())return;
  if(hoverRiding||hoverNearby()){mountHover();return}
@@ -2296,7 +2336,7 @@ function animateVehicle(dt){
 }
 function nearestCar(){
  let closest=null,d=4.3;
- for(let v of [...cars,...police.filter(v=>v.model.visible)]){let l=dist(v,feet);if(!v.wreck&&l<d){d=l;closest=v}}
+ for(let v of [...cars,...police.filter(v=>v.model.visible)]){let l=dist(v,feet);if(!v.wreck&&!v.stormLift&&l<d){d=l;closest=v}}
  return closest
 }
 function blocked(x,z,r){
@@ -2342,7 +2382,7 @@ function safePosition(){
  if(hoverRiding){hoverRiding=false;hover.first=false;hover.v=hover.bank=hover.pitch=0;hover.turbo=false;hover.x=132;hover.z=-115;hover.a=PI/2;hover.alt=.48;syncHover();hero.group.visible=true}
  if(vehicleAnim)finishVehicleAnimation(true);
  let p=focus(),spot=projectRoad(p);
- let v=driving||lastCar;if(v.wreck){v.wreck=false;v.damage=0;v.model.visible=true;v.model.children[0].rotation.set(0,0,0);restoreBody(v)}resetTires(v);
+ let v=driving||lastCar;v.stormLift=null;v.model.rotation.x=v.model.rotation.z=0;if(v.wreck){v.wreck=false;v.damage=0;v.model.visible=true;v.model.children[0].rotation.set(0,0,0);restoreBody(v)}resetTires(v);
  v.x=spot.x;v.z=spot.z;v.v=v.drift=v.steer=0;v.a=spot.x===road(spot.x)?0:PI/2;
  v.x+=cos(v.a)*2.5;v.z+=sin(v.a)*2.5;
  for(let n=0;n<5&&cars.some(o=>o!==v&&dist(o,v)<5);n++){v.x+=cos(v.a)*3.4;v.z+=sin(v.a)*3.4}
@@ -2381,6 +2421,7 @@ function bump(v,x,z,r){
  v.x+=offX;v.z+=offZ;return imp
 }
 function hitCar(v,o){
+ if(v.stormLift||o.stormLift)return false;
  if(hypot(v.x-o.x,v.z-o.z)>5.3)return false;
  let best=9,dx=0,dz=0;
  for(let i of [-1.28,0,1.28])for(let j of [-1.28,0,1.28]){
@@ -2735,6 +2776,7 @@ function pedestrianReaction(w,dt){
  return false
 }
 function drive(dt,input){
+ if(driving?.stormLift)return;
  let v=driving,absV=abs(v.v),off=ground(v.x,v.z)>.05||v.x>16.3;if(v.wreck){v.v=v.drift=0;syncCar(v,dt);return}
  const wasBurning=v.burning,lt=input.leftTrigger||0;
  const threshold=v.burnLatch?.15:.32;
@@ -2880,10 +2922,36 @@ function onFoot(dt,input){
  if(p.y>.08&&p.vy<-.5)fallingPose(hero,p.vy,clock);else if(p.land>0)fallingPose(hero,0,0,p.land);
  updateHeldWeapon();
 }
+let tornadoWarningId=null;
+function stormCarTarget(v,event){
+ const along=v.ai?(v.vert?'z':'x'):(abs(v.x-road(v.x))<abs(v.z-road(v.z))?'z':'x'),dir=along==='z'?(event.z<v.z?1:-1):(event.x<v.x?1:-1);
+ for(let distance of [18,12,7,3])for(let sign of [dir,-dir]){let x=clamp(v.x+(along==='x'?distance*sign:0),WEST+2,8),z=clamp(v.z+(along==='z'?distance*sign:0),NORTH+2,SOUTH-2);if(!blocked(x,z,1.5))return {x,z}}
+ return {x:v.x,z:v.z}
+}
+function stormStep(dt,now=Date.now()){
+ const event=tornadoAt(now,weatherMode);activeTornado=event;
+ if(event&&event.id!==tornadoWarningId){tornadoWarningId=event.id;inform('TORNADO WARNING · Seek shelter!',5);beep(170,.35,'sawtooth')}
+ for(let v of cars){
+  if(event&&!v.stormLift&&!v.wreck&&v.stormEvent!==event.id&&!(vehicleAnim?.v===v)&&dist(v,event)<22){
+   const target=stormCarTarget(v,event);v.stormEvent=event.id;v.stormLift={t:0,x:v.x,z:v.z,tx:target.x,tz:target.z,a:v.a,peak:8+10*(1-dist(v,event)/22),damage:v===driving?45:dist(v,event)<9?100:65};v.v=v.drift=0;resetTires(v)
+  }
+  if(!v.stormLift)continue;let l=v.stormLift;l.t+=dt;let q=clamp(l.t/3.5,0,1),h=sin(q*PI);v.x=mix(l.x,l.tx,q);v.z=mix(l.z,l.tz,q);v.model.position.set(v.x,ground(v.x,v.z)+.01+l.peak*h,v.z);v.model.rotation.set(sin(q*TAU*2)*.8*h,-l.a+q*TAU*2,cos(q*TAU*2)*.8*h);v.model.visible=dist(v,focus())<160;v.proxy.visible=false;
+  if(q>=1){v.stormLift=null;v.a=l.a;v.model.rotation.x=v.model.rotation.z=0;v.stun=max(v.stun||0,1.6);syncCar(v,0);damageVehicle(v,l.damage);if(v===driving)inform('Tornado impact · Vehicle damaged',3)}
+ }
+ for(let m of trees){
+  if(event&&!m.stormTree&&m.stormEvent!==event.id&&hypot(m.position.x-event.x,m.position.z-event.z)<31){
+   m.stormEvent=event.id;m.stormTree={t:0,x:m.position.x,y:m.position.y,z:m.position.z,angle:m.rotation.y,end:event.end+18000,dir:m.position.x<event.x?-1:1};
+   if(m.treePole){const i=poles.indexOf(m.treePole);if(i>=0)poles.splice(i,1)}
+  }
+  if(!m.stormTree)continue;const l=m.stormTree;l.t+=dt;const q=clamp(l.t/3.8,0,1);m.position.set(l.x+l.dir*6*q,l.y+sin(q*PI)*9,l.z+4*q);m.rotation.set(sin(q*PI)*1.2,l.angle+q*TAU,l.dir*q*PI*.49);
+  if(now>=l.end&&!event){m.position.set(l.x,l.y,l.z);m.rotation.set(0,l.angle,0);m.stormTree=null;if(m.treePole&&!poles.includes(m.treePole))poles.push(m.treePole)}
+ }
+}
 function updateCity(dt){
  followPlate();
  let p=focus();for(const v of foodVendors)if(v.worker)v.worker.group.visible=dist(p,v)<100;if(shopRoof)shopRoof.visible=true;shopWorker.group.visible=dist(p,{x:shopLayout.clerkX,z:shopLayout.clerkZ})<80;
  for(let v of cars){
+  if(v.stormLift)continue;
   if(v===driving){v.proxy.visible=false;v.model.visible=true;continue}
   if(v.wreck){v.proxy.visible=false;v.model.visible=dist(v,p)<140;continue}
   if(v.ai){
@@ -2931,7 +2999,7 @@ function updateCity(dt){
   }
  }
  for(let m of details){let s=m.geometry.boundingSphere.center;m.visible=hypot(p.x-s.x,p.z-s.z)<198}
- for(let m of trees){let d=hypot(p.x-m.position.x,p.z-m.position.z);m.visible=d<196;m.geometry=d<(reduced?84:125)?m.full:m.simple}
+ for(let m of trees){let d=hypot(p.x-m.position.x,p.z-m.position.z);m.visible=d<196;if(!m.seasonal)m.geometry=d<(reduced?84:125)?m.full:m.simple}
  for(let {x,z,m} of roads)m.visible=hypot(x-p.x,z-p.z)<245;
  for(let {x,z,nearMesh,farMesh} of layers){
   let d=hypot(p.x-x,p.z-z);nearMesh.visible=d<(farMesh?(reduced?185:230):261);
@@ -3306,7 +3374,7 @@ function hud(){
  for(let i=0;i<6;i++)starBox.children[i].classList.toggle('on',heat>i);starBox.setAttribute('aria-label','Wanted level '+heat+' of 6');
  const text=district(p.x,p.z);if(by('street').lastChild.textContent!==text)by('street').lastChild.textContent=text;
  const onlineLabel=mp?'Online · '+mp.room:'Multiplayer';if(by('onlineQuick').lastElementChild.textContent!==onlineLabel)by('onlineQuick').lastElementChild.textContent=onlineLabel;
- let details=['<b>'+gameClockLabel()+' · '+weather.name+'</b>'];const eclipseAlert=eclipseWarningAt(Date.now());if(eclipseAlert){details.push('<b style="color:#ffdb85">⚠ '+eclipseAlert.name+' in '+eclipseCountdown(eclipseAlert.remaining)+'</b>');if(warnedEclipseStart!==eclipseAlert.start){warnedEclipseStart=eclipseAlert.start;inform(eclipseAlert.name+' in '+eclipseCountdown(eclipseAlert.remaining)+' · Watch the sky!',6);beep(660,.22)}}if(hoverRiding)details.push('<b>AERO MANTA · '+round(abs(hover.v)*2.237)+' MPH · '+round(max(0,hover.alt-ground(hover.x,hover.z))*3.28084)+' FT'+(hover.turbo?' · TURBO 3×':'')+(hoverAuto?' · AUTO RIDE':'')+'</b>');if(hoverRiding)details.push(mantaValid(mantaTarget)?'<b>LOCK: '+(mantaTarget.peerId?'OPPONENT':mantaName(mantaTarget))+' · '+round(mantaDistance(mantaTarget))+' m</b>':(mantaLockMode==='players'?'Player auto-lock · '+(padMode?'D-pad → fire':'G fire'):(padMode?'D-pad ← vehicle · → fire':'T vehicle · G fire')));if(mp)details.push('<b>ONLINE · '+mp.room+' · '+(remotePlayers.size+1)+'/8</b>'+(mpError?' · Reconnecting':''));if(ferrisRide)details.push('<b>'+(ferrisRide.kind==='coaster'?'ROLLER COASTER':'FERRIS WHEEL')+' · '+(ferrisRide.kind==='coaster'?coaster.rate:ferris.rate).toFixed(1)+'× SPEED</b>'+(padMode?'RT speed · Y exit':'W speed · F exit'));if(driving?.damage>0)details.push('Vehicle damage: '+round(driving.damage)+'%');
+ let details=['<b>'+gameClockLabel()+' · '+season.name+' · '+weather.name+'</b>'];if(activeTornado)details.push('<b style="color:#ff9b74">⚠ TORNADO · '+round(dist(p,activeTornado))+' m</b>');const eclipseAlert=eclipseWarningAt(Date.now());if(eclipseAlert){details.push('<b style="color:#ffdb85">⚠ '+eclipseAlert.name+' in '+eclipseCountdown(eclipseAlert.remaining)+'</b>');if(warnedEclipseStart!==eclipseAlert.start){warnedEclipseStart=eclipseAlert.start;inform(eclipseAlert.name+' in '+eclipseCountdown(eclipseAlert.remaining)+' · Watch the sky!',6);beep(660,.22)}}if(hoverRiding)details.push('<b>AERO MANTA · '+round(abs(hover.v)*2.237)+' MPH · '+round(max(0,hover.alt-ground(hover.x,hover.z))*3.28084)+' FT'+(hover.turbo?' · TURBO 3×':'')+(hoverAuto?' · AUTO RIDE':'')+'</b>');if(hoverRiding)details.push(mantaValid(mantaTarget)?'<b>LOCK: '+(mantaTarget.peerId?'OPPONENT':mantaName(mantaTarget))+' · '+round(mantaDistance(mantaTarget))+' m</b>':(mantaLockMode==='players'?'Player auto-lock · '+(padMode?'D-pad → fire':'G fire'):(padMode?'D-pad ← vehicle · → fire':'T vehicle · G fire')));if(mp)details.push('<b>ONLINE · '+mp.room+' · '+(remotePlayers.size+1)+'/8</b>'+(mpError?' · Reconnecting':''));if(ferrisRide)details.push('<b>'+(ferrisRide.kind==='coaster'?'ROLLER COASTER':'FERRIS WHEEL')+' · '+(ferrisRide.kind==='coaster'?coaster.rate:ferris.rate).toFixed(1)+'× SPEED</b>'+(padMode?'RT speed · Y exit':'W speed · F exit'));if(driving?.damage>0)details.push('Vehicle damage: '+round(driving.damage)+'%');
  if(driving?.burning)details.push('<b>BURNOUT</b>'+(padMode?'Steer with LS · Release LT to launch':touchDevice?'Steer · Release Brake to launch':'Steer with A / D · Release S to launch'));
  else if(driving?.sliding)details.push('<b>DRIFT</b>');
  if(job){
@@ -3454,7 +3522,7 @@ function plot(c,large=false){
  }
  for(let a of cars)if(!a.wreck&&!a.ai&&a!==driving)mark(a,a.occupiedPolice?'police':a===lastCar?'lastcar':'car',a.occupiedPolice?'#a62c5b':a===lastCar?'#fff':'#94b8db');
  for(const q of remotePlayers.values())mark(q,'friend','#20a9b8',1);
- for(let a of loot)mark(a,'cash','#ffcf50');
+ for(let a of loot)mark(a,'cash','#ffcf50');if(activeTornado)mark(activeTornado,'police','#ff663d',1);
  for(let a of police)if(a.model.visible&&!a.wreck)mark(a,'police','#a62c5b');for(const u of heavyUnits)if(u.model.visible&&!u.wreck)mark(u,u.air?'helicopter':'tank',u.air?'#f1416b':'#8a9c45');
  // The five fixed sites are visible even with no active route.
  for(let a of sites)if(a!==dest&&!(a.hover&&hoverRiding&&!mp))mark(a,a.icon,a.color,1);
@@ -3852,7 +3920,7 @@ function menuAction(a){
  if(a==='weather'){weatherMode=weatherChoices[(weatherChoices.indexOf(weatherMode)+1)%weatherChoices.length];save.weather=weatherMode;persist();show('pause');return}
  if(a==='sound'){toggleSound();show('pause')}
  if(a==='full'){try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{show('');inform('Fullscreen unavailable in this browser')})}catch{show('');inform('Fullscreen unavailable in this browser')}}
- if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=53':'https://nocturnalkens80s-arcade.onrender.com/');return}
+ if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=54':'https://nocturnalkens80s-arcade.onrender.com/');return}
  if(a.startsWith('route')){setWay(sites[Number(a.slice(5))]);show('')}
  if(a.startsWith('mantaColor')){const c=[0x168e9d,...colors][Number(a.slice(10))];if(mode==='garage'&&hoverRiding&&mantaGarage()&&!heat&&save.cash>=250&&c!==undefined&&c!==sanitizeMantaPaint(save.mantaPaint)){save.mantaPaint=c;repaintMantaModel(hover.model,c);spend(-250);show('');inform('Aero Manta repainted · $250')}return}
  if(a==='repair'){if(repairVehicle(driving))show('garage');return}
@@ -4079,7 +4147,7 @@ function frame(now){
    if(hoverMount)animateHoverMount(step);else if(vehicleAnim)animateVehicle(step);else if(driving)drive(step,input);else if(hoverRiding)updateHover(step,input);else if(!ferrisRide)onFoot(step,input);
    extraMantaStep(step);mantaCombatStep(step,input);combatStep(step,hoverMount||vehicleAnim||ferrisRide||hoverRiding||feet.fall||feet.splat>0?neutral():input);updateSplatDecals(step);updatePolice(step);events(step)
   }
-  applyFlipPose(hero,flipTimer);updateCity(dt);cameraUpdate(dt,input);updatePeers(dt);updateMpHoverPad();
+  applyFlipPose(hero,flipTimer);updateCity(dt);stormStep(dt);cameraUpdate(dt,input);updatePeers(dt);updateMpHoverPad();
   if((mapTime-=dt)<=0){plot(ctx);mapTime=.04}
   updateMantaTrail(performance.now());hud();renderWorld(focus(),clock);
   if(startupFrames<2&&++startupFrames===2)document.body.classList.remove('startup');
