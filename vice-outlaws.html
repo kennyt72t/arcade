@@ -205,7 +205,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
   <button id="audioBtn" class="icon" aria-label="Toggle sound" title="Toggle sound (V)"><svg><use href="#speaker"/></svg></button>
   <button id="pauseBtn" class="icon" aria-label="Pause and controls" title="Pause and controls (Esc)"><svg><use href="#pause"/></svg></button>
  </div>
- <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Fly Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><small>v1.34</small></div>
+ <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Fly Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><small>v1.35</small></div>
  <div id="gameInfo" hidden></div>
  <div id="target" hidden><div><b><svg><use href="#flag"/></svg></b></div><span></span><i></i></div>
  <div id="nearby" hidden></div>
@@ -775,6 +775,9 @@ function beach(z){
  let coast=B.mesh(fixed);details.push(coast)
 }
 const ferris={x:105,y:24,z:-115,r:20,angle:0,rate:1,cabins:[],rotor:null,group:null,boardX:112,boardZ:-115};
+// Flight-only collision geometry: does not change walking, driving or ride boarding.
+const rideFlightBoxes=[];
+function addRideFlightBox(x,z,w,l,lo,hi){rideFlightBoxes.push({x,z,w,l,lo,hi})}
 const coaster={boardX:85,boardZ:-115,train:[],distance:0,rate:1,curve:null,length:0,frames:[],barriers:[],samples:480};
 function buildCoaster(){
  B=new Batch();
@@ -819,7 +822,7 @@ function buildCoaster(){
  let prev=null,prevCenter=null;
  for(let i=0;i<=N;i++){
   const t=i/N,p=coaster.curve.getPointAt(t),d=frames.tangents[i];
-  if(prevCenter&&min(prevCenter.y,p.y)<3.1)coaster.barriers.push([prevCenter.clone(),p.clone()]);prevCenter=p;
+  if(prevCenter){if(min(prevCenter.y,p.y)<3.1)coaster.barriers.push([prevCenter.clone(),p.clone()]);addRideFlightBox((prevCenter.x+p.x)/2,(prevCenter.z+p.z)/2,abs(prevCenter.x-p.x)/2+1.35,abs(prevCenter.z-p.z)/2+1.35,min(prevCenter.y,p.y)-1.7,max(prevCenter.y,p.y)+1.9)}prevCenter=p;
   const right=frames.normals[i].clone().multiplyScalar(cos(angle)).addScaledVector(frames.binormals[i],sin(angle)).normalize();
   const up=right.clone().cross(d).normalize();
   const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,up,d.clone().negate()));
@@ -831,7 +834,7 @@ function buildCoaster(){
   if(i%24===0&&i<N&&p.y>4&&up.y>.2){
    for(let s of [-1,1]){
     const x=p.x+s*2.4,z=p.z;
-    beam([x,.25,z],[x,p.y-.85,z],.17,0x824767,6);placeFoot(x,z,.40,.40);
+    beam([x,.25,z],[x,p.y-.85,z],.17,0x824767,6);placeFoot(x,z,.40,.40);addRideFlightBox(x,z,.27,.27,.25,p.y-.55);
     beam([x,p.y-.85,z],p.clone().addScaledVector(right,s*.86).toArray(),.12,0x824767,5);
    }
   }
@@ -967,6 +970,17 @@ function landscape(){
  positionFerris();
 }
 landscape();buildCoaster();
+// The wheel and gondolas sweep this volume on each revolution. Thin height slices
+// keep the curved silhouette while preventing rotating cabins from hitting a stopped bike.
+function addFerrisFlightBounds(){
+ const R=ferris.r+2.5;
+ for(let lo=ferris.y-R;lo<ferris.y+R;lo+=2){const hi=min(lo+2,ferris.y+R),dy=lo<=ferris.y&&hi>=ferris.y?0:min(abs(lo-ferris.y),abs(hi-ferris.y));addRideFlightBox(ferris.x,ferris.z,1.9,Math.sqrt(max(0,R*R-dy*dy)),lo,hi)}
+ // Both pairs of angled support legs, plus the boarding shelter and park entrance.
+ for(const x of [ferris.x-2,ferris.x+2])for(const s of [-1,1])for(let lo=0;lo<ferris.y;lo+=2){const hi=min(lo+2,ferris.y),a=ferris.z+s*8*(1-lo/ferris.y),b=ferris.z+s*8*(1-hi/ferris.y);addRideFlightBox(x,(a+b)/2,.55,abs(a-b)/2+.55,lo,hi)}
+ addRideFlightBox(109,-100.5,3.1,3.6,5.45,6.35);for(const x of [107,111])for(const z of [-103,-98])addRideFlightBox(x,z,.17,.17,.25,5.6);
+ addRideFlightBox(87,-115,.35,6.3,3.95,6.05);for(const z of [-121,-109])addRideFlightBox(87,z,.62,.62,.1,5.1);
+}
+addFerrisFlightBounds();
 function positionFerris(){
  ferris.rotor.rotation.x=-ferris.angle;
  ferris.cabins.forEach((c,i)=>{const a=ferris.angle+i*TAU/ferris.cabins.length;c.position.set(0,ferris.r*sin(a),ferris.r*cos(a))})
@@ -1874,7 +1888,9 @@ function mountHover(){
  if(!hoverNearby()||vehicleAnim||mode)return;
  hoverRiding=true;hover.first=false;hover.viewPitch=.256;hover.v=hover.pitch=0;hover.turbo=false;camA=hover.a;hero.group.visible=true;if(heldWeaponMesh)heldWeaponMesh.visible=false;updateHover(0,neutral());refreshKeys();inform('Aero Manta • LS down climb · LS up descend · B turbo',4)
 }
-function hoverObstruction(x,z,alt){for(const b of rects)if(abs(x-b.x)<b.w+1.3&&abs(z-b.z)<b.l+1.3&&alt<(b.flightH||b.h||6)+.8)return true;return false}
+function nearRideFlight(x,z,margin=0){return x>78-margin&&x<160+margin&&z>-145-margin&&z<-10+margin}
+function rideFlightBlocked(x,z,alt){if(!nearRideFlight(x,z,3))return false;for(const b of rideFlightBoxes){if(alt+2.45>=b.lo&&alt-.55<=b.hi&&abs(x-b.x)<b.w+1.85&&abs(z-b.z)<b.l+1.85)return true}return false}
+function hoverObstruction(x,z,alt){if(rideFlightBlocked(x,z,alt))return true;for(const b of rects)if(abs(x-b.x)<b.w+1.3&&abs(z-b.z)<b.l+1.3&&alt<(b.flightH||b.h||6)+.8)return true;return false}
 function updateHover(dt,input){
  const lift=(input.ascend||0)-(input.descend||0),brake=input.brake||0;
  hover.turbo=!!input.boost&&brake<.05;
@@ -2562,10 +2578,10 @@ function cameraUpdate(dt,input){
    const x=target.x+dx,z=target.z+dz,y=max(ground(x,z)+.45,target.y+r*sin(e));
    // Shorten the orbit arm if a building intersects the camera ray.
    const dy=y-target.y;let clip=1;
-   for(const b of rects){
+   for(const b of nearRideFlight(target.x,target.z,r)?[...rects,...rideFlightBoxes]:rects){
     if(abs(target.x-b.x)>b.w+r||abs(target.z-b.z)>b.l+r)continue;
     let near=0,far=1;
-    for(const [origin,delta,lo,hi] of [[target.x,dx,b.x-b.w-.25,b.x+b.w+.25],[target.y,dy,-.25,(b.flightH||b.h||6)+.25],[target.z,dz,b.z-b.l-.25,b.z+b.l+.25]]){
+    for(const [origin,delta,lo,hi] of [[target.x,dx,b.x-b.w-.25,b.x+b.w+.25],[target.y,dy,(b.lo??0)-.25,(b.hi??b.flightH??b.h??6)+.25],[target.z,dz,b.z-b.l-.25,b.z+b.l+.25]]){
      if(abs(delta)<.00001){if(origin<lo||origin>hi){near=1;far=0;break}continue}
      const t1=(lo-origin)/delta,t2=(hi-origin)/delta;near=max(near,min(t1,t2));far=min(far,max(t1,t2));
     }
