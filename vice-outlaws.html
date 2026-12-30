@@ -14,6 +14,9 @@ button:hover{filter:brightness(1.21)}
 [hidden]{display:none!important}
 #view,.vignette,#hud,#impact,#overlay,#load{position:fixed;inset:0;width:100%;height:100%}
 #view{cursor:grab}#view:active{cursor:grabbing}
+body.startup{background:linear-gradient(165deg,#2f2356,#bb3963)}
+body.startup #view,body.startup .vignette,body.startup #hud,body.startup .logo{opacity:0}
+body.startup #overlay{background:linear-gradient(165deg,#2f2356,#bb3963)!important;backdrop-filter:none}
 .defs{position:fixed;width:0;height:0}
 .vignette,#hud,#impact,.logo{pointer-events:none}
 .vignette{background:linear-gradient(0deg,#120b2382,transparent 21%),radial-gradient(ellipse 77% 83%,transparent 55%,#230c362b)}
@@ -156,7 +159,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
 @media(pointer:coarse){#weaponHud{bottom:143px;right:12px}}
 </style>
 </head>
-<body>
+<body class="startup">
 <canvas id="view" aria-label="Vice Outlaws 3D city. Drive with WASD, exit with F, map with M, pause with Escape."></canvas>
 <svg class="defs" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -205,7 +208,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
   <button id="audioBtn" class="icon" aria-label="Toggle sound" title="Toggle sound (V)"><svg><use href="#speaker"/></svg></button>
   <button id="pauseBtn" class="icon" aria-label="Pause and controls" title="Pause and controls (Esc)"><svg><use href="#pause"/></svg></button>
  </div>
- <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Fly Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><small>v1.37</small></div>
+ <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Fly Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><small>v1.38</small></div>
  <div id="gameInfo" hidden></div>
  <div id="target" hidden><div><b><svg><use href="#flag"/></svg></b></div><span></span><i></i></div>
  <div id="nearby" hidden></div>
@@ -1514,9 +1517,9 @@ function forms(rows,color,steps=12){
  }
 }
 function person(player=false,outfit=0,gender='female',officer=false,clerk=false){
- const female=player&&gender!=='male',underwear=player&&outfit===5,sport=female&&outfit===0;
+ const female=player&&gender!=='male',male=player&&gender==='male',underwear=player&&outfit===5,sport=female&&outfit===0;
  let group=new THREE.Group(),arms=[],legs=[],forearms=[],shins=[];
- const skin=player?(female?0xc8946e:0xeab78c):pick([0x92583e,0xd69765,0xf5bd97,0x714530]),shirt=clerk?0x9854ac:officer?0x253e65:underwear?0x303b59:sport?0x292f30:player?[0x10c4b9,0xe84d96,0x252240,0xf3c8a5,0x386ed4][outfit]||0x10c4b9:pick([0xfce8c1,0xeb5451,0xff85b9,0x27213b,0x3162bf,0x36af89,0xffb125]),pants=clerk?0x292745:officer?0x172942:underwear?0x303b59:sport?0x343b3b:player?[0x262239,0x40314a,0xe3e7ef,0x8d5749,0x263b74][outfit]||0x262239:pick([0x385172,0x362b3f,0xffdfc5]),hair=player?(female?0x34251f:0x342526):pick([0x342232,0x492b22,0x221828]);
+ const skin=player?(female?0xc8946e:0xeab78c):pick([0x92583e,0xd69765,0xf5bd97,0x714530]),shirt=clerk?0x9854ac:officer?0x253e65:underwear?0x303b59:sport?0x292f30:male&&outfit===0?0xb6b8b5:player?[0x10c4b9,0xe84d96,0x252240,0xf3c8a5,0x386ed4][outfit]||0x10c4b9:pick([0xfce8c1,0xeb5451,0xff85b9,0x27213b,0x3162bf,0x36af89,0xffb125]),pants=clerk?0x292745:officer?0x172942:underwear?0x303b59:sport?0x343b3b:player?[0x262239,0x40314a,0xe3e7ef,0x8d5749,0x263b74][outfit]||0x262239:pick([0x385172,0x362b3f,0xffdfc5]),hair=player?(female?0x34251f:0x51402d):pick([0x342232,0x492b22,0x221828]);
  const n=player?22:10,detail=player?14:8;
  B=new Batch();
  forms([[.785,.08,.075],[.844,.179,.126],[.921,.192,.128],[1.01,.176,.117]],pants,n);
@@ -1550,9 +1553,14 @@ function person(player=false,outfit=0,gender='female',officer=false,clerk=false)
    beam([s*.031,1.679,-.143],[s*.083,1.685,-.129],.006,0x3b2921,6);
    beam([s*.083,1.685,-.129],[s*.097,1.674,-.113],.005,0x3b2921,6);
    for(let j=0;j<12;j++){const a=j*TAU/12,b=(j+1)*TAU/12;beam([s*.151+.027*cos(a),1.568+.038*sin(a),-.007],[s*.151+.027*cos(b),1.568+.038*sin(b),-.007],.004,0xf2c46c,5)}
+  }else if(male){
+   pod(s*.057,1.648,-.137,.035,.016,.011,0xe9e4dd,0,12,6);
+   pod(s*.054,1.648,-.146,.014,.014,.006,0x76adbd,0,10,6);
+   pod(s*.054,1.648,-.152,.006,.008,.003,0x202329,0,8,5);
+   beam([s*.029,1.678,-.143],[s*.092,1.683,-.122],.009,0x49372a,7);
   }else{pod(s*.062,1.652,-.135,.063,.036,.024,dark,0,detail,6);beam([s*.1,1.66,-.129],[s*.149,1.653,0],.009,dark,5)}
  }
- if(!female)beam([-.018,1.661,-.148],[.018,1.661,-.148],.009,dark,5);
+ if(!female&&!male)beam([-.018,1.661,-.148],[.018,1.661,-.148],.009,dark,5);
  pod(0,1.699,.047,.151,.143,.151,hair,0,detail,8);
  pod(0,1.757,-.026,.152,.102,.144,hair,0,detail,7);
  if(female){
@@ -1570,6 +1578,21 @@ function person(player=false,outfit=0,gender='female',officer=false,clerk=false)
   beam([-.09,1.43,-.084],[0,1.309,-.182],.0045,0xe9bd68,6);
   beam([.09,1.43,-.084],[0,1.309,-.182],.0045,0xe9bd68,6);
   pod(0,1.29,-.194,.019,.029,.008,0xe9bd68,0,12,6);
+ }else if(male){
+  // Original streetwear avatar: shaped beard, brown hair, backward charcoal cap and silver chain.
+  for(const side of [-1,1]){
+   pod(side*.109,1.564,-.067,.038,.082,.071,0x513c2d,0,16,9);
+   pod(side*.079,1.526,-.102,.044,.056,.043,0x4b382c,0,14,8);
+   pod(side*.026,1.579,-.149,.035,.014,.012,0x513c2d,0,12,6);
+   pod(side*.128,1.64,.005,.019,.046,.032,0x51402d,0,10,6);
+  }
+  pod(0,1.512,-.106,.072,.048,.055,0x513c2d,0,16,9);
+  forms([[1.758,.154,.153],[1.797,.158,.157],[1.846,.129,.128],[1.871,.063,.069],[1.875,.009,.009]],0x25262c,n);
+  pod(0,1.765,.158,.144,.018,.124,0x20232a,0,18,6);
+  beam([-.111,1.767,-.112],[.111,1.767,-.112],.012,0x46474a,8);
+  for(let k=-2;k<=2;k++)pod(k*.033,1.77,-.128,.006,.007,.005,0x1c2026,0,8,5);
+  beam([-.09,1.43,-.083],[0,1.30,-.166],.0055,0xd1d6da,7);
+  beam([.09,1.43,-.083],[0,1.30,-.166],.0055,0xd1d6da,7);
  }else if(!player&&!officer&&(seed>>>4)%3===1){
   pod(0,1.617,.119,.14,.213,.104,hair,0,10,6);
   pod(0,1.797,.139,.098,.099,.089,hair,0,9,6);
@@ -1859,8 +1882,30 @@ function buildHoverBike(){
 }
 function syncHover(){const site=sites.find(s=>s.hover);site.x=mp?hoverPad.x:hover.x;site.z=mp?hoverPad.z:hover.z;hover.model.position.set(hover.x,hover.alt,hover.z);hover.model.rotation.order='YXZ';hover.model.rotation.set(hover.pitch,-hover.a,hover.bank)}
  function atHoverPad(x,z,y){return hypot(x-hoverPad.x,z-hoverPad.z)<5&&y<4}
+ // A conservative footprint includes the Manta's rotors, nose and tail.
+ function carBikeOverlap(v,x,z,alt){
+  const shape=shapes[v.type]||shapes[0],dx=x-v.x,dz=z-v.z;
+  if(abs(dx)>5||abs(dz)>5||alt-.55>ground(v.x,v.z)+shape[2]+.25)return false;
+  const side=dx*cos(v.a)+dz*sin(v.a),along=dx*sin(v.a)-dz*cos(v.a);
+  return abs(side)<shape[0]+1.55&&abs(along)<2.65+1.55;
+ }
+ function hoverCarBlocked(x,z,alt){
+  for(const v of cars)if(carBikeOverlap(v,x,z,alt))return true;
+  for(const v of police)if(v.model.visible&&carBikeOverlap(v,x,z,alt))return true;
+  for(const q of remotePlayers.values()){const t=q.target;if(t?.car&&(carBikeOverlap(t,x,z,alt)||carBikeOverlap({...t,x:q.x,z:q.z},x,z,alt)))return true}
+  return false;
+ }
+ function padCarBlocked(){return hoverCarBlocked(hoverPad.x,hoverPad.z,hoverPad.alt)}
+ function carHoverStop(v,ox,oz){
+  let blocked=false;
+  const test=(x,z,alt)=>{if(carBikeOverlap(v,x,z,alt)&&hypot(v.x-x,v.z-z)<=hypot(ox-x,oz-z))blocked=true};
+  if(hover.model.visible)test(hover.x,hover.z,hover.alt);
+  if(mpPadModel?.visible)test(hoverPad.x,hoverPad.z,hoverPad.alt);
+  for(const q of remotePlayers.values()){if(q.target?.ride==='hover')test(q.x,q.z,q.y-.28)}
+  if(blocked){v.x=ox;v.z=oz;v.v=v.drift=0;return true}return false
+ }
  function multiplayerPadFree(){
-  if(!mp||mp.padFree===false||mpPadRequest)return false;
+  if(!mp||mp.padFree===false||mpPadRequest||padCarBlocked())return false;
   if(hoverRiding&&atHoverPad(hover.x,hover.z,hover.alt))return false;
   for(const q of remotePlayers.values()){const t=q.target;if(t?.ride==='hover'&&(atHoverPad(t.x,t.z,t.y)||atHoverPad(q.x,q.z,q.y)))return false}
   return true;
@@ -1870,7 +1915,7 @@ function syncHover(){const site=sites.find(s=>s.hover);site.x=mp?hoverPad.x:hove
  function updateMpHoverPad(){
   const free=multiplayerPadFree(),localAtPad=localBikeAtPad();
   // Each client owns one ridden/parked bike, plus at most one visible shared spare.
-  hover.model.visible=!mp||hoverRiding||!localAtPad||free;
+  hover.model.visible=hoverRiding||(!localAtPad||!padCarBlocked())&&(!mp||!localAtPad||free);
   if(mp&&free&&(!localAtPad||hoverRiding)){
    if(!mpPadModel){mpPadModel=buildHoverBike();dynamic.add(mpPadModel);mpPadModel.position.set(hoverPad.x,hoverPad.alt,hoverPad.z);mpPadModel.rotation.y=-hoverPad.a}
    mpPadModel.visible=true;
@@ -1880,7 +1925,7 @@ function syncHover(){const site=sites.find(s=>s.hover);site.x=mp?hoverPad.x:hove
  function hoverNearby(){
   if(hoverRiding||driving||ferrisRide)return false;
   if(mp&&multiplayerPadFree()&&nearHoverPadPickup())return true;
-  return (!mp||!localBikeAtPad())&&dist(feet,hover)<5.5&&abs(hover.alt-ground(feet.x,feet.z))<1.6;
+  return hover.model.visible&&(!mp||!localBikeAtPad())&&dist(feet,hover)<5.5&&abs(hover.alt-ground(feet.x,feet.z))<1.6;
  }
 function spinHoverRotors(model,dt,turbo=false){for(let i=0;i<model.userData.rotors.length;i++){const r=model.userData.rotors[i];r.rotation.y=wrap(r.rotation.y+(i?1:-1)*dt*(turbo?34:19))}}
  function hoverPose(p){
@@ -1918,7 +1963,7 @@ function mountHover(){
 }
 function nearRideFlight(x,z,margin=0){return x>78-margin&&x<160+margin&&z>-145-margin&&z<-10+margin}
 function rideFlightBlocked(x,z,alt){if(!nearRideFlight(x,z,3))return false;for(const b of rideFlightBoxes){if(alt+2.45>=b.lo&&alt-.55<=b.hi&&abs(x-b.x)<b.w+1.85&&abs(z-b.z)<b.l+1.85)return true}return false}
-function hoverObstruction(x,z,alt){if(rideFlightBlocked(x,z,alt))return true;for(const b of rects)if(abs(x-b.x)<b.w+1.3&&abs(z-b.z)<b.l+1.3&&alt<(b.flightH||b.h||6)+.8)return true;return false}
+function hoverObstruction(x,z,alt){if(hoverCarBlocked(x,z,alt)||rideFlightBlocked(x,z,alt))return true;for(const b of rects)if(abs(x-b.x)<b.w+1.3&&abs(z-b.z)<b.l+1.3&&alt<(b.flightH||b.h||6)+.8)return true;return false}
 function updateHover(dt,input){
  const lift=(input.ascend||0)-(input.descend||0),brake=input.brake||0;
  hover.turbo=!!input.boost&&brake<.05;
@@ -2364,7 +2409,7 @@ function drive(dt,input){
  }
  v.a=wrap(v.a+yaw*dt);
  const ox=v.x,oz=v.z;v.x+=(sin(v.a)*v.v+cos(v.a)*v.drift)*dt;v.z+=(-cos(v.a)*v.v+sin(v.a)*v.drift)*dt;
- let fenceHit=fenceStop(v,ox,oz)||coasterCarStop(v,ox,oz);hitPedestrians(v,dt);
+ let fenceHit=fenceStop(v,ox,oz)||coasterCarStop(v,ox,oz)||carHoverStop(v,ox,oz);hitPedestrians(v,dt);
  let hit=fenceHit?1:0;
  for(let i of [-1.26,0,1.26])hit=max(hit,bump(v,v.x+sin(v.a)*i,v.z-cos(v.a)*i,1.04));
  for(let o of cars)if(o!==v&&hitCar(v,o))hit=1;
@@ -2554,7 +2599,7 @@ function updatePolice(dt){
   let speed=min(22+heat*3.7,max(0,(l-gap)*2.6+max(0,p.v*cos(p.a-v.a))));
   if(l<gap+.25)v.v=min(v.v,max(0,l-gap)*2.6+abs(p.v));
   v.v=mix(v.v,speed*max(.25,cos(da)),min(1,dt*4));
-  const ox=v.x,oz=v.z;v.x+=sin(v.a)*v.v*dt;v.z-=cos(v.a)*v.v*dt;fenceStop(v,ox,oz)||coasterCarStop(v,ox,oz);
+  const ox=v.x,oz=v.z;v.x+=sin(v.a)*v.v*dt;v.z-=cos(v.a)*v.v*dt;fenceStop(v,ox,oz)||coasterCarStop(v,ox,oz)||carHoverStop(v,ox,oz);
   if(bump(v,v.x,v.z,1.23)>.38)v.v*=.91;
   patrolClearance(v,p);closest=min(closest,dist(v,p));
   v.red.visible=sin(clock*15+i)>.0;v.blue.visible=!v.red.visible;syncCar(v,dt);
@@ -3074,6 +3119,7 @@ function selectButton(inc){
  list[selection].scrollIntoView({block:'nearest'});return list[selection]
 }
 function launchHoverAtPad(quick){
+ if(padCarBlocked()){inform('Move the car off the Aero Manta landing pad first',3);return}
  if(quick){show('');if(driving){lastCar=driving;driving.v=driving.drift=driving.steer=0;resetTires(driving);syncCar(driving,0);driving=null}}
  hover.x=hoverPad.x;hover.z=hoverPad.z;hover.a=hoverPad.a;hover.alt=hoverPad.alt;hover.v=hover.bank=hover.pitch=0;hover.turbo=false;syncHover();
  if(quick){feet.x=hover.x-2;feet.z=hover.z;feet.y=feet.v=feet.vy=0;hero.group.visible=true}
@@ -3081,7 +3127,7 @@ function launchHoverAtPad(quick){
  }
  async function requestHoverLaunch(quick){
   if(!mp||mpPadRequest)return;
-  if(!multiplayerPadFree()){inform('Landing pad occupied · wait for the pilot to fly clear',3);return}
+  if(!multiplayerPadFree()){inform(padCarBlocked()?'Move the car off the Aero Manta landing pad first':'Landing pad occupied · wait for the pilot to fly clear',3);return}
   const active=mp;mpPadRequest=active;updateMpHoverPad();
   try{
    await mpRequest('/launchHover',{room:active.room,token:active.token});
@@ -3280,7 +3326,7 @@ function readInput(dt){
  }
  prevButtons=pressed;
  if(mode)return neutral();
- if(hoverRiding){if(!pressed[1])preventHeld=false;return {...neutral(),turn:clamp((held('KeyD')||held('ArrowRight'))-(held('KeyA')||held('ArrowLeft'))+axis(0)+joystick[0],-1,1),gas:max(+held('KeyW'),trigger(7),-joystick[1]),brake:max(+held('KeyS'),trigger(6),joystick[1]),ascend:max(+held('Space'),btn(0),axis(1)),descend:max(+(held('ShiftLeft')||held('ShiftRight')),btn(2),-axis(1)),boost:held('KeyB')||(!preventHeld&&btn(1)>.52),look:axis(2),lookY:-axis(3)}};
+ if(hoverRiding){if(!pressed[1])preventHeld=false;return {...neutral(),turn:clamp((held('KeyD')||held('ArrowRight'))-(held('KeyA')||held('ArrowLeft'))+axis(0)+joystick[0],-1,1),gas:max(+held('KeyW'),trigger(7),-joystick[1]),brake:max(+held('KeyS'),trigger(6),joystick[1]),ascend:max(+held('Space'),btn(0),axis(1)),descend:max(+(held('ShiftLeft')||held('ShiftRight')),btn(2),-axis(1)),boost:held('KeyB')||(!preventHeld&&btn(1)>.52),look:axis(2),lookY:hover.first?axis(3):-axis(3)}};
  if(ferrisRide)return {...neutral(),rideThrottle:max(btn(7),+held('KeyW'),+held('ArrowUp')),look:axis(2)};
  if(!pressed[0]&&!pressed[1])preventHeld=false;
  const turn=clamp((held('KeyD')||held('ArrowRight'))-(held('KeyA')||held('ArrowLeft'))+axis(0)+joystick[0],-1,1);
@@ -3326,7 +3372,7 @@ function sounds(input){
 function soundIcon(){by('audioBtn').innerHTML=svg(save.mute?'off':'speaker');by('audioBtn').setAttribute('aria-pressed',String(!save.mute))}
 function toggleSound(){save.mute=!save.mute;persist();unlock();soundIcon();if(!save.mute)beep(420,.11)}
 addEventListener('pointerdown',unlock,{passive:true});
-let lastNow=0,mapTime=0,avg=.017,frameCount=0,lagFrames=0;
+let lastNow=0,mapTime=0,avg=.017,frameCount=0,lagFrames=0,startupFrames=0;
 function frame(now){
  let delta=lastNow?(now-lastNow)*.001:.016;lastNow=now;
  if(!mode&&!slow){lagFrames=delta>.082?lagFrames+1:0;if(lagFrames>=15)slow=true}
@@ -3342,9 +3388,10 @@ function frame(now){
    if(vehicleAnim)animateVehicle(step);else if(driving)drive(step,input);else if(hoverRiding)updateHover(step,input);else if(!ferrisRide)onFoot(step,input);
    combatStep(step,vehicleAnim||ferrisRide||hoverRiding?neutral():input);updatePolice(step);events(step)
   }
-  updateCity(dt);cameraUpdate(dt,input);updatePeers(dt);if(mp||mpPadModel)updateMpHoverPad();
+  updateCity(dt);cameraUpdate(dt,input);updatePeers(dt);updateMpHoverPad();
   if((mapTime-=dt)<=0){plot(ctx);mapTime=.04}
   hud();renderWorld(focus(),clock);
+  if(startupFrames<2&&++startupFrames===2)document.body.classList.remove('startup');
   if(frameCount++>8&&delta<1){
    avg+=.065*(delta-avg);
    if(frameCount%45===0){
@@ -3360,9 +3407,7 @@ function frame(now){
  sounds(input);requestAnimationFrame(frame)
 }
 setInterval(mpTick,180);refreshKeys();soundIcon();spend(0);
-by('load').hidden=true;frame(performance.now());
-
-show('character');
+show('character');by('load').hidden=true;requestAnimationFrame(frame);
 </script>
 <pre hidden>The MIT License
 
