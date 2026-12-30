@@ -2356,7 +2356,7 @@ function events(dt){
 }
 function interact(){
  if(vehicleAnim||!near||mode)return;
- if(near.ferris){if(driving)inform('Get out to ride the Ferris wheel');else if(dist(feet,{x:ferris.boardX,z:ferris.boardZ})<7)toggleFerrisRide();return}
+ if(near.ferris||near.coaster){if(driving)inform('Get out to ride the attraction');else if(rideNearby())toggleFerrisRide();return}
  if(near.clothing){if(driving){inform('Exit your car to enter the store');return}if(!insideShop(feet)){feet.x=-23;feet.z=277;feet.v=0;walk(hero,feet.x,feet.z,feet.a,0,0);if(shopRoof)shopRoof.visible=true}show('clothing');return}
  if(!driving){inform('Get in a car first');return}
  if(heat){inform('Lose the police first');return}
@@ -2460,8 +2460,8 @@ function hud(){
  if(details.length)status.innerHTML=details.join('');
  let prompt='',key='';
  if(near&&driving){prompt=near.name;key=padMode?'LB':'E'}
- if(ferrisRide){prompt='Exit Ferris wheel';key=padMode?'Y':'F'}
- else if(!driving&&dist(feet,{x:ferris.boardX,z:ferris.boardZ})<7){prompt='Ride Ferris wheel';key=padMode?'Y':'F'}
+ if(ferrisRide){prompt='Exit '+(ferrisRide.kind==='coaster'?'roller coaster':'Ferris wheel');key=padMode?'Y':'F'}
+ else if(!driving&&rideNearby()){prompt='Ride '+(rideNearby()==='coaster'?'roller coaster':'Ferris wheel');key=padMode?'Y':'F'}
  else if(!driving&&near?.clothing){prompt=insideShop(p)?'Browse outfits':'Enter Sunset Style';key=padMode?'RB':'E'}
  else if(!driving){let v=nearestCar();if(v){prompt=v.occupiedPolice?'Pull officer out · Steal Patrol':'Enter '+models[v.type];key=padMode?'Y':'F'}}
  by('nearby').hidden=!prompt||!!vehicleAnim;
@@ -2769,7 +2769,7 @@ function show(view){
     '<div id="plateKeys" hidden>'+[...plateKeys].map(letter=>button(letter,'type'+letter)).join('')+'</div>'+
     actions('<button class="primary" id="plateSave" data-do="plateSave">Drive</button>',button(startingCharacter?'Back':save.plate?'Cancel':'Skip','plateCancel'));
  }else if(mode==='pause'){
- const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Ferris wheel speed','W','RT (analog, 1–30×)'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
+ const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Pier ride speed','W','RT (analog, 1–30×)'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
  html='<h2>Nocturnal’s Arcade</h2><h1>Paused</h1><p id="playerDisplay"></p><p>'+save.claimed.length+'/20 cash stashes &nbsp; · &nbsp; '+save.jobs.reduce((a,b)=>a+b,0)+' jobs completed</p>'+
  actions(button('Resume','resume',true),button('Multiplayer','multiplayer'),button('City map','map'),button('Recover car','reset'))+
  '<div class="guide">'+mapping.map((r,i)=>r.map(t=>i?'<span>'+t+'</span>':'<b>'+t+'</b>').join('')).join('')+'</div>'+
