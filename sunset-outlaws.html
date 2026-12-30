@@ -168,6 +168,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
  <symbol id="flag" viewBox="0 0 24 24"><path d="M3 22V3h18v13H4"/><path stroke="none" fill="currentColor" d="M3 3h6v4.33h6V3h6v4.33h-6v4.33h6V16h-6v-4.34H9V16H3v-4.34h6V7.33H3Z"/></symbol>
  <symbol id="crate" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5v10l-10 5-10-5ZM2 7l10 5 10-5M12 12v10M7 4.5l10 5"/></symbol>
  <symbol id="ferris" viewBox="0 0 24 24"><circle cx="12" cy="10" r="8"/><path d="M12 2v16M4 10h16M6.4 4.4l11.2 11.2M17.6 4.4 6.4 15.6M12 10 5 22h14Z"/></symbol>
+ <symbol id="coaster" viewBox="0 0 24 24"><path d="M2 20h20M4 18V9M12 18V4M20 18v-7M2 10q5-11 10 0t10-1"/><circle cx="7" cy="5" r="2"/></symbol>
  <symbol id="shirt" viewBox="0 0 24 24"><path d="M8 3 2 7l3 5 3-2v11h8V10l3 2 3-5-6-4q-4 5-8 0Z"/></symbol>
  <symbol id="garage" viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13h-4V11H7v10ZM8 14h8M8 18h8"/></symbol>
  <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
@@ -468,7 +469,7 @@ function renderWorld(pos,time){
 </script>
 <script>'use strict';
 const WEST=-720,NORTH=-480,SOUTH=480,STEP=120,SEA=72;
-const layers=[],roads=[],simpleTrees=[],rects=[],footRects=[],poles=[],parks=[],details=[],trees=[],banners=new Map(),spots=[];
+const layers=[],roads=[],simpleTrees=[],rects=[],footRects=[],carFences=[],poles=[],parks=[],details=[],trees=[],banners=new Map(),spots=[];
 function place(x,z,w,l,h=6){rects.push({x,z,w:w/2,l:l/2,h})}
 function placeFoot(x,z,w,l){footRects.push({x,z,w:w/2,l:l/2})}
 function sign(label,x,y,z,w,h,a,fg,bg,font='sans-serif',vertical=false){
@@ -742,13 +743,40 @@ function beach(z){
  }
  for(let i=-60;i<60;i+=6){
   if(abs((i+z)-round((i+z)/120)*120)<10||abs(i+z+115)<10)continue;
-  box(16.23,.52,z+i,.28,1,.28,0xe8c09b);placeFoot(16.23,z+i+3,.28,6.28);
+  box(16.23,.52,z+i,.28,1,.28,0xe8c09b);placeFoot(16.23,z+i+3,.28,6.28);carFences.push({x:16.23,z:z+i+3,l:3.14});
   for(let h of [.5,.93])box(16.23,h,z+i+3,.105,.092,6.02,0xffdeb8)
  }
  for(let n of [-38,18])lamp(10.34,z+n,-1);
  let coast=B.mesh(fixed);details.push(coast)
 }
 const ferris={x:105,y:24,z:-115,r:20,angle:0,rate:1,cabins:[],rotor:null,group:null,boardX:112,boardZ:-115};
+const coaster={boardX:122,boardZ:-96,train:[],distance:0,rate:1,curve:null,length:0};
+function buildCoaster(){
+ B=new Batch();box(122,.08,-82,52,.34,43,0xb87963,2);box(122,.08,-97,8,.34,32,0xba7759,2);
+ const pts=[[122,1.5,-96],[137,2,-96],[147,12,-88],[143,19,-73],[129,9,-65],[110,4,-69],[99,13,-80],[103,5,-93],[112,1.5,-96]].map(p=>new V(...p));
+ coaster.curve=new THREE.CatmullRomCurve3(pts,true,'centripetal');coaster.length=coaster.curve.getLength();
+ let prev=null;
+ for(let i=0;i<=180;i++){
+  const t=(i%180)/180,p=coaster.curve.getPointAt(t),d=coaster.curve.getTangentAt(t),n=new V(d.z,0,-d.x).normalize(),a=p.clone().addScaledVector(n,.86),b=p.clone().addScaledVector(n,-.86);
+  if(prev){beam(prev[0].toArray(),a.toArray(),.095,0xffc752,6);beam(prev[1].toArray(),b.toArray(),.095,0xffc752,6)}
+  if(i%3===0)beam(a.toArray(),b.toArray(),.10,0xd6597c,5);
+  if(i%12===0&&i<180&&p.y>2){beam([p.x,.25,p.z],p.toArray(),.23,0x98517e,6);beam([p.x-2,.25,p.z],p.toArray(),.13,0x98517e,5)}
+  prev=[a,b];
+ }
+ B.mesh(fixed);
+ for(let j=0;j<4;j++){
+  let car=new THREE.Group(),col=[0xed446c,0xffbd44,0x1acfc4,0x8862e6][j];dynamic.add(car);B=new Batch();
+  box(0,.50,0,1.85,.42,2.65,col);box(0,.93,.82,1.8,.8,.26,col);box(0,.8,-1.15,1.8,.42,.26,col);
+  for(let s of [-1,1]){box(s*.85,.85,0,.16,.58,2.3,col);for(let z of [-.8,.8])rod([s*.93,.16,z],[s*1.02,.16,z],.28,.28,0x26223b,10)}
+  box(0,.69,.21,1.3,.24,.78,0x302742);beam([-.73,1.19,-.49],[.73,1.19,-.49],.065,0xffe5bb,8);
+  B.mesh(car);coaster.train.push(car);
+ }
+ positionCoaster();
+}
+function positionCoaster(){
+ const len=coaster.length;
+ coaster.train.forEach((c,i)=>{let t=((coaster.distance-i*3.55)%len+len)%len/len,p=coaster.curve.getPointAt(t),d=coaster.curve.getTangentAt(t);c.position.copy(p);c.quaternion.setFromUnitVectors(new V(0,0,-1),d.normalize())})
+}
 function landscape(){
  B=new Batch();slab(-360,-.006,0,751,990,0x585062,1);
  for(let x=WEST;x<=0;x+=STEP)for(let z=NORTH;z<=SOUTH;z+=STEP){
@@ -859,12 +887,12 @@ function landscape(){
  }
  positionFerris();
 }
-landscape();
+landscape();buildCoaster();
 function positionFerris(){
  ferris.rotor.rotation.x=-ferris.angle;
  ferris.cabins.forEach((c,i)=>{const a=ferris.angle+i*TAU/ferris.cabins.length;c.position.set(0,ferris.r*sin(a),ferris.r*cos(a))})
 }
-function onPier(x,z){return x>=69&&x<=148&&abs(z+115)<10.5}
+function onPier(x,z){return x>=69&&x<=148&&abs(z+115)<10.5||x>=96&&x<=148&&z>=-104&&z<=-60}
 function ground(x,z){
  if(shopLayout&&abs(x-shopLayout.x)<18&&abs(z-shopLayout.z)<17)return .24;
  if(onPier(x,z))return .251;
@@ -1519,9 +1547,13 @@ const sites=[
  {x:-120,z:297,name:'Palm Garage',icon:'garage',color:'#16c4b9'},
  {x:-603,z:-356,name:'Hills Garage',icon:'garage',color:'#16c4b9'},
  {x:-17,z:277,name:'Sunset Style Clothing',icon:'shirt',color:'#e34cb7',clothing:true},
- {x:ferris.boardX,z:ferris.boardZ,name:'Sol Pier Ferris Wheel',icon:'ferris',color:'#ffb243',ferris:true}
+ {x:ferris.boardX,z:ferris.boardZ,name:'Sol Pier Ferris Wheel',icon:'ferris',color:'#ffb243',ferris:true},
+ {x:coaster.boardX,z:coaster.boardZ,name:'Sol Pier Roller Coaster',icon:'coaster',color:'#e34cb7',coaster:true}
 ];
 const cars=[],walkers=[],loot=[],police=[],officers=[];
+const remotePlayers=new Map(),MP_API='https://nocturnal-sunset-outlaws-multiplayer.onrender.com';
+let mp=null,mpBusy=false,mpSyncing=false,mpError='',mpRides=null,mpLocalRate=1,mpCode=new URLSearchParams(location.search||'').get('room')?.replace(/\D/g,'').slice(0,6)||'';
+
 const outfits=['Street casual','Pink streetwear','Night racer','Sunset tan','Blue denim','Remove outfit (underwear)'];
 const weaponNames=['Unarmed','Pistol','Machine gun','Grenades'];let weapon=0,fireWait=0;
 const insideShop=p=>p.x>-54&&p.x<-19&&abs(p.z-277)<16;
@@ -1664,33 +1696,35 @@ function finishVehicleAnimation(abort=false){
  if(heldWeaponMesh)heldWeaponMesh.visible=true;
  hero.group.rotation.x=0;if(hero.torsoPivot)hero.torsoPivot.rotation.set(0,0,0);camA=v.a;orbit=orbitTime=pitch=0;moved=false;refreshKeys();beep(128,.11)
 }
+function rideNearby(){let a=dist(feet,{x:ferris.boardX,z:ferris.boardZ}),b=dist(feet,{x:coaster.boardX,z:coaster.boardZ});return min(a,b)<7?(a<b?'ferris':'coaster'):null}
 function toggleFerrisRide(){
- if(ferrisRide){
-  ferrisRide=null;ferris.rate=1;feet.x=ferris.boardX;feet.z=ferris.boardZ;feet.v=feet.y=feet.vy=0;
-  walk(hero,feet.x,feet.z,feet.a,0,0);refreshKeys();inform('Back on Sol Pier');return
- }
+ if(ferrisRide){let r=ferrisRide.kind==='coaster'?coaster:ferris;ferrisRide=null;mpLocalRate=1;feet.x=r.boardX;feet.z=r.boardZ;feet.v=feet.y=feet.vy=0;walk(hero,feet.x,feet.z,feet.a,0,0);refreshKeys();inform('Back on Sol Pier');return}
  if(driving||vehicleAnim||mode)return;
- let index=0;
- for(let i=1;i<ferris.cabins.length;i++)if(ferris.cabins[i].position.y<ferris.cabins[index].position.y)index=i;
- ferrisRide={index};feet.v=feet.vy=0;camA=PI/2;pitch=0;hero.group.visible=true;
- if(heldWeaponMesh)heldWeaponMesh.visible=false;
- updateFerris(0,{rideThrottle:0});refreshKeys();inform('Ferris wheel • Hold RT to accelerate')
+ let kind=rideNearby();if(!kind)return;
+ let used=new Set([...remotePlayers.values()].filter(p=>p.target.ride===kind).map(p=>p.target.seat)),index=0;
+ if(kind==='coaster'){index=[0,1,2,3].find(i=>!used.has(i));if(index===undefined){inform('Coaster is full');return}if(!mp){coaster.distance=0;positionCoaster()}}
+ else{let seats=ferris.cabins.map((c,i)=>({i,y:c.position.y})).filter(c=>!used.has(c.i)).sort((a,b)=>a.y-b.y);if(!seats.length)return;index=seats[0].i}
+ ferrisRide={kind,index};feet.v=feet.vy=0;camA=PI/2;pitch=0;hero.group.visible=true;if(heldWeaponMesh)heldWeaponMesh.visible=false;
+ updateFerris(0,{rideThrottle:0});refreshKeys();inform((kind==='coaster'?'Roller coaster':'Ferris wheel')+' • Hold RT to accelerate')
+}
+function seated(p){for(let i=0;i<2;i++){p.legs[i].rotation.x=PI/2;p.shins[i].rotation.x=-PI/2;p.arms[i].rotation.x=.6;p.forearms[i].rotation.x=.25}}
+function ridePose(kind,index){
+ if(kind==='coaster'){const c=coaster.train[index];if(!c)return null;let p=new V(0,.78,.22).applyQuaternion(c.quaternion).add(c.position),d=new V(0,0,-1).applyQuaternion(c.quaternion);return {x:p.x,y:p.y,z:p.z,a:atan2(d.x,-d.z)}}
+ const c=ferris.cabins[index]?.position;return c?{x:ferris.x,y:ferris.y+c.y-1.4,z:ferris.z+c.z-.7,a:PI}:null
 }
 function updateFerris(dt,input){
- ferris.rate=ferrisRide?1+29*clamp(input.rideThrottle||0,0,1):1;
- ferris.angle=(ferris.angle+dt*.105*ferris.rate)%TAU;
- positionFerris();
+ mpLocalRate=ferrisRide?1+29*clamp(input.rideThrottle||0,0,1):1;
+ ferris.rate=max(ferrisRide?.kind==='ferris'?mpLocalRate:1,mpRides?.fr||1);
+ coaster.rate=max(ferrisRide?.kind==='coaster'?mpLocalRate:1,mpRides?.cr||1);
+ ferris.angle=(ferris.angle+dt*.105*ferris.rate)%TAU;positionFerris();
+ coaster.distance=(coaster.distance+dt*4.6*coaster.rate)%coaster.length;positionCoaster();
  if(!ferrisRide)return;
- const cabin=ferris.cabins[ferrisRide.index].position;
- feet.x=ferris.x;feet.z=ferris.z+cabin.z-.7;
- feet.y=ferris.y+cabin.y-1.4-ground(feet.x,feet.z);feet.a=PI;feet.v=feet.vy=0;
- // Seated avatar follows the upright basket without inheriting wheel rotation.
- walk(hero,feet.x,feet.z,feet.a,0,0,feet.y);
- for(let i=0;i<2;i++){hero.legs[i].rotation.x=PI/2;hero.shins[i].rotation.x=-PI/2;hero.arms[i].rotation.x=.6;hero.forearms[i].rotation.x=.25}
+ const p=ridePose(ferrisRide.kind,ferrisRide.index);feet.x=p.x;feet.z=p.z;feet.y=p.y-ground(p.x,p.z);feet.a=p.a;feet.v=feet.vy=0;
+ walk(hero,feet.x,feet.z,feet.a,0,0,feet.y);seated(hero)
 }
 function switchCar(){
  if(mode||vehicleAnim)return;
- if(ferrisRide||(!driving&&dist(feet,{x:ferris.boardX,z:ferris.boardZ})<7)){toggleFerrisRide();return}
+ if(ferrisRide||(!driving&&rideNearby())){toggleFerrisRide();return}
  const enter=!driving,v=enter?nearestCar():driving;
  if(!v){inform('Move closer to a car');return}
  if(!enter&&abs(v.v)>5){inform('Slow down to exit');return}
@@ -1805,6 +1839,15 @@ function safePosition(){
  for(let n=0;n<5&&cars.some(o=>o!==v&&dist(o,v)<5);n++){v.x+=cos(v.a)*3.4;v.z+=sin(v.a)*3.4}
  v.x=clamp(v.x,WEST-8,8);v.z=clamp(v.z,-488,488);
  driving=v;camA=v.a;hero.group.visible=false;orbit=orbitTime=pitch=0;syncCar(v,0);refreshKeys();inform('Back on the road');show('')
+}
+function fenceStop(v,ox,oz){
+ if(min(ox,v.x)>20||max(ox,v.x)<12)return false;
+ const rx=abs(sin(v.a))*2.45+abs(cos(v.a))*1.1,rz=abs(cos(v.a))*2.45+abs(sin(v.a))*1.1;
+ for(let f of carFences){const side=ox<f.x?-1:1,edge=f.x+side*(rx+.15),dx=v.x-ox;
+ if((side<0?v.x>edge&&ox<=f.x:v.x<edge&&ox>=f.x)&&abs(v.x-f.x)<rx+abs(dx)+.2){
+ let t=dx?clamp((edge-ox)/dx,0,1):0,z=mix(oz,v.z,t);
+ if(abs(z-f.z)<f.l+rz){v.x=edge;v.z=z;v.v=0;v.drift=0;return true}}
+ }return false
 }
 function bump(v,x,z,r){
  let offX=0,offZ=0,imp=0;
@@ -2095,9 +2138,9 @@ function drive(dt,input){
   v.drift=mix(v.drift,clamp(-yaw*absV*(.079+.411*drift),-17,17),1-Math.exp(-dt*(8-3*drift)));
  }
  v.a=wrap(v.a+yaw*dt);
- v.x+=(sin(v.a)*v.v+cos(v.a)*v.drift)*dt;v.z+=(-cos(v.a)*v.v+sin(v.a)*v.drift)*dt;
- hitPedestrians(v,dt);
- let hit=0;
+ const ox=v.x,oz=v.z;v.x+=(sin(v.a)*v.v+cos(v.a)*v.drift)*dt;v.z+=(-cos(v.a)*v.v+sin(v.a)*v.drift)*dt;
+ let fenceHit=fenceStop(v,ox,oz);hitPedestrians(v,dt);
+ let hit=fenceHit?1:0;
  for(let i of [-1.26,0,1.26])hit=max(hit,bump(v,v.x+sin(v.a)*i,v.z-cos(v.a)*i,1.04));
  for(let o of cars)if(o!==v&&hitCar(v,o))hit=1;
  if(hit)impact(v,hit);
@@ -2286,7 +2329,7 @@ function updatePolice(dt){
   let speed=min(22+heat*3.7,max(0,(l-gap)*2.6+max(0,p.v*cos(p.a-v.a))));
   if(l<gap+.25)v.v=min(v.v,max(0,l-gap)*2.6+abs(p.v));
   v.v=mix(v.v,speed*max(.25,cos(da)),min(1,dt*4));
-  v.x+=sin(v.a)*v.v*dt;v.z-=cos(v.a)*v.v*dt;
+  const ox=v.x,oz=v.z;v.x+=sin(v.a)*v.v*dt;v.z-=cos(v.a)*v.v*dt;fenceStop(v,ox,oz);
   if(bump(v,v.x,v.z,1.23)>.38)v.v*=.91;
   patrolClearance(v,p);closest=min(closest,dist(v,p));
   v.red.visible=sin(clock*15+i)>.0;v.blue.visible=!v.red.visible;syncCar(v,dt);
@@ -2321,7 +2364,7 @@ function interact(){
  show(near.prize?'job':'garage')
 }
 function cameraUpdate(dt,input){
- if(ferrisRide){camA+=input.look*dt*2.2;const c=ferris.cabins[ferrisRide.index].position,y=ferris.y+c.y;camera.position.set(feet.x-sin(camA)*7.8,y+2.65,feet.z+cos(camA)*7.8);camera.lookAt(feet.x,y+.35,feet.z);camera.updateMatrixWorld();return}
+ if(ferrisRide){camA+=input.look*dt*2.2;const y=ground(feet.x,feet.z)+feet.y+1.4;camera.position.set(feet.x-sin(camA)*7.8,y+2.65,feet.z+cos(camA)*7.8);camera.lookAt(feet.x,y+.35,feet.z);camera.updateMatrixWorld();return}
  if(vehicleAnim){
   const a=vehicleAnim,v=a.v,p=doorPoint(v,a.side*5.2,3.8),target=doorPoint(v,a.side*.76,0),base=ground(v.x,v.z);
   const dx=p.x-target.x,dz=p.z-target.z;let clip=1;
@@ -2406,7 +2449,7 @@ function hud(){
  by('nitro').classList.toggle('active',!!boosting);
  for(let i=0;i<5;i++)starBox.children[i].classList.toggle('on',heat>i);
  const text=district(p.x,p.z);if(by('street').lastChild.textContent!==text)by('street').lastChild.textContent=text;
- let details=[];if(ferrisRide)details.push('<b>FERRIS WHEEL · '+ferris.rate.toFixed(1)+'× SPEED</b>'+(padMode?'RT speed · Y exit':'W speed · F exit'));if(driving?.damage>0)details.push('Vehicle damage: '+round(driving.damage)+'%');
+ let details=[];if(mp)details.push('<b>ONLINE · '+mp.room+' · '+(remotePlayers.size+1)+'/8</b>'+(mpError?' · Reconnecting':''));if(ferrisRide)details.push('<b>'+(ferrisRide.kind==='coaster'?'ROLLER COASTER':'FERRIS WHEEL')+' · '+(ferrisRide.kind==='coaster'?coaster.rate:ferris.rate).toFixed(1)+'× SPEED</b>'+(padMode?'RT speed · Y exit':'W speed · F exit'));if(driving?.damage>0)details.push('Vehicle damage: '+round(driving.damage)+'%');
  if(driving?.burning)details.push('<b>BURNOUT</b>'+(padMode?'Steer with LS · Release LT to launch':touchDevice?'Steer · Release Brake to launch':'Steer with A / D · Release S to launch'));
  else if(driving?.sliding)details.push('<b>DRIFT</b>');
  if(job){
@@ -2527,7 +2570,7 @@ function plot(c,large=false){
    c.fillStyle=color;c.fill();c.strokeStyle='#fff';c.lineWidth=3;c.stroke();c.restore();
   }else circle(0,0,r,color,'#1b152d',3);
   c.scale(r/20,r/20);c.fillStyle='#fff';c.strokeStyle='#fff';c.lineWidth=3;c.lineCap='round';c.lineJoin='round';
-  if(type==='ferris'){circle(0,-2,10,null,'#fff',2);for(let j=0;j<8;j++){const a=j*TAU/8;c.beginPath();c.moveTo(0,-2);c.lineTo(10*cos(a),-2+10*sin(a));c.stroke()}c.beginPath();c.moveTo(0,-2);c.lineTo(-8,13);c.lineTo(8,13);c.closePath();c.stroke()}
+  if(type==='coaster'){c.beginPath();c.moveTo(-13,9);c.quadraticCurveTo(-7,-20,0,-1);c.quadraticCurveTo(8,16,13,-7);c.stroke();c.moveTo(-10,12);c.lineTo(-10,0);c.moveTo(8,12);c.lineTo(8,4);c.stroke()}else if(type==='friend'){circle(0,-5,5,'#fff');c.fillRect(-4,1,8,11)}else if(type==='ferris'){circle(0,-2,10,null,'#fff',2);for(let j=0;j<8;j++){const a=j*TAU/8;c.beginPath();c.moveTo(0,-2);c.lineTo(10*cos(a),-2+10*sin(a));c.stroke()}c.beginPath();c.moveTo(0,-2);c.lineTo(-8,13);c.lineTo(8,13);c.closePath();c.stroke()}
   else if(type==='shirt'){c.beginPath();c.moveTo(-5,-11);c.lineTo(-16,-5);c.lineTo(-11,2);c.lineTo(-7,-1);c.lineTo(-7,12);c.lineTo(7,12);c.lineTo(7,-1);c.lineTo(11,2);c.lineTo(16,-5);c.lineTo(5,-11);c.quadraticCurveTo(0,-4,-5,-11);c.fill()}else if(type==='flag'){
    c.fillRect(-10,-10,2.5,23);for(let i=0;i<4;i++)for(let j=0;j<3;j++)if((i+j)%2===0)c.fillRect(-8+i*4.7,-10+j*4.7,4.8,4.8)
   }else if(type==='garage'){
@@ -2551,6 +2594,7 @@ function plot(c,large=false){
   }
  }
  for(let a of cars)if(!a.wreck&&!a.ai&&a!==driving)mark(a,a.occupiedPolice?'police':a===lastCar?'lastcar':'car',a.occupiedPolice?'#a62c5b':a===lastCar?'#fff':'#94b8db');
+ for(const q of remotePlayers.values())mark(q,'friend','#20a9b8',1);
  for(let a of loot)mark(a,'cash','#ffcf50');
  for(let a of police)if(a.model.visible&&!a.wreck)mark(a,'police','#a62c5b');
  // The five fixed sites are visible even with no active route.
@@ -2652,6 +2696,48 @@ function platePad(pressed,tap,axis,dt){
 const menu=by('menu'),panel=by('panel'),button=(t,act,primary=false,disabled=false)=>'<button data-do="'+act+'" class="'+(primary?'primary':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
 const actions=(...a)=>'<div class="actions">'+a.join('')+'</div>';
 let selection=0;
+function mpSnapshot(){const p=focus();return {name:save.playerName||'Player',x:p.x,z:p.z,y:ground(p.x,p.z)+(driving?0:feet.y),a:p.a,v:p.v,car:!!driving,type:driving?.type||0,color:driving?.color||save.paint,gender:save.gender,outfit:save.outfit||0,ride:ferrisRide?.kind||'',seat:ferrisRide?.index||0,rate:mpLocalRate}}
+async function mpRequest(path,data){const res=await fetch(MP_API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(path==='/join'?60000:10000)});let json=await res.json();if(!res.ok)throw Object.assign(new Error(json.error||'Connection failed'),{status:res.status});return json}
+function removePeer(q){if(q.model)dynamic.remove(q.model);q.label?.remove()}
+function clearPeers(){for(const q of remotePlayers.values())removePeer(q);remotePlayers.clear();mpRides=null}
+function applyPeers(data){
+ const seen=new Set();
+ for(const t of data.players||[]){seen.add(t.id);let q=remotePlayers.get(t.id);
+  if(!q){q={x:t.x,y:t.y,z:t.z,a:t.a,spin:0,target:t};remotePlayers.set(t.id,q);q.label=document.createElement('div');q.label.className='mpName';q.label.style.cssText='position:fixed;z-index:5;pointer-events:none;color:#fff;background:#19243bdb;border:1px solid #41f7ec;border-radius:4px;font:600 12px sans-serif;padding:3px 7px;white-space:nowrap;transform:translate(-50%,-100%)';document.body.appendChild(q.label)}
+  q.target=t;q.label.textContent=t.name;
+  const key=t.car?'car'+t.type+'-'+t.color:'person'+t.gender+t.outfit;
+  if(key!==q.key){if(q.model)dynamic.remove(q.model);q.key=key;q.avatar=t.car?null:person(true,t.outfit,t.gender);q.model=q.avatar?q.avatar.group:carMesh(t.type,t.color);if(!q.avatar)dynamic.add(q.model)}
+ }
+ for(const [id,q] of remotePlayers)if(!seen.has(id)){removePeer(q);remotePlayers.delete(id)}
+ if(data.rides){mpRides=data.rides;ferris.angle=mpRides.angle;coaster.distance=mpRides.distance%coaster.length;positionFerris();positionCoaster()}
+}
+function updatePeers(dt){
+ for(const q of remotePlayers.values()){
+  const t=q.target,ride=t.ride?ridePose(t.ride,t.seat):null,p=ride||t,k=dist(q,p)>25?1:min(1,dt*13);
+  q.x=mix(q.x,p.x,k);q.z=mix(q.z,p.z,k);q.y=mix(q.y,p.y,k);q.a+=wrap(p.a-q.a)*k;
+  const visible=dist(q,focus())<145;q.model.visible=visible;
+  if(q.avatar){walk(q.avatar,q.x,q.z,q.a,ride?0:abs(t.v),dt,q.y-ground(q.x,q.z));if(ride)seated(q.avatar)}
+  else{q.model.position.set(q.x,q.y+.01,q.z);q.model.rotation.y=-q.a;q.spin-=t.v*dt/shapes[t.type][4];for(const w of q.model.children)if(w.name==='wheel')w.rotation.x=q.spin}
+  const v=new V(q.x,q.y+(t.car?2.1:2.2),q.z).project(camera);
+  const onscreen=visible&&v.z<1&&abs(v.x)<1&&abs(v.y)<1;q.label.hidden=!onscreen||!!mode;
+  if(onscreen){q.label.style.left=((v.x+1)*innerWidth/2)+'px';q.label.style.top=((1-v.y)*innerHeight/2)+'px'}
+ }
+}
+function mpStatus(){const el=by('mpStatus');if(el)el.textContent=mpError||(mpBusy?'Connecting… the server may need a minute to wake up.':mp?'Room '+mp.room+' · '+(remotePlayers.size+1)+'/8 players':'Create a room or enter a six-digit room code.')}
+async function mpJoin(create){
+ if(mpBusy||mp)return;mpCode=(by('roomCode')?.value||mpCode).replace(/\D/g,'').slice(0,6);
+ if(!create&&mpCode.length!==6){mpError='Enter all six digits.';mpStatus();return}
+ mpBusy=true;mpError='';mpStatus();
+ try{const data=await mpRequest('/join',{room:create?'':mpCode,state:mpSnapshot()});mp={room:data.room,token:data.token,id:data.id};mpCode=data.room;applyPeers(data);show('');inform('Online room '+mp.room+' • Share this code',5)}
+ catch(e){mpError=e.message||'Could not connect';mpStatus()}finally{mpBusy=false;mpStatus()}
+}
+async function mpTick(){
+ if(!mp||mpBusy||mpSyncing)return;const active=mp;mpSyncing=true;
+ try{const data=await mpRequest('/sync',{room:active.room,token:active.token,state:mpSnapshot()});if(mp!==active)return;mpError='';applyPeers(data)}
+ catch(e){if(mp!==active)return;mpError='Reconnecting…';if(e.status===404){mp=null;clearPeers();mpError='Room expired. Create or join again.';inform(mpError,5)}}
+ finally{mpSyncing=false;if(mode==='multiplayer')mpStatus()}
+}
+function mpLeave(){if(!mp)return;const old=mp;mp=null;clearPeers();mpError='';mpRequest('/leave',{room:old.room,token:old.token}).catch(()=>{});show('multiplayer')}
 function show(view){
  if(vehicleAnim&&view)return;
  menuLock=true;navDir=navWait=0;mapCursor=null;preventHeld=true;
@@ -2659,7 +2745,13 @@ function show(view){
  by('overlay').hidden=!mode;by('hud').hidden=!!mode;menu.className=mode;menu.scrollTop=0;by('close').hidden=registrationMode()&&startingCharacter;by('close').blur();
  if(!mode){panel.innerHTML='';if(document.activeElement?.tagName==='BUTTON')document.activeElement.blur();return}
  let html='';
- if(mode==='character'){
+ if(mode==='multiplayer'){
+ html='<h2>Sunset Outlaws</h2><h1>Online multiplayer</h1><p id="mpStatus"></p>'+
+ (mp?actions(button('Return to city','resume',true),button('Copy invite link','mpCopy'),button('Leave room','mpLeave')):'<input id="roomCode" aria-label="Six digit room code" inputmode="numeric" maxlength="6" value="'+mpCode+'" style="width:100%;font:700 26px sans-serif;letter-spacing:8px;padding:10px;text-align:center;color:#fff;background:#27213d;border:1px solid #54e6ed;border-radius:6px">'+
+ actions(button('Create room','mpCreate',true),button('Join room','mpJoin'))+
+ '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:10px 0">'+Array.from({length:10},(_,i)=>button(String(i),'mpDigit'+i)).join('')+button('⌫','mpErase')+'</div>')+
+ actions(button('Back','mpBack'));
+ }else if(mode==='character'){
   letterPosition=0;chosenGender=save.gender==='male'?'male':'female';
   html='<h2>Sunset Outlaws</h2><h1>Choose your character</h1>'+
    '<div id="characterChoices" role="group" aria-label="Character">'+
@@ -2679,7 +2771,7 @@ function show(view){
  }else if(mode==='pause'){
  const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Ferris wheel speed','W','RT (analog, 1–30×)'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
  html='<h2>Nocturnal’s Arcade</h2><h1>Paused</h1><p id="playerDisplay"></p><p>'+save.claimed.length+'/20 cash stashes &nbsp; · &nbsp; '+save.jobs.reduce((a,b)=>a+b,0)+' jobs completed</p>'+
- actions(button('Resume','resume',true),button('City map','map'),button('Recover car','reset'))+
+ actions(button('Resume','resume',true),button('Multiplayer','multiplayer'),button('City map','map'),button('Recover car','reset'))+
  '<div class="guide">'+mapping.map((r,i)=>r.map(t=>i?'<span>'+t+'</span>':'<b>'+t+'</b>').join('')).join('')+'</div>'+
  actions(button('Edit character','character'),button('Edit plate','plate'),button(save.mute?'Sound on':'Mute','sound'),button('Fullscreen','full'),(location.protocol==='file:'?'':'<a class="download" href="sunset-outlaws.html" download="Sunset-Outlaws.html">Save offline copy</a>'),button('Return to Arcade','arcade'),job?button('Cancel job','cancel'):'');
  }else if(mode==='map'){
@@ -2694,7 +2786,7 @@ function show(view){
  }else if(mode==='garage'){
   html='<h2>'+models[driving.type]+' &nbsp; · &nbsp; '+dollars(save.cash)+'</h2><h1>'+near.name+'</h1><p>Vehicle condition: <b>'+Math.round(100-(driving.damage||0))+'%</b></p>'+actions(button('Repair to 100% · $500','repair',true,save.cash<500||!(driving.damage>0||driving.wreck)))+'<p>Respray for $250</p><div class="swatches">'+colors.map((col,i)=>'<button data-do="color'+i+'" aria-label="'+['Crimson','Amber','Turquoise','Cobalt','Pearl','Purple','Graphite','Pink'][i]+'" style="background:#'+col.toString(16).padStart(6,'0')+'" '+(save.cash<250||driving.color===col?'disabled':'')+'></button>').join('')+'</div><p>'+(save.tuned?'Engine upgrade installed on all cars.':'Upgrade all cars for 18% more acceleration and 12% higher top speed.')+'</p>'+actions(save.tuned?'':button('Tune engine · $5,000','tune',false,save.cash<5000),button('Back to city','resume',true))
  }
- panel.innerHTML=html+'<div id="padGuide" hidden></div>';controllerMenuHint();
+ panel.innerHTML=html+'<div id="padGuide" hidden></div>';if(mode==='multiplayer')mpStatus();controllerMenuHint();
  if(mode==='map'){
   let map=by('bigmap');plot(map.getContext('2d'),true);
   map.onclick=e=>{
@@ -2720,6 +2812,12 @@ function selectButton(inc){
  list[selection].scrollIntoView({block:'nearest'});return list[selection]
 }
 function menuAction(a){
+ if(a==='multiplayer'){show('multiplayer');return}
+ if(a==='mpBack'){show('pause');return}
+ if(a==='mpCreate'||a==='mpJoin'){mpJoin(a==='mpCreate');return}
+ if(a==='mpLeave'){mpLeave();return}
+ if(a==='mpCopy'){navigator.clipboard?.writeText(location.origin+location.pathname+'?room='+mp.room).then(()=>{mpError='Invite link copied';mpStatus()}).catch(()=>{mpError='Share room code '+mp.room;mpStatus()});return}
+ if(a.startsWith('mpDigit')||a==='mpErase'){const el=by('roomCode');el.value=a==='mpErase'?el.value.slice(0,-1):(el.value+a.slice(7)).slice(0,6);mpCode=el.value;return}
  if(a==='character'){show('character');return}
  if(a==='characterSave'){acceptCharacter();return}
  if(a==='characterCancel'){cancelCharacter();return}
@@ -2958,7 +3056,7 @@ function frame(now){
    if(vehicleAnim)animateVehicle(step);else if(driving)drive(step,input);else if(!ferrisRide)onFoot(step,input);
    combatStep(step,vehicleAnim||ferrisRide?neutral():input);updatePolice(step);events(step)
   }
-  updateCity(dt);cameraUpdate(dt,input);
+  updateCity(dt);cameraUpdate(dt,input);updatePeers(dt);
   if((mapTime-=dt)<=0){plot(ctx);mapTime=.04}
   hud();renderWorld(focus(),clock);
   if(frameCount++>8&&delta<1){
@@ -2972,9 +3070,10 @@ function frame(now){
    }
   }
  }
+ if(mode)for(const q of remotePlayers.values())q.label.hidden=true;
  sounds(input);requestAnimationFrame(frame)
 }
-refreshKeys();soundIcon();spend(0);
+setInterval(mpTick,180);refreshKeys();soundIcon();spend(0);
 by('load').hidden=true;frame(performance.now());
 
 show('character');
