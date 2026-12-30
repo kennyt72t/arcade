@@ -22,7 +22,7 @@ body.startup #overlay{background:linear-gradient(165deg,#2f2356,#bb3963)!importa
 .vignette{background:linear-gradient(0deg,#120b2382,transparent 21%),radial-gradient(ellipse 77% 83%,transparent 55%,#230c362b)}
 #impact{box-shadow:inset 0 0 60px 15px #ff183fa6;opacity:0;transition:opacity .12s}
 #hud button,#stick,#nearby{pointer-events:auto}
-#quickActions{position:absolute;left:var(--p);top:calc(var(--p) + clamp(84px,8.2vw,134px));display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:auto}#quickActions button{display:flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid #7ef6e4aa;border-radius:8px;background:#19182eea;color:#f7fff9;font:700 clamp(12px,1.2vw,16px) Barlow,Arial,sans-serif;box-shadow:0 2px 8px #17112e80}#quickActions button:hover{background:#26525d}#quickActions svg{width:18px;height:18px;color:#65ffe5}#quickActions small{font:600 11px Arial,sans-serif;color:#fff;text-shadow:0 1px 3px #000;letter-spacing:.06em}body.controller #quickActions button{font-size:14px}@media(max-width:600px){#quickActions{gap:4px}#quickActions button{font-size:11px;padding:6px 7px}#quickActions svg{width:14px;height:14px}}
+#quickActions{position:absolute;left:var(--p);top:calc(var(--p) + clamp(84px,8.2vw,134px));display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:auto}#quickActions button{display:flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid #7ef6e4aa;border-radius:8px;background:#19182eea;color:#f7fff9;font:700 clamp(12px,1.2vw,16px) Barlow,Arial,sans-serif;box-shadow:0 2px 8px #17112e80}#quickActions button:hover{background:#26525d}#quickActions button[hidden]{display:none}#quickActions button[aria-pressed=true]{border-color:#64c8ff;background:#1a4b72}#quickActions svg{width:18px;height:18px;color:#65ffe5}#quickActions small{font:600 11px Arial,sans-serif;color:#fff;text-shadow:0 1px 3px #000;letter-spacing:.06em}body.controller #quickActions button{font-size:14px}@media(max-width:600px){#quickActions{gap:4px}#quickActions button{font-size:11px;padding:6px 7px}#quickActions svg{width:14px;height:14px}}
 svg{width:1.2em;height:1.2em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .logo{position:fixed;left:calc(var(--p) - 6px);top:calc(var(--p) - 9px);width:clamp(159px,15.3vw,246px);filter:drop-shadow(0 3px 3px #19092466)}
 .logo svg{width:100%;height:auto;stroke:none}
@@ -210,7 +210,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
   <button id="audioBtn" class="icon" aria-label="Toggle sound" title="Toggle sound (V)"><svg><use href="#speaker"/></svg></button>
   <button id="pauseBtn" class="icon" aria-label="Pause and controls" title="Pause and controls (Esc)"><svg><use href="#pause"/></svg></button>
  </div>
- <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><button id="autoMantaQuick" title="Call and board the Aero Manta for a scenic automatic flight — U or D-pad up while flying" aria-pressed="false"><svg><use href="#hover"/></svg><span>Auto Ride Manta</span></button><small>v1.48</small></div>
+ <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><button id="autoMantaQuick" title="Call and board the Aero Manta for a scenic automatic flight — U or D-pad up while flying" aria-pressed="false"><svg><use href="#hover"/></svg><span>Auto Ride Manta</span></button><button id="flipQuick" title="Flip off — Z or left stick click"><span aria-hidden="true">🖕</span><span>Flip off</span></button><button id="smokeQuick" title="Blue smoke — K or R1 while flying" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M3 19h8a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h10M13 19h5a3 3 0 0 0 0-6h-3" stroke="currentColor" stroke-width="2" fill="none"/></svg><span>Blue smoke: Off</span></button><small>v1.49</small></div>
  <div id="gameInfo" hidden></div><aside id="mpScoreboard" hidden aria-label="Multiplayer scoreboard"></aside>
  <div id="mantaLock" hidden><span></span></div><div id="target" hidden><div><b><svg><use href="#flag"/></svg></b></div><span></span><i></i></div>
  <div id="nearby" hidden></div>
@@ -412,8 +412,8 @@ const mat=new THREE.ShaderMaterial({
  float rip=texture2D(grain,p.xz*vec2(.039,.004)+clock*.006).r;
  float sparkle=pow(max(dot(normalize(vec2(ray.x,ray.z)),normalize(sunDirection.xz+vec2(.00001))),0.),34.);
  vec3 water=mix(vec3(.033,.61,.68),vec3(.38,.345,.69),smoothstep(18.,160.,d));
- base=mix(water,vec3(1.,.669,.53),clamp(sparkle*(rip+.52)+.5*step(.87,rip),0.,1.));
- base+=.32*step(.74,rip); 
+ base=mix(water,vec3(.81,.61,.48),clamp(sparkle*(rip+.30)*.66,0.,.65));
+ base+=vec3(.035,.085,.10)*smoothstep(.64,.92,rip); 
  }else if(k>4.5&&k<5.5){
  vec3 r=reflect(ray,norm);
  base=mix(base,vec3(1.,.5,.32),.35*smoothstep(.08,.85,r.y)+fres*.2);
@@ -913,6 +913,10 @@ function positionCoaster(){
   c.quaternion.copy(coaster.frames[k]).slerp(coaster.frames[k+1],j-k);
  })
 }
+const foodVendors=[{x:75,z:-123.2,name:'HOT DOGS',color:0xe84a55},{x:94,z:-123.2,name:'PIZZA',color:0xf0ae37},{x:119,z:-123.2,name:'ICE CREAM',color:0x1ebfbd},{x:143,z:-123.2,name:'BURGERS',color:0xa65ac7}];
+function buildFoodStalls(){
+ for(const v of foodVendors){const {x,z,color,name}=v;box(x,.76,z+1.02,3.65,1.0,.68,color);box(x,1.30,z+1.02,3.9,.13,.84,0xffe1ab);box(x,1.05,z-1.04,3.6,1.65,.22,color);for(const s of [-1,1])for(const t of [-1,1])box(x+s*1.72,1.52,z+t*1.10,.10,2.55,.10,0x67435a);for(let i=-3;i<=3;i++)box(x+i*.54,2.88,z,.54,.12,3.0,i%2?0xffe4b8:color);box(x,2.57,z+1.52,3.86,.51,.12,color);sign(name,x,2.57,z+1.595,3.76,.45,0,'#fff4cf','#4a284b');for(let i=0;i<3;i++){box(x-.95+i*.40,1.47,z+1.03,.26,.22,.24,i%2?0xffc967:0xbd653e);rod([x+.48+i*.30,1.38,z+1.03],[x+.48+i*.30,1.53,z+1.03],.10,.075,0xf1bd75,8)}placeFoot(x,z,3.92,3.03);place(x,z,3.92,3.03,3.05)}
+}
 function landscape(){
  B=new Batch();slab(-360,-.006,0,751,990,0x585062,1);
  for(let x=WEST;x<=0;x+=STEP)for(let z=NORTH;z<=SOUTH;z+=STEP){
@@ -922,8 +926,8 @@ function landscape(){
  }
  slab(0,-.37,0,2700,2700,0x24aeca,4);
  for(let n=0;n<400;n++){
-  let x=rnd(72,76),z=rnd(-478,478);
-  slab(x,-.294,z,rnd(.28,2.3),rnd(.3,5.6),0xfff6da,8);
+  // Retain seeded random draws so removing the blocky white surf does not regenerate the city.
+  rnd(72,76);rnd(-478,478);rnd(.28,2.3);rnd(.3,5.6);
  }
  for(let s of [-1,1]){
   box(-331,.2,493*s,810,.8,1.5,0xe6ad91);placeFoot(-331,493*s,810,1.5);
@@ -978,7 +982,7 @@ function landscape(){
  // Fixed supports, a separately animated wheel and upright passenger gondolas.
  box(110,.43,-115,7,.36,5.5,0x9e755c);
  box(110,.67,-115,5,.12,4.4,0xffbd69);
- let pier=B.mesh(fixed);layers.push({x:110,z:-115,nearMesh:pier,farMesh:null});
+ buildFoodStalls();let pier=B.mesh(fixed);layers.push({x:110,z:-115,nearMesh:pier,farMesh:null});
  ferris.group=new THREE.Group();ferris.group.position.set(ferris.x,ferris.y,ferris.z);dynamic.add(ferris.group);
  B=new Batch();
  const point=(i,r,x)=>[x,r*sin(i*TAU/32),r*cos(i*TAU/32)];
@@ -1569,7 +1573,7 @@ function forms(rows,color,steps=12){
 }
 function person(player=false,outfit=0,gender='female',officer=false,clerk=false){
  const female=player&&gender!=='male',male=player&&gender==='male',underwear=player&&outfit===5,sport=female&&outfit===0;
- let group=new THREE.Group(),arms=[],legs=[],forearms=[],shins=[];
+ let group=new THREE.Group(),arms=[],legs=[],forearms=[],shins=[],flipHand=null;
  const skin=player?(female?0xc8946e:0xeab78c):pick([0x92583e,0xd69765,0xf5bd97,0x714530]),shirt=clerk?0x9854ac:officer?0x253e65:underwear?0x303b59:sport?0x292f30:male&&outfit===0?0xb6b8b5:player?[0x10c4b9,0xe84d96,0x252240,0xf3c8a5,0x386ed4][outfit]||0x10c4b9:pick([0xfce8c1,0xeb5451,0xff85b9,0x27213b,0x3162bf,0x36af89,0xffb125]),pants=clerk?0x292745:officer?0x172942:underwear?0x303b59:sport?0x343b3b:player?[0x262239,0x40314a,0xe3e7ef,0x8d5749,0x263b74][outfit]||0x262239:pick([0x385172,0x362b3f,0xffdfc5]),hair=player?(female?0x34251f:0x51402d):pick([0x342232,0x492b22,0x221828]);
  const n=player?22:10,detail=player?14:8;
  B=new Batch();
@@ -1675,6 +1679,7 @@ function person(player=false,outfit=0,gender='female',officer=false,clerk=false)
   pod(0,-.29,-.007,.047,.078,.052,skin,0,detail,6);
   pod(-s*.029,-.278,-.047,.02,.042,.022,skin,0,8,5);
   let forearm=B.mesh(arm);forearm.position.set(.028*s,-.284,0);forearms.push(forearm);
+  if(player&&s===-1){B=new Batch();pod(0,-.405,-.007,.019,.093,.020,skin,0,10,7);for(const x of [-.027,.027])pod(x,-.328,.011,.016,.027,.025,skin,0,8,5);flipHand=B.mesh(forearm);flipHand.visible=false}
   B=new Batch();
   if(underwear){forms([[-.446,.067,.072],[-.395,.082,.089],[-.28,.089,.092],[-.17,.098,.104]],skin,detail);forms([[-.17,.101,.107],[-.109,.104,.115],[0,.111,.122],[.066,.08,.097]],pants,detail)}else forms([[-.446,.067,.072],[-.395,.082,.089],[-.28,.089,.092],[-.109,.104,.115],[0,.111,.122],[.066,.08,.097]],pants,detail);
   let leg=B.mesh(group);leg.position.set(s*.099,.883,0);legs.push(leg);
@@ -1685,7 +1690,7 @@ function person(player=false,outfit=0,gender='female',officer=false,clerk=false)
   let shin=B.mesh(leg);shin.position.y=-.404;shins.push(shin)
  }
  blob(group,1.33,1.14);dynamic.add(group);
- return {group,legs,arms,shins,forearms,torsoPivot,headPoints,step:0}
+ return {group,legs,arms,shins,forearms,torsoPivot,headPoints,flipHand,step:0}
 }
 function walk(p,x,z,a,speed,dt,lift=0){
  const gait=min(1,speed*.4),stride=min(.82,speed*.25),poseLift=clamp(lift,0,1);
@@ -1731,7 +1736,7 @@ function rebuildHero(){
  dynamic.remove(hero.group);hero=person(true,save.outfit||0,save.gender);
  hero.group.visible=!driving;if(!driving)walk(hero,feet.x,feet.z,feet.a,0,0,feet.y)
 }
-let vehicleAnim=null,ferrisRide=null,hoverRiding=false,hoverMount=null,hoverAuto=null,hoverAutoPending=false;
+let vehicleAnim=null,ferrisRide=null,hoverRiding=false,hoverMount=null,hoverAuto=null,hoverAutoPending=false,flipTimer=0,mantaSmoke=false,mantaSmokeWait=0;
  const hoverPad={x:132,z:-115,alt:.48,a:PI/2};let mpPadModel=null,mpPadRequest=null;
  const hoverCeiling=max(140,...rects.map(b=>(b.flightH||b.h||6)+25));
  const hover={x:132,z:-115,a:PI/2,v:0,alt:.48,bank:0,pitch:0,viewPitch:.256,turbo:false,first:false,model:buildHoverBike()};dynamic.add(hover.model);syncHover();
@@ -1810,6 +1815,7 @@ function populate(){
  stash.forEach(([x,z],id)=>{if(!save.claimed.includes(id)){let mesh=coin.clone();dynamic.add(mesh);loot.push({x,z,id,mesh})}});
 }
 populate();
+for(const v of foodVendors){v.worker=person(false,0,'male',false,true);walk(v.worker,v.x,v.z-.18,PI,0,0,0)}
 const shopWorker=person(false,0,'male',false,true);
 walk(shopWorker,shopLayout.clerkX,shopLayout.clerkZ,PI/2,0,0);
 let gpsRing=new THREE.Mesh(new THREE.RingGeometry(3.21,3.52,48),new THREE.MeshBasicMaterial({color:0xff3478,side:THREE.DoubleSide,transparent:true,opacity:.91,depthWrite:false}));
@@ -2015,7 +2021,7 @@ function hoverDismount(){
  const groundY=hoverFloor(hover.x,hover.z,hover.alt)-.23;if(abs(hover.v)>3||hover.alt>groundY+.85){inform('Land and slow down before exiting');return false}
  let spot=null;for(let s of [1,-1])for(let d of [1.8,2.5,3.4]){let x=hover.x+cos(hover.a)*s*d,z=hover.z+sin(hover.a)*s*d;const y=roofHeight(x,z,groundY+.15);if(abs(y-groundY)<.65&&(groundY>ground(hover.x,hover.z)+1?!roofFootBlocked(x,z,y):!footBlocked(x,z))){spot={x,z,y};break}if(spot)break}
  if(!spot){inform('Find clear ground or rooftop space to exit');return false}
- hoverRiding=false;hover.first=false;hover.v=hover.bank=hover.pitch=0;hover.turbo=false;hover.alt=groundY+.23;syncHover();feet.x=spot.x;feet.z=spot.z;feet.v=feet.vy=0;feet.y=max(0,spot.y-ground(spot.x,spot.z));feet.roof=feet.y>1;feet.land=0;feet.a=hover.a;camA=hover.a;hero.group.visible=true;walk(hero,feet.x,feet.z,feet.a,0,0,feet.y);updateMpHoverPad();refreshKeys();inform('Aero Manta parked');return true
+ hoverRiding=false;mantaSmoke=false;flipTimer=0;hover.first=false;hover.v=hover.bank=hover.pitch=0;hover.turbo=false;hover.alt=groundY+.23;syncHover();feet.x=spot.x;feet.z=spot.z;feet.v=feet.vy=0;feet.y=max(0,spot.y-ground(spot.x,spot.z));feet.roof=feet.y>1;feet.land=0;feet.a=hover.a;camA=hover.a;hero.group.visible=true;walk(hero,feet.x,feet.z,feet.a,0,0,feet.y);updateMpHoverPad();refreshKeys();inform('Aero Manta parked');return true
 }
 function mountHover(){
  if(hoverMount)return;
@@ -2067,7 +2073,7 @@ function animateHoverMount(dt){
  if(t>=1){hoverMount=null;beginHoverRide()}
 }
  function beginHoverRide(){
- hoverRiding=true;feet.roof=false;feet.land=0;hover.first=false;hover.viewPitch=.256;hover.v=hover.pitch=0;hover.turbo=false;camA=hover.a;hero.group.visible=true;if(heldWeaponMesh)heldWeaponMesh.visible=false;updateHover(0,neutral());updateMpHoverPad();refreshKeys();inform('Aero Manta • B turbo · D-pad ← lock · → fire',4)
+ hoverRiding=true;resetMantaLock();mantaSmoke=false;flipTimer=0;feet.roof=false;feet.land=0;hover.first=false;hover.viewPitch=.256;hover.v=hover.pitch=0;hover.turbo=false;camA=hover.a;hero.group.visible=true;if(heldWeaponMesh)heldWeaponMesh.visible=false;updateHover(0,neutral());updateMpHoverPad();refreshKeys();inform('Aero Manta • B turbo · D-pad ← lock · → fire',4)
 }
 // Scenic autopilot stays above the city's roof clearance; no controls are consumed while off.
 const autoMantaRoute=[{x:66,z:-260},{x:-100,z:-402},{x:-610,z:-402},{x:-650,z:65},{x:-530,z:400},{x:-120,z:406},{x:66,z:240}];
@@ -2114,6 +2120,27 @@ function autoRideInput(dt,input){
  const delta=wrap(atan2(goal.x-hover.x,hover.z-goal.z)-hover.a),turn=clamp(delta*1.6,-1,1),brake=abs(delta)>1.15?.65:0;
  const gas=brake?brake*12/52:.38+.08*max(0,cos(delta));
  return {...input,turn,gas,brake,ascend:clamp(err/6,0,1),descend:clamp(-err/6,0,1),boost:false}
+}
+// A short left-hand gesture leaves the right hand on the grip or weapon.
+function flipAllowed(){return !driving&&!vehicleAnim&&!hoverMount&&!ferrisRide&&!feet.fall&&!(feet.splat>0)}
+function flipOff(){if(mode||!flipAllowed())return;flipTimer=1.75}
+const flipUpper=new THREE.Quaternion().setFromEuler(new THREE.Euler(1.02,0,-.53)),flipLower=new THREE.Quaternion().setFromEuler(new THREE.Euler(1.84,0,.12));
+function applyFlipPose(p,remaining){
+ if(!p?.flipHand)return;
+ const amount=clamp(min((1.75-remaining)/.22,remaining/.27),0,1);
+ p.flipHand.visible=amount>.6;
+ if(amount>0){const a=amount*amount*(3-2*amount);p.arms[0].quaternion.slerp(flipUpper,a);p.forearms[0].quaternion.slerp(flipLower,a)}
+}
+function toggleMantaSmoke(){if(!hoverRiding)return;mantaSmoke=!mantaSmoke;mantaSmokeWait=0;updateExtraButtons();inform('Blue smoke '+(mantaSmoke?'on':'off'),1.1)}
+function emitMantaSmoke(x,y,z,a){particle(x-sin(a)*1.45,y+.64,z+cos(a)*1.45,0x288fff,1.35,1.85,-sin(a)*.5,.32,cos(a)*.5)}
+function extraMantaStep(dt){
+ if(!flipAllowed())flipTimer=0;else flipTimer=max(0,flipTimer-dt);
+ if(!hoverRiding){mantaSmoke=false;mantaSmokeWait=0;return}
+ if(mantaSmoke&&(mantaSmokeWait-=dt)<=0){mantaSmokeWait=.06;emitMantaSmoke(hover.x,hover.alt,hover.z,hover.a)}
+}
+function updateExtraButtons(){
+ const flip=by('flipQuick'),smoke=by('smokeQuick');flip.hidden=!flipAllowed();smoke.hidden=!hoverRiding;
+ smoke.setAttribute('aria-pressed',String(hoverRiding&&mantaSmoke));const label='Blue smoke: '+(hoverRiding&&mantaSmoke?'On':'Off');if(smoke.lastElementChild.textContent!==label)smoke.lastElementChild.textContent=label
 }
 function nearRideFlight(x,z,margin=0){return x>78-margin&&x<160+margin&&z>-145-margin&&z<-10+margin}
 function rideFlightBlocked(x,z,alt){if(!nearRideFlight(x,z,3))return false;for(const b of rideFlightBoxes){if(alt+2.45>=b.lo&&alt-.55<=b.hi&&abs(x-b.x)<b.w+1.85&&abs(z-b.z)<b.l+1.85)return true}return false}
@@ -2266,7 +2293,7 @@ function unstickFoot(p){
  }
 }
 function safePosition(){
- stopAutoRide(false);hoverMount=null;
+ stopAutoRide(false);mantaSmoke=false;flipTimer=0;hoverMount=null;
  if(ferrisRide){if(ferrisRide.kind==='ferris'){ferrisRide=null;mpLocalRate=1;hero.group.visible=true;feet.x=ferris.boardX;feet.z=ferris.boardZ}else toggleFerrisRide()}
  feet.fall=null;feet.roof=false;feet.splat=0;feet.land=feet.y=feet.vy=0;
  if(hoverRiding){hoverRiding=false;hover.first=false;hover.v=hover.bank=hover.pitch=0;hover.turbo=false;hover.x=132;hover.z=-115;hover.a=PI/2;hover.alt=.48;syncHover();hero.group.visible=true}
@@ -2468,7 +2495,7 @@ function fireWeapon(){
 }
 // Manta arcade missiles: reusable visible models and smoke effects.
 const mantaRange=200;
-let mantaTarget=null,mantaFireWait=0;
+let mantaTarget=null,mantaFireWait=0,mantaLockMode='vehicles',mantaTapAt=-Infinity;
 const missileBodyGeo=new THREE.CylinderGeometry(.115,.115,.84,8);
 missileBodyGeo.rotateX(PI/2);
 const missileNoseGeo=new THREE.ConeGeometry(.12,.32,8);missileNoseGeo.rotateX(PI/2);
@@ -2484,15 +2511,17 @@ const mantaMissiles=Array.from({length:8},makeMantaMissile),mpMissiles=Array.fro
 function mantaPoint(v){if(v.heavy)return heavyUnitPoint(v);return {x:v.x,y:v.peerId?v.y+(v.target.car?.9:v.target.ride==='hover'?.25:1.2):ground(v.x,v.z)+.9,z:v.z}}
 function mantaDistance(v){let p=mantaPoint(v);return hypot(p.x-hover.x,p.y-hover.alt,p.z-hover.z)}
 function mantaName(v){return v.heavy?v.name:v.peerId?v.target.name:models[v.type]}
-function mantaTargetable(v){if(!v)return false;if(mp)return !!mp.match&&!mp.match.winner&&!!v.peerId&&remotePlayers.get(v.peerId)===v;return !v.peerId&&v!==lastCar&&v!==driving&&!v.wreck&&(v.heavy?heat===6&&v.model.visible:cars.includes(v)||(police.includes(v)&&v.model.visible))}
-function mantaValid(v){return mantaTargetable(v)&&mantaDistance(v)<=mantaRange}
-function mantaCandidates(){return (mp?[...remotePlayers.values()]:[...cars,...police,...heavyUnits]).filter(mantaValid).sort((a,b)=>mantaDistance(a)-mantaDistance(b))}
+function mantaTargetable(v){if(!v)return false;if(v.peerId)return !!mp?.match&&!mp.match.winner&&remotePlayers.get(v.peerId)===v;return v!==lastCar&&v!==driving&&!v.wreck&&(v.heavy?heat===6&&v.model.visible:cars.includes(v)||(police.includes(v)&&v.model.visible))}
+function mantaValid(v){return mantaTargetable(v)&&!!v.peerId===(mantaLockMode==='players')&&mantaDistance(v)<=mantaRange}
+function mantaCandidates(){return (mantaLockMode==='players'?[...remotePlayers.values()]:[...cars,...police,...heavyUnits]).filter(mantaValid).sort((a,b)=>mantaDistance(a)-mantaDistance(b))}
+function resetMantaLock(){mantaLockMode=mp?'players':'vehicles';mantaTarget=null;mantaTapAt=-Infinity}
+function mantaLockTap(now=performance.now()){if(!hoverRiding)return;if(mp&&now-mantaTapAt<=380){mantaTapAt=-Infinity;mantaLockMode='players';mantaTarget=null;cycleMantaTarget();return}mantaTapAt=now;if(mantaLockMode!=='vehicles'){mantaLockMode='vehicles';mantaTarget=null}cycleMantaTarget()}
 function queueMantaEvent(event){if(mp?.match&&!mp.match.winner&&mp.combat.length<24)mp.combat.push({...event,round:mp.match.round})}
 function cycleMantaTarget(quiet=false){
  if(!hoverRiding)return;
  const candidates=mantaCandidates(),i=candidates.indexOf(mantaTarget);
- mantaTarget=candidates.length?candidates[mp?0:(i+1)%candidates.length]:null;
- if(!quiet){inform(mantaTarget?'Locked: '+mantaName(mantaTarget)+' · '+round(mantaDistance(mantaTarget))+' m':mp?'No opponents in range':'No vehicles in range',1.4);if(mantaTarget)beep(620,.07)}
+ mantaTarget=candidates.length?candidates[mantaLockMode==='players'?0:(i+1)%candidates.length]:null;
+ if(!quiet){inform(mantaTarget?'Locked: '+mantaName(mantaTarget)+' · '+round(mantaDistance(mantaTarget))+' m':mantaLockMode==='players'?'No opponents in range':'No vehicles in range',1.4);if(mantaTarget)beep(620,.07)}
 }
 function mantaShotBlocked(x,y,z){
  if(y<ground(x,z)+.08)return true;
@@ -2510,12 +2539,12 @@ function mantaImpact(m,hit){
  clearMantaMissile(m)
 }
 function fireManta(){
- if(!hoverRiding||mantaFireWait>0||(mp&&(!mp.match||mp.match.winner)))return;
+ if(!hoverRiding||mantaFireWait>0||(mantaLockMode==='players'&&(!mp?.match||mp.match.winner)))return;
  if(!mantaValid(mantaTarget)){mantaTarget=null;cycleMantaTarget(true)}
- if(!mantaTarget){mantaFireWait=.65;inform(mp?'No opponents in range':'No vehicles in range',1);return}
+ if(!mantaTarget){mantaFireWait=.65;inform(mantaLockMode==='players'?'No opponents in range':'No vehicles in range',1);return}
  const m=mantaMissiles.find(m=>!m.target);if(!m)return;
  m.target=mantaTarget;m.life=4.5;m.trail=0;m.mesh.visible=true;
- if(mp){m.shot=++mp.shotSeq;m.round=mp.match.round;queueMantaEvent({kind:'launch',shot:m.shot,target:m.target.peerId})}
+ if(m.target.peerId&&mp?.match){m.shot=++mp.shotSeq;m.round=mp.match.round;queueMantaEvent({kind:'launch',shot:m.shot,target:m.target.peerId})}
  m.mesh.position.set(hover.x+sin(hover.a)*1.4,hover.alt+.53,hover.z-cos(hover.a)*1.4);
  const aim=mantaPoint(m.target);m.mesh.lookAt(aim.x,aim.y,aim.z);
  mantaFireWait=.45;beep(380,.10,'triangle');particle(m.mesh.position.x,m.mesh.position.y,m.mesh.position.z,0xffb864,.17,1.2)
@@ -2523,11 +2552,11 @@ function fireManta(){
 function mantaCombatStep(dt,input){
  mantaFireWait=max(0,mantaFireWait-dt);stepMpMissiles(dt);
  if(!hoverRiding){mantaTarget=null;mantaFireWait=0;for(const m of mantaMissiles)clearMantaMissile(m);return}
- if(mp)mantaTarget=mantaCandidates()[0]||null;else if(!mantaValid(mantaTarget))mantaTarget=null;
+ if(mantaLockMode==='players')mantaTarget=mantaCandidates()[0]||null;else if(!mantaValid(mantaTarget))mantaTarget=null;
  if(input.mantaFire)fireManta();
  for(const m of mantaMissiles){
   if(!m.target)continue;
-  m.life-=dt;if(m.life<=0||!mantaTargetable(m.target)||(mp&&m.round!==mp.match?.round)){clearMantaMissile(m);continue}
+  m.life-=dt;if(m.life<=0||!mantaTargetable(m.target)||(m.target.peerId&&m.round!==mp?.match?.round)){clearMantaMissile(m);continue}
   const p=m.mesh.position,v=m.target,aim=mantaPoint(v),tx=aim.x,ty=aim.y,tz=aim.z;
   const dx=tx-p.x,dy=ty-p.y,dz=tz-p.z,d=hypot(dx,dy,dz),travel=min(d,72*dt),t=d>.001?travel/d:0;
   const nx=p.x+dx*t,ny=p.y+dy*t,nz=p.z+dz*t;
@@ -2789,7 +2818,7 @@ function onFoot(dt,input){
 }
 function updateCity(dt){
  followPlate();
- let p=focus();if(shopRoof)shopRoof.visible=true;shopWorker.group.visible=dist(p,{x:shopLayout.clerkX,z:shopLayout.clerkZ})<80;
+ let p=focus();for(const v of foodVendors)if(v.worker)v.worker.group.visible=dist(p,v)<100;if(shopRoof)shopRoof.visible=true;shopWorker.group.visible=dist(p,{x:shopLayout.clerkX,z:shopLayout.clerkZ})<80;
  for(let v of cars){
   if(v===driving){v.proxy.visible=false;v.model.visible=true;continue}
   if(v.wreck){v.proxy.visible=false;v.model.visible=dist(v,p)<140;continue}
@@ -2980,7 +3009,7 @@ function fireHeavy(u,p){
 function heavyDefeat(){
  const p=heavyPlayerPoint();heavyBurst(p.x,p.y,p.z);clearCops();cancelJob('Busted');spend(-min(save.cash,600));
  if(hoverRiding){
-  const oldV=hover.v,oldA=hover.a;stopAutoRide(false);hoverRiding=false;hover.first=false;hover.v=hover.bank=hover.pitch=0;hover.turbo=false;hover.x=hoverPad.x;hover.z=hoverPad.z;hover.alt=hoverPad.alt;hover.a=hoverPad.a;syncHover();hero.group.visible=true;feet.v=feet.vy=0;feet.roof=false;feet.fall={vx:clamp(sin(oldA)*oldV,-10,10),vz:clamp(-cos(oldA)*oldV,-10,10),time:0};feet.y=max(.1,feet.y);refreshKeys();updateMpHoverPad();inform('Aero Manta destroyed • Emergency ejection',4);
+  const oldV=hover.v,oldA=hover.a;stopAutoRide(false);hoverRiding=false;mantaSmoke=false;flipTimer=0;hover.first=false;hover.v=hover.bank=hover.pitch=0;hover.turbo=false;hover.x=hoverPad.x;hover.z=hoverPad.z;hover.alt=hoverPad.alt;hover.a=hoverPad.a;syncHover();hero.group.visible=true;feet.v=feet.vy=0;feet.roof=false;feet.fall={vx:clamp(sin(oldA)*oldV,-10,10),vz:clamp(-cos(oldA)*oldV,-10,10),time:0};feet.y=max(.1,feet.y);refreshKeys();updateMpHoverPad();inform('Aero Manta destroyed • Emergency ejection',4);
  }else if(driving){driving.v=driving.drift=0;inform('Vehicle destroyed • Busted',4)}else{safePosition();inform('Busted • Emergency recovery',4)}
 }
 function heavyHit(air){
@@ -3176,8 +3205,9 @@ const tickPath=Array.from({length:48},(_,i)=>{
 by('ticks').innerHTML=tickPath.join('');
 let carLabel='',lastSpeed=-1,initialHints=true;
 function refreshKeys(){
- updateAutoRideButton();
+ updateAutoRideButton();updateExtraButtons();
  let items=hoverRiding?(padMode?[['RT / LT','Throttle / brake'],['A / X','Climb / descend'],['B','Hold turbo 3×'],['LS ← / →','Steer'],['LS ↓ / ↑','Climb / descend'],['RS','360° look'],['L1','View'],['D-pad ↑','Auto ride'],['D-pad ← / →','Lock / fire'],['Y','Exit when landed']]:[['W / S','Throttle / brake'],['Space / Shift','Climb / descend'],['B','Hold turbo 3×'],['A / D','Steer'],['Drag','360° look'],['C','View'],['U','Auto ride'],['T / G','Lock / fire'],['F','Exit when landed']]):ferrisRide?(padMode?[['Y','Exit ride'],['RT','Speed 1–30×'],['RS','Look']]:[['F','Exit ride'],['W','Speed 30×'],['Drag','Look']]):driving?(padMode?[['RT','Gas'],['LT','Brake / drift'],['X','Camera'],['B','Boost'],['Y','Exit car'],['View','Map']]:[['W A S D','Drive'],['Space','Handbrake'],['Shift','Boost'],['F','Exit car'],['M','Map']]):(padMode?[['LS','Move'],['RS','Look'],['A','Jump'],['B','Sprint'],['Y','Enter']]:[['W A S D','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['F','Enter car']]);
+ if(!driving&&!ferrisRide)items.push(padMode?['L3','Flip off']:['Z','Flip off']);if(hoverRiding)items.push(padMode?['R1','Blue smoke']:['K','Blue smoke']);
  if(ferrisRide)items.push(padMode?[ferrisRide.kind==='ferris'?'L1':'R1','Toggle view']:['C','Toggle view']);
  if(!driving&&!ferrisRide&&!hoverRiding){items.push(padMode?['L1 / RT','Wheel / Fire']:['Tab / G','Wheel / Fire']);if(padMode)items.push(['R1','Use marker'])}
  document.body.classList.toggle('controller',padMode);
@@ -3189,7 +3219,7 @@ function refreshKeys(){
  pad[5].hidden=!hoverRiding;pad[3].hidden=pad[4].hidden=!driving;pad[1].dataset.key=ferrisRide?'KeyW':'ShiftLeft';pad[2].hidden=false;pad[2].dataset.key=ferrisRide?'KeyC':'Space';if(ferrisRide)pad[2].textContent=ferrisRide.firstPerson?'3rd person':'1st person';if(hoverRiding){let labels=['Exit','Descend','Climb','Brake','Throttle'],codes=['KeyF','ShiftLeft','Space','KeyS','KeyW'];for(let i=0;i<5;i++){pad[i].textContent=labels[i];pad[i].dataset.key=codes[i];pad[i].hidden=false}}
 }
 function hud(){
- updateAutoRideButton();
+ updateAutoRideButton();updateExtraButtons();
  const p=focus();let mph=round(abs(p.v)*2.237);
  if(driving&&mph!==lastSpeed){
   lastSpeed=mph;by('speed').textContent=mph;by('speed').style.fontSize=mph>99?'3.64em':'4.3em';
@@ -3203,7 +3233,7 @@ function hud(){
  for(let i=0;i<6;i++)starBox.children[i].classList.toggle('on',heat>i);starBox.setAttribute('aria-label','Wanted level '+heat+' of 6');
  const text=district(p.x,p.z);if(by('street').lastChild.textContent!==text)by('street').lastChild.textContent=text;
  const onlineLabel=mp?'Online · '+mp.room:'Multiplayer';if(by('onlineQuick').lastElementChild.textContent!==onlineLabel)by('onlineQuick').lastElementChild.textContent=onlineLabel;
- let details=['<b>'+gameClockLabel()+' · '+weather.name+'</b>'];if(hoverRiding)details.push('<b>AERO MANTA · '+round(abs(hover.v)*2.237)+' MPH · '+round(max(0,hover.alt-ground(hover.x,hover.z))*3.28084)+' FT'+(hover.turbo?' · TURBO 3×':'')+(hoverAuto?' · AUTO RIDE':'')+'</b>');if(hoverRiding)details.push(mantaValid(mantaTarget)?'<b>LOCK: '+(mp?'OPPONENT':mantaName(mantaTarget))+' · '+round(mantaDistance(mantaTarget))+' m</b>':(mp?'Auto-lock · '+(padMode?'D-pad → fire':'G fire'):(padMode?'D-pad ← target · → fire':'T target · G fire')));if(mp)details.push('<b>ONLINE · '+mp.room+' · '+(remotePlayers.size+1)+'/8</b>'+(mpError?' · Reconnecting':''));if(ferrisRide)details.push('<b>'+(ferrisRide.kind==='coaster'?'ROLLER COASTER':'FERRIS WHEEL')+' · '+(ferrisRide.kind==='coaster'?coaster.rate:ferris.rate).toFixed(1)+'× SPEED</b>'+(padMode?'RT speed · Y exit':'W speed · F exit'));if(driving?.damage>0)details.push('Vehicle damage: '+round(driving.damage)+'%');
+ let details=['<b>'+gameClockLabel()+' · '+weather.name+'</b>'];if(hoverRiding)details.push('<b>AERO MANTA · '+round(abs(hover.v)*2.237)+' MPH · '+round(max(0,hover.alt-ground(hover.x,hover.z))*3.28084)+' FT'+(hover.turbo?' · TURBO 3×':'')+(hoverAuto?' · AUTO RIDE':'')+'</b>');if(hoverRiding)details.push(mantaValid(mantaTarget)?'<b>LOCK: '+(mantaTarget.peerId?'OPPONENT':mantaName(mantaTarget))+' · '+round(mantaDistance(mantaTarget))+' m</b>':(mantaLockMode==='players'?'Player auto-lock · '+(padMode?'D-pad → fire':'G fire'):(padMode?'D-pad ← vehicle · → fire':'T vehicle · G fire')));if(mp)details.push('<b>ONLINE · '+mp.room+' · '+(remotePlayers.size+1)+'/8</b>'+(mpError?' · Reconnecting':''));if(ferrisRide)details.push('<b>'+(ferrisRide.kind==='coaster'?'ROLLER COASTER':'FERRIS WHEEL')+' · '+(ferrisRide.kind==='coaster'?coaster.rate:ferris.rate).toFixed(1)+'× SPEED</b>'+(padMode?'RT speed · Y exit':'W speed · F exit'));if(driving?.damage>0)details.push('Vehicle damage: '+round(driving.damage)+'%');
  if(driving?.burning)details.push('<b>BURNOUT</b>'+(padMode?'Steer with LS · Release LT to launch':touchDevice?'Steer · Release Brake to launch':'Steer with A / D · Release S to launch'));
  else if(driving?.sliding)details.push('<b>DRIFT</b>');
  if(job){
@@ -3451,7 +3481,7 @@ function platePad(pressed,tap,axis,dt){
 const menu=by('menu'),panel=by('panel'),button=(t,act,primary=false,disabled=false)=>'<button data-do="'+act+'" class="'+(primary?'primary':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
 const actions=(...a)=>'<div class="actions">'+a.join('')+'</div>';
 let selection=0;
-function mpSnapshot(){const p=focus();return {name:save.playerName||'Player',x:p.x,z:p.z,y:ground(p.x,p.z)+(driving?0:feet.y),a:p.a,v:p.v,car:!!driving,type:driving?.type||0,color:driving?.color||save.paint,gender:save.gender,outfit:save.outfit||0,ride:hoverRiding||hoverMount?'hover':ferrisRide?.kind||'',seat:ferrisRide?.index||0,rate:mpLocalRate,pitch:hoverRiding?hover.pitch:0,bank:hoverRiding?hover.bank:0,turbo:hoverRiding&&hover.turbo,mounting:!!hoverMount,mountBlend:hoverMount?.blend||0,bikeX:hover.x,bikeZ:hover.z,bikeY:hover.alt,bikeA:hover.a,falling:!driving&&!hoverRiding&&!ferrisRide&&(!!feet.fall||feet.y>.08&&feet.vy<-.5),vy:feet.vy||0,land:feet.land||0,splat:feet.splat||0}}
+function mpSnapshot(){const p=focus();return {name:save.playerName||'Player',x:p.x,z:p.z,y:ground(p.x,p.z)+(driving?0:feet.y),a:p.a,v:p.v,car:!!driving,type:driving?.type||0,color:driving?.color||save.paint,gender:save.gender,outfit:save.outfit||0,ride:hoverRiding||hoverMount?'hover':ferrisRide?.kind||'',seat:ferrisRide?.index||0,rate:mpLocalRate,pitch:hoverRiding?hover.pitch:0,bank:hoverRiding?hover.bank:0,turbo:hoverRiding&&hover.turbo,smoke:hoverRiding&&mantaSmoke,gesture:flipAllowed()?flipTimer:0,mounting:!!hoverMount,mountBlend:hoverMount?.blend||0,bikeX:hover.x,bikeZ:hover.z,bikeY:hover.alt,bikeA:hover.a,falling:!driving&&!hoverRiding&&!ferrisRide&&(!!feet.fall||feet.y>.08&&feet.vy<-.5),vy:feet.vy||0,land:feet.land||0,splat:feet.splat||0}}
 async function mpRequest(path,data){const res=await fetch(MP_API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(path==='/join'?60000:10000)});let json=await res.json();if(!res.ok)throw Object.assign(new Error(json.error||'Connection failed'),{status:res.status});return json}
 function removePeer(q){if(q.bike)dynamic.remove(q.bike);if(q.model)dynamic.remove(q.model);q.label?.remove()}
 function renderMpScore(){
@@ -3464,7 +3494,7 @@ function renderMpScore(){
 function applyMatch(data){
  if(!mp||!data.match)return;const m=data.match,prev=mp.match;
  if(prev&&m.round<prev.round)return;
- if(!prev||m.round!==prev.round){mp.combat=[];for(const shot of [...mantaMissiles,...mpMissiles])clearMantaMissile(shot);mantaTarget=null;mp.seenEvent=prev?mp.seenEvent:(m.events.at(-1)?.id||0)}
+ if(!prev||m.round!==prev.round){if(!prev)resetMantaLock();mp.combat=[];for(const shot of [...mantaMissiles,...mpMissiles])clearMantaMissile(shot);mantaTarget=null;mp.seenEvent=prev?mp.seenEvent:(m.events.at(-1)?.id||0)}
  mp.match=m;
  for(const e of m.events){if(e.id<=mp.seenEvent)continue;mp.seenEvent=e.id;
   if(e.kind==='launch'&&e.shooter!==mp.id){const shot=mpMissiles.find(s=>!s.target);if(shot){shot.target=e.target;shot.shooter=e.shooter;shot.shot=e.shot;shot.life=4.5;shot.trail=0;shot.mesh.position.set(e.x,e.y,e.z);shot.mesh.visible=true}}
@@ -3479,13 +3509,13 @@ function applyMatch(data){
  const reset=by('mpReset');if(reset)reset.disabled=!m.winner;
 }
 async function mpResetMatch(){if(!mp?.match?.winner)return;const active=mp;try{const data=await mpRequest('/resetMatch',{room:active.room,token:active.token});if(mp!==active)return;applyMatch(data);mpStatus();inform('New match — first to 25!',4);show('')}catch(e){mpError=e.message;mpStatus()}}
-function clearPeers(){for(const shot of [...mantaMissiles,...mpMissiles])clearMantaMissile(shot);mantaTarget=null;renderMpScore();for(const q of remotePlayers.values())removePeer(q);remotePlayers.clear();mpRides=null;if(mpPadModel){dynamic.remove(mpPadModel);mpPadModel=null}updateMpHoverPad()}
+function clearPeers(){resetMantaLock();for(const shot of [...mantaMissiles,...mpMissiles])clearMantaMissile(shot);mantaTarget=null;renderMpScore();for(const q of remotePlayers.values())removePeer(q);remotePlayers.clear();mpRides=null;if(mpPadModel){dynamic.remove(mpPadModel);mpPadModel=null}updateMpHoverPad()}
 function applyPeers(data){
  if(mp&&typeof data.padFree==='boolean')mp.padFree=data.padFree;
  const seen=new Set();
  for(const t of data.players||[]){seen.add(t.id);let q=remotePlayers.get(t.id);
   if(!q){q={peerId:t.id,x:t.x,y:t.y,z:t.z,a:t.a,spin:0,target:t};remotePlayers.set(t.id,q);q.label=document.createElement('div');q.label.className='mpName';q.label.style.cssText='position:fixed;z-index:5;pointer-events:none;color:#fff;background:#19243bdb;border:1px solid #41f7ec;border-radius:4px;font:600 12px sans-serif;padding:3px 7px;white-space:nowrap;transform:translate(-50%,-100%)';document.body.appendChild(q.label)}
-  q.target=t;q.label.textContent=t.name;if(t.ride==='hover'&&!q.bike){q.bike=buildHoverBike();dynamic.add(q.bike)}else if(t.ride!=='hover'&&q.bike){dynamic.remove(q.bike);q.bike=null}
+  q.target=t;q.gesture=t.gesture||0;q.label.textContent=t.name;if(t.ride==='hover'&&!q.bike){q.bike=buildHoverBike();dynamic.add(q.bike)}else if(t.ride!=='hover'&&q.bike){dynamic.remove(q.bike);q.bike=null}
   const key=t.car?'car'+t.type+'-'+t.color:'person'+t.gender+t.outfit;
   if(key!==q.key){if(q.model)dynamic.remove(q.model);q.key=key;q.avatar=t.car?null:person(true,t.outfit,t.gender);q.model=q.avatar?q.avatar.group:carMesh(t.type,t.color);if(!q.avatar)dynamic.add(q.model)}
  }
@@ -3499,7 +3529,9 @@ function updatePeers(dt){
   q.x=mix(q.x,p.x,k);q.z=mix(q.z,p.z,k);q.y=mix(q.y,p.y,k);q.a+=wrap(p.a-q.a)*k;
   const visible=dist(q,focus())<145;q.model.visible=visible;if(q.bike){q.bike.visible=visible;q.bike.position.set(t.mounting?t.bikeX:q.x,t.mounting?t.bikeY:q.y-.28,t.mounting?t.bikeZ:q.z);q.bike.rotation.order='YXZ';q.bike.rotation.set(mix(q.bike.rotation.x,t.pitch||0,k),-(t.mounting?t.bikeA:q.a),mix(q.bike.rotation.z,t.bank||0,k));spinHoverRotors(q.bike,dt,!!t.turbo)}
   if(q.avatar){walk(q.avatar,q.x,q.z,q.a,ride||q.bike&&!t.mounting?0:abs(t.v),dt,q.y-ground(q.x,q.z));if(q.bike){if(t.mounting){blendHoverPose(q.avatar,t.mountBlend||0)}else{hoverPose(q.avatar);q.avatar.group.quaternion.copy(q.bike.quaternion)}}if(!ride&&!q.bike&&t.splat>0){splatPose(q.avatar,t.splat);if(!q.splatActive)spawnSplat(t.x,t.y,t.z,18);q.splatActive=true}else{q.splatActive=false;if(!ride&&!q.bike&&(t.falling||t.land>0))fallingPose(q.avatar,t.vy||0,clock,t.land||0)}if(ride){seated(q.avatar);if(ride.quaternion){coasterSeated(q.avatar);q.avatar.group.position.set(ride.x,ride.y,ride.z);q.avatar.group.quaternion.copy(ride.quaternion)}}}
-  else{q.model.position.set(q.x,q.y+.01,q.z);q.model.rotation.y=-q.a;q.spin-=t.v*dt/shapes[t.type][4];for(const w of q.model.children)if(w.name==='wheel')w.rotation.x=q.spin}
+  if(q.avatar){q.gesture=max(0,(q.gesture||0)-dt);applyFlipPose(q.avatar,!ride&&!t.mounting&&!t.falling&&!(t.splat>0)?q.gesture:0)}
+  if(q.bike&&t.smoke&&!t.mounting){q.smokeWait=(q.smokeWait||0)-dt;if(q.smokeWait<=0){q.smokeWait=.065;emitMantaSmoke(q.x,q.y-.28,q.z,q.a)}}
+  if(!q.avatar){q.model.position.set(q.x,q.y+.01,q.z);q.model.rotation.y=-q.a;q.spin-=t.v*dt/shapes[t.type][4];for(const w of q.model.children)if(w.name==='wheel')w.rotation.x=q.spin}
   const v=new V(q.x,q.y+(t.car?2.1:2.2),q.z).project(camera);
   const onscreen=visible&&v.z<1&&abs(v.x)<1&&abs(v.y)<1;q.label.hidden=!onscreen||!!mode;
   if(onscreen){q.label.style.left=((v.x+1)*innerWidth/2)+'px';q.label.style.top=((1-v.y)*innerHeight/2)+'px'}
@@ -3551,7 +3583,7 @@ function show(view){
     '<div id="plateKeys" hidden>'+[...plateKeys].map(letter=>button(letter,'type'+letter)).join('')+'</div>'+
     actions('<button class="primary" id="plateSave" data-do="plateSave">Drive</button>',button(startingCharacter?'Back':save.plate?'Cancel':'Skip','plateCancel'));
  }else if(mode==='pause'){
- const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Pier ride speed','W','RT (analog, 1–30×)'],['Ferris wheel view','C','L1'],['Coaster view','C','R1'],['Multiplayer (not flying)','O','D-pad left'],['Flying machine (not flying)','J','D-pad right'],['Manta target / cycle (online auto-lock)','T','D-pad left'],['Manta homing missiles (hold)','G','D-pad right'],['Hoverbike climb / descend','Space / Shift','A / X or LS down / up'],['Hoverbike view','C','L1'],['Auto Ride Manta','U','D-pad up (flying)'],['Hoverbike 360° look','Drag mouse','Right stick'],['Hoverbike turbo (hold)','B','B'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Call vehicle (pause)','Select option','Y'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
+ const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Pier ride speed','W','RT (analog, 1–30×)'],['Ferris wheel view','C','L1'],['Coaster view','C','R1'],['Multiplayer (not flying)','O','D-pad left'],['Flying machine (not flying)','J','D-pad right'],['Manta vehicle lock / cycle','T','D-pad left'],['Manta opponent auto-lock (online)','T twice','D-pad left twice'],['Flip off (foot / Manta)','Z','L3'],['Manta blue smoke','K','R1'],['Manta homing missiles (hold)','G','D-pad right'],['Hoverbike climb / descend','Space / Shift','A / X or LS down / up'],['Hoverbike view','C','L1'],['Auto Ride Manta','U','D-pad up (flying)'],['Hoverbike 360° look','Drag mouse','Right stick'],['Hoverbike turbo (hold)','B','B'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Call vehicle (pause)','Select option','Y'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
  html='<h2>Nocturnal’s Arcade</h2><h1>Paused</h1><p id="playerDisplay"></p><p>'+save.claimed.length+'/20 cash stashes &nbsp; · &nbsp; '+save.jobs.reduce((a,b)=>a+b,0)+' jobs completed</p>'+
  actions(button('Resume','resume',true),button('Back to main screen','mainScreen'),button('Back to Arcade','arcade'),button('Multiplayer','multiplayer'),button('City map','map'),button('Call Car · Y','callCar',false,vehicleCallBlocked()),button('Call Aero Manta · Y','callHover',false,vehicleCallBlocked()),button(hoverAuto?'Stop Auto Ride Manta':'Auto Ride Manta','autoManta',false,!hoverRiding&&vehicleCallBlocked()),button('Recover car','reset'),button('Ride Vomit Comet','rideCoaster',false,!!job||!!heat||!!ferrisRide||hoverRiding))+
  '<div class="guide">'+mapping.map((r,i)=>r.map(t=>i?'<span>'+t+'</span>':'<b>'+t+'</b>').join('')).join('')+'</div>'+
@@ -3702,7 +3734,7 @@ function menuAction(a){
  if(a==='weather'){weatherMode=weatherChoices[(weatherChoices.indexOf(weatherMode)+1)%weatherChoices.length];save.weather=weatherMode;persist();show('pause');return}
  if(a==='sound'){toggleSound();show('pause')}
  if(a==='full'){try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{show('');inform('Fullscreen unavailable in this browser')})}catch{show('');inform('Fullscreen unavailable in this browser')}}
- if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=48':'https://nocturnalkens80s-arcade.onrender.com/');return}
+ if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=49':'https://nocturnalkens80s-arcade.onrender.com/');return}
  if(a.startsWith('route')){setWay(sites[Number(a.slice(5))]);show('')}
  if(a==='repair'){if(repairVehicle(driving))show('garage');return}
  if(a==='tune'&&!save.tuned&&save.cash>=5000){save.tuned=true;spend(-5000);show('garage');beep(586,.16)}
@@ -3712,7 +3744,7 @@ function menuAction(a){
  }
 }
 panel.onclick=e=>{let b=e.target.closest('[data-do]');if(b&&!b.disabled)menuAction(b.dataset.do)};
-by('onlineQuick').onclick=()=>show('multiplayer');by('hoverQuick').onclick=quickHover;by('autoMantaQuick').onclick=toggleAutoRide;
+by('onlineQuick').onclick=()=>show('multiplayer');by('hoverQuick').onclick=quickHover;by('autoMantaQuick').onclick=toggleAutoRide;by('flipQuick').onclick=flipOff;by('smokeQuick').onclick=toggleMantaSmoke;
 by('pauseBtn').onclick=()=>show('pause');by('close').onclick=()=>mode==='character'?cancelCharacter():mode==='plate'?cancelPlate():show('');
 by('radar').onclick=()=>show('map');by('nearby').onclick=()=>ferrisRide?toggleFerrisRide():driving||near?.clothing?interact():switchCar();
 by('audioBtn').onclick=()=>toggleSound();
@@ -3731,8 +3763,8 @@ function action(k){
   if(k==='Enter'&&document.activeElement.tagName!=='BUTTON')selectButton(0)?.click();
   return
  }
- if(k==='KeyU'){toggleAutoRide();return}if(k==='KeyO'){show('multiplayer');return}if(k==='KeyJ'){if(!feet.fall)quickHover();return}
- if(hoverRiding){if(k==='KeyF')hoverDismount();else if(k==='KeyT')cycleMantaTarget();else if(k==='KeyC'){hover.first=!hover.first;hover.viewPitch=hover.first?0:.256;hero.group.visible=!hover.first;camA=hover.a;refreshKeys()}else if(k==='KeyR')safePosition();return}
+ if(k==='KeyZ'){flipOff();return}if(k==='KeyK'&&hoverRiding){toggleMantaSmoke();return}if(k==='KeyU'){toggleAutoRide();return}if(k==='KeyO'){show('multiplayer');return}if(k==='KeyJ'){if(!feet.fall)quickHover();return}
+ if(hoverRiding){if(k==='KeyF')hoverDismount();else if(k==='KeyT')mantaLockTap();else if(k==='KeyC'){hover.first=!hover.first;hover.viewPitch=hover.first?0:.256;hero.group.visible=!hover.first;camA=hover.a;refreshKeys()}else if(k==='KeyR')safePosition();return}
  if(ferrisRide){if(k==='KeyF')toggleFerrisRide();else if(k==='KeyC'){if(ferrisRide.kind==='ferris')toggleFerrisView();else toggleCoasterView()}return}
  if(feet.fall||feet.splat>0)return;
  if(k==='Tab'&&!driving){show('wheel');return}
@@ -3859,7 +3891,7 @@ function readInput(dt){
   else if(tap(2)&&!hoverRiding&&ferrisRide?.kind!=='ferris')action('KeyC');
   else if(tap(4))action(hoverRiding||ferrisRide?.kind==='ferris'?'KeyC':driving?'KeyE':'Tab');
   else if(tap(5)&&ferrisRide?.kind==='coaster')toggleCoasterView();
-  else if(tap(5)&&!driving)action('KeyE');
+  else if(tap(5)&&hoverRiding)action('KeyK');else if(tap(5)&&!driving)action('KeyE');else if(tap(10)&&!driving&&!ferrisRide)action('KeyZ');
   else if(tap(12)&&hoverRiding)action('KeyU');else if(tap(14))action(hoverRiding?'KeyT':'KeyO');else if(tap(15)&&!hoverRiding)action('KeyJ');else if(tap(13))action('KeyR');
   else if(tap(0)&&!preventHeld)action('Space');
   if(!hoverRiding&&!(ferrisRide?.kind==='ferris'&&ferrisRide.firstPerson)&&axis(3)){pitch=clamp(pitch+axis(3)*dt,-.118,.52);orbitTime=1.5}
@@ -3926,9 +3958,9 @@ function frame(now){
    clock+=step;boosting=false;slip=false;smokeStep(step);
    updateFerris(step,input);
    if(hoverMount)animateHoverMount(step);else if(vehicleAnim)animateVehicle(step);else if(driving)drive(step,input);else if(hoverRiding)updateHover(step,input);else if(!ferrisRide)onFoot(step,input);
-   mantaCombatStep(step,input);combatStep(step,hoverMount||vehicleAnim||ferrisRide||hoverRiding||feet.fall||feet.splat>0?neutral():input);updateSplatDecals(step);updatePolice(step);events(step)
+   extraMantaStep(step);mantaCombatStep(step,input);combatStep(step,hoverMount||vehicleAnim||ferrisRide||hoverRiding||feet.fall||feet.splat>0?neutral():input);updateSplatDecals(step);updatePolice(step);events(step)
   }
-  updateCity(dt);cameraUpdate(dt,input);updatePeers(dt);updateMpHoverPad();
+  applyFlipPose(hero,flipTimer);updateCity(dt);cameraUpdate(dt,input);updatePeers(dt);updateMpHoverPad();
   if((mapTime-=dt)<=0){plot(ctx);mapTime=.04}
   hud();renderWorld(focus(),clock);
   if(startupFrames<2&&++startupFrames===2)document.body.classList.remove('startup');

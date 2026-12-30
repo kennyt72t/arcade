@@ -7,7 +7,7 @@ function clean(s={}){
  return {name:String(s.name||'Player').replace(/[\u0000-\u001f\u007f]/g,'').slice(0,24)||'Player',
  x:clamp(s.x,-740,150),z:clamp(s.z,-500,500),y:clamp(s.y,-1,250),a:clamp(s.a,-100000,100000),
  v:clamp(s.v,-90,s.ride==='hover'?156:90),car:!!s.car,type:Math.round(clamp(s.type,0,4)),color:Math.round(clamp(s.color,0,0xffffff,0xf52028)),
- gender:s.gender==='male'?'male':'female',outfit:Math.round(clamp(s.outfit,0,5)),ride:['ferris','coaster','hover'].includes(s.ride)?s.ride:'',seat:Math.round(clamp(s.seat,0,15)),rate:clamp(s.rate,1,30,1),pitch:clamp(s.pitch,-.4,.4),bank:clamp(s.bank,-.4,.4),turbo:!!s.turbo,falling:!!s.falling,vy:clamp(s.vy,-48,12),land:clamp(s.land,0,1),splat:clamp(s.splat,0,1.9),mounting:!!s.mounting,mountBlend:clamp(s.mountBlend,0,1),bikeX:clamp(s.bikeX,-740,150),bikeZ:clamp(s.bikeZ,-500,500),bikeY:clamp(s.bikeY,-1,250),bikeA:clamp(s.bikeA,-100000,100000)};
+ gender:s.gender==='male'?'male':'female',outfit:Math.round(clamp(s.outfit,0,5)),ride:['ferris','coaster','hover'].includes(s.ride)?s.ride:'',seat:Math.round(clamp(s.seat,0,15)),rate:clamp(s.rate,1,30,1),pitch:clamp(s.pitch,-.4,.4),bank:clamp(s.bank,-.4,.4),turbo:!!s.turbo,smoke:!!s.smoke,gesture:clamp(s.gesture,0,1.75),falling:!!s.falling,vy:clamp(s.vy,-48,12),land:clamp(s.land,0,1),splat:clamp(s.splat,0,1.9),mounting:!!s.mounting,mountBlend:clamp(s.mountBlend,0,1),bikeX:clamp(s.bikeX,-740,150),bikeZ:clamp(s.bikeZ,-500,500),bikeY:clamp(s.bikeY,-1,250),bikeA:clamp(s.bikeA,-100000,100000)};
 }
 function sweep(){let now=Date.now();for(const [code,room] of rooms){for(const [token,p] of room)if(now-p.seen>TTL)room.delete(token);if(!room.size)rooms.delete(code)}}
 setInterval(sweep,10000).unref();
