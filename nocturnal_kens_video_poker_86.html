@@ -181,6 +181,21 @@ body{background:#0a102a;color:#f5f8ff}
  .controls{margin:10px 0 0;gap:5px;padding:4px}.control{font-size:10px;min-height:46px}.hint{font-size:10px}
 }
 
+
+/* Optional, separate virtual-credit Double Up bonus round. */
+[hidden]{display:none!important}
+.double-offer{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:610px;margin:12px auto 0}
+.double-offer .control{min-height:44px;font-size:clamp(11px,1.8vw,16px)}
+.double-offer .double-collect{background:#1d367e;border-color:#8295c1;border-bottom-color:#0b154b;color:#fff}
+.double-board{max-width:610px;margin:10px auto 0;display:grid;grid-template-columns:1fr 4fr;gap:clamp(6px,1.5vw,15px)}
+.double-dealer,.double-player{min-width:0}
+.double-title{text-align:center;font:900 clamp(10px,1.6vw,16px)/1.2 'Courier New',monospace;color:#fff675;letter-spacing:.04em;margin:0 0 6px}
+.double-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(4px,1vw,10px)}
+.double-board .card{display:block;min-width:0;aspect-ratio:.76}
+.double-board .double-picked{outline:3px solid #fff675;outline-offset:2px}
+.double-board .double-focus{outline:2px solid white;outline-offset:2px}
+.double-stake{font:900 clamp(12px,2vw,18px)/1.2 'Courier New',monospace;text-align:center;color:#fff675;margin:10px 0 0}
+@media(max-width:520px){.double-board{gap:8px}.double-choices{gap:4px}.double-offer{gap:5px}.double-offer .control{min-height:40px}}
 </style>
 </head>
 <body><main class="shell">
@@ -195,13 +210,18 @@ body{background:#0a102a;color:#f5f8ff}
 <table class="paytable" aria-label="Payouts by number of credits wagered"><thead><tr id="payhead"><th>WINNING HAND</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody id="paytable"></tbody></table>
 <div id="message" class="message" role="status" aria-live="polite">PLACE YOUR BET &amp; DEAL</div>
 <div class="cards" id="cards" aria-label="Your five playing cards"></div>
+<section id="doublePanel" aria-label="Double Up bonus round" hidden>
+<div class="double-board"><div class="double-dealer"><div class="double-title">DEALER</div><div id="doubleDealer" class="card" role="img"></div></div><div class="double-player"><div class="double-title">PICK ONE CARD</div><div class="double-choices" id="doubleChoices"></div></div></div>
+<p class="double-stake" id="doubleStake"></p>
+</section>
+<div id="doubleOffer" class="double-offer" hidden><button id="doubleUp" class="control" type="button">DOUBLE UP<span>Y / D</span></button><button id="doubleCollect" class="control double-collect" type="button">COLLECT &amp; SHUFFLE<span>A / SPACE</span></button></div>
 <div class="hint" id="hint">Choose your bet, then press DEAL. Virtual credits only.</div>
 <div class="meters"><div class="meter"><div class="meter-label">CREDITS</div><strong id="credits">1000</strong></div><div class="meter"><div class="meter-label">BET</div><strong id="bet">1</strong></div><div class="meter"><div class="meter-label">LAST WIN</div><strong id="win">0</strong></div><div class="meter"><div class="meter-label">HIGH SCORE</div><strong id="high">1000</strong></div></div>
 </div>
 <div class="controls"><button class="control" id="less">BET −<span>LB / −</span></button><button class="control" id="more">BET +<span>RB / +</span></button><button class="control max" id="max">MAX BET<span>Y / M</span></button><button class="control deal" id="deal">DEAL<span> A / SPACE</span></button></div>
 <footer class="footer"><span id="controller" class="live">Keyboard · Mouse · Touch · Xbox ready</span><span>Play credits have no cash value.</span><button id="reset" class="smallbtn">NEW SESSION</button></footer>
 </section>
-<details class="help"><summary>How to play &amp; controls</summary><p>Standard starts with 1,000 virtual credits and wagers 1–10 in increments of 1. High Stakes starts with 10,000 virtual credits and wagers 10–100 in increments of 10. Press SHUFFLE or PLAY AGAIN, wait for the shuffle to clear your bet, select a wager, then press DEAL to lay down five cards. Select any cards to HOLD, then DRAW to replace the unheld cards. You have two draws per play; you may change your holds before each draw. Your wager is charged only once, and the final hand after the second draw determines the payout. Holding all five cards uses a draw without replacing any. After two draws, choose Play again to start the next hand. Three hands make a set. A pair of jacks or better wins according to the paytable. A royal flush pays 800 credits per credit bet at five or more wager increments (5 credits in Standard or 50 in High Stakes), up to 8,000 or 80,000 respectively. The paytable displays the five wager columns for the currently selected bet. The permanent arcade jackpot schedule awards exactly one royal flush in each 50-hand cycle, randomly selected from hands 45–50. On that hand the final draw supplies the royal flush, even if other cards were held. Natural royal flushes are prevented on every other hand. Completing the second draw advances the counter; changing stakes, starting a new session, or refreshing does not reset the saved cycle.</p><p><b>Keyboard:</b> <kbd>1</kbd>–<kbd>5</kbd> hold cards, <kbd>←</kbd>/<kbd>→</kbd> select, <kbd>H</kbd> toggle hold, <kbd>Space</kbd> or <kbd>Enter</kbd> deal/draw, <kbd>−</kbd>/<kbd>+</kbd> adjust bet, <kbd>M</kbd> max bet.</p><p><b>Xbox:</b> D-pad or left stick select a card, X toggle hold, A deal/draw, LB/RB adjust bet, Y max bet. Mouse and touch: select cards or their HOLD buttons.</p><p>High score is saved separately for Standard and High Stakes when local storage is available. Temporary test scores do not carry over. New Session restores the selected starting balance without clearing its high score.</p></details>
+<details class="help"><summary>How to play &amp; controls</summary><p>Standard starts with 1,000 virtual credits and wagers 1–10 in increments of 1. High Stakes starts with 10,000 virtual credits and wagers 10–100 in increments of 10. Press SHUFFLE or PLAY AGAIN, wait for the shuffle to clear your bet, select a wager, then press DEAL to lay down five cards. Select any cards to HOLD, then DRAW to replace the unheld cards. You have two draws per play; you may change your holds before each draw. Your wager is charged only once, and the final hand after the second draw determines the payout. Holding all five cards uses a draw without replacing any. After two draws, choose Play again to start the next hand. After a winning hand, you can collect the credits or choose DOUBLE UP to risk only that win. A fresh deck supplies one visible dealer card and four face-down choices. Pick a card: a higher rank doubles the win, a lower rank loses it, and an equal rank returns the wager (Ace is high). After a win or tie, you may double again or collect. This bonus does not count towards poker hands or the royal cycle. Three hands make a set. A pair of jacks or better wins according to the paytable. A royal flush pays 800 credits per credit bet at five or more wager increments (5 credits in Standard or 50 in High Stakes), up to 8,000 or 80,000 respectively. The paytable displays the five wager columns for the currently selected bet. The permanent arcade jackpot schedule awards exactly one royal flush in each 50-hand cycle, randomly selected from hands 45–50. On that hand the final draw supplies the royal flush, even if other cards were held. Natural royal flushes are prevented on every other hand. Completing the second draw advances the counter; changing stakes, starting a new session, or refreshing does not reset the saved cycle.</p><p><b>Keyboard:</b> <kbd>1</kbd>–<kbd>5</kbd> hold cards, <kbd>←</kbd>/<kbd>→</kbd> select, <kbd>H</kbd> toggle hold, <kbd>Space</kbd> or <kbd>Enter</kbd> deal/draw, <kbd>−</kbd>/<kbd>+</kbd> adjust bet, <kbd>M</kbd> max bet.</p><p><b>Xbox:</b> D-pad or left stick select a card, X toggle hold, A deal/draw, LB/RB adjust bet, Y max bet. Mouse and touch: select cards or their HOLD buttons. Double Up: press D or Xbox Y after a win; choose one of four cards with 1–4, or move with left/right and select using H, X, Space or A.</p><p>High score is saved separately for Standard and High Stakes when local storage is available. Temporary test scores do not carry over. New Session restores the selected starting balance without clearing its high score.</p></details>
 </main>
 <script>
 'use strict';
@@ -247,6 +267,9 @@ let credits=startingCredits(),bet=0,win=0,high=saved(),hand=[],deck=[],held=Arra
 const availableBet=()=>Math.min(maxBet(),Math.floor(credits/betStep())*betStep());
 const canAfford=()=>availableBet()>=betStep();
 let ctx,shuffleTimer;
+let doubleRound=null;
+const mayDouble=()=>phase==='result'&&win>0&&credits>=win&&Number.isSafeInteger(credits+win)&&Number.isSafeInteger(2*win);
+
 const SHUFFLE_MS=1200, CARD_MS=320, MAX_DRAWS=2;
 let draws=0,plays=0;
 const MAX_PLAYS=3;
@@ -309,6 +332,57 @@ playAgain.textContent='Play again?';
 playAgain.setAttribute('aria-label','Play again');
 playAgain.onclick=()=>{if(phase==='result'){if(canAfford())action();else $('reset').click()}};
 $('cards').append(playAgain);
+const doubleChoices=[];
+for(let i=0;i<4;i++){
+ const button=document.createElement('button');button.type='button';button.className='card back';
+ button.addEventListener('click',()=>pickDouble(i));$('doubleChoices').append(button);doubleChoices.push(button);
+}
+function startDouble(){
+ if(!mayDouble())return;
+ const bonusDeck=shuffle();doubleRound={dealer:bonusDeck.pop(),choices:Array.from({length:4},()=>bonusDeck.pop()),stake:win,selected:0,picked:null,outcome:''};
+ credits-=doubleRound.stake;phase='double';sound('shuffle');render();
+}
+function pickDouble(i){
+ if(phase!=='double'||!doubleRound||!Number.isInteger(i)||i<0||i>=4)return;
+ const round=doubleRound;round.picked=i;round.selected=i;
+ const rank=round.choices[i].r, dealerRank=round.dealer.r;
+ round.outcome=rank>dealerRank?'higher':rank===dealerRank?'tie':'lower';
+ win=round.outcome==='higher'?round.stake*2:round.outcome==='tie'?round.stake:0;
+ credits+=win;phase='result';sound('card');if(win>0)sound('win');
+ if(credits>high){high=credits;try{localStorage.setItem(highKey(),String(high))}catch{}}
+ render();
+}
+function describeCard(c){return (RANK_NAMES[c.r]||c.r)+' of '+SUIT_NAMES[c.s]}
+function renderDouble(){
+ const active=phase==='double',visible=!!doubleRound&&(active||phase==='result');
+ $('cards').hidden=visible;$('doublePanel').hidden=!visible;
+ $('doubleOffer').hidden=!mayDouble();$('doubleUp').disabled=!mayDouble();
+ $('doubleCollect').disabled=!canAfford();
+ if(!visible){
+  if(mayDouble()){$('hint').textContent='Collect your win or choose DOUBLE UP. Only the latest win is at risk.';playAgain.classList.toggle('visible',false);playAgain.disabled=true}
+  return;
+ }
+ playAgain.classList.toggle('visible',false);playAgain.disabled=true;
+ const round=doubleRound,dealer=$('doubleDealer');
+ dealer.className='card'+(round.dealer.s===1||round.dealer.s===3?' red':'');
+ dealer.innerHTML=cardMarkup(round.dealer);dealer.setAttribute('aria-label','Dealer: '+describeCard(round.dealer));
+ doubleChoices.forEach((button,i)=>{
+  const card=round.picked===i?round.choices[i]:null;
+  button.className='card'+(!card?' back':card.s===1||card.s===3?' red':'')+(card?' double-picked':active&&round.selected===i?' double-focus':'');
+  button.innerHTML=cardMarkup(card);button.disabled=!active;
+  button.setAttribute('aria-label',card?('Picked '+describeCard(card)):('Pick card '+(i+1)));
+  button.setAttribute('aria-pressed',String(active?round.selected===i:round.picked===i));
+ });
+ $('doubleStake').textContent=(active?'DOUBLE UP FOR '+(round.stake*2).toLocaleString('en-US')+' CREDITS':'DOUBLE UP RESULT: '+win.toLocaleString('en-US')+' CREDITS');
+ if(active){
+  $('message').textContent='DOUBLE UP — BEAT THE DEALER';$('hint').textContent='Choose one of four cards. Higher doubles, equal is a tie, lower loses only '+round.stake.toLocaleString('en-US')+' credits. Ace is high.';
+  $('deal').disabled=false;$('deal').innerHTML='PICK CARD<span>A / SPACE</span>';$('reset').disabled=true;$('stakes').disabled=true;
+ }else{
+  $('message').textContent=round.outcome==='higher'?'DOUBLE UP WON!':round.outcome==='tie'?'TIE — WAGER RETURNED':'DOUBLE UP LOST';
+  $('hint').textContent=mayDouble()?'Double again or collect your '+win.toLocaleString('en-US')+' credits.':!canAfford()?'Out of credits — choose NEW SESSION.':'Press PLAY AGAIN to shuffle the next poker hand.';
+ }
+}
+$('doubleUp').onclick=startDouble;$('doubleCollect').onclick=action;
 function render(animate=[]){
  const shuffling=phase==='shuffle';
  $('cards').classList.toggle('shuffling',shuffling);
@@ -334,9 +408,10 @@ function render(animate=[]){
  $('message').classList.toggle('win',win>0&&phase==='result');$('screen').classList.toggle('jackpot',result==='Royal Flush'&&phase==='result');
  $('message').textContent=shuffling?'SHUFFLING CARDS…':phase==='dealing'?'DEALING CARDS…':phase==='drawing'?'DRAW '+(draws+1)+' OF '+MAX_DRAWS+'…':locked?'SELECT CARDS TO HOLD — DRAW '+(draws+1)+' OF '+MAX_DRAWS:phase==='result'?((win>0?result.toUpperCase()+' • +'+win.toLocaleString()+' CREDITS':'NO WIN')+' • PLAY '+plays+' COMPLETE'):phase==='betting'?(bet===0?'PLACE YOUR BET':'PLACE YOUR BET & DEAL'):'PRESS SHUFFLE TO START';
  if(!canAfford()&&!locked&&phase==='result')$('message').textContent='OUT OF CREDITS — Play again?';
+ renderDouble();
 }
-function toggle(i){if(phase!=='hold')return;held[i]=!held[i];selected=i;sound('hold');render()}
-function move(dir){if(phase!=='hold')return;selected=(selected+dir+5)%5;showSelection=true;render()}
+function toggle(i){if(phase==='double'){pickDouble(i);return}if(phase!=='hold')return;held[i]=!held[i];selected=i;sound('hold');render()}
+function move(dir){if(phase==='double'){doubleRound.selected=(doubleRound.selected+dir+4)%4;render();return}if(phase!=='hold')return;selected=(selected+dir+5)%5;showSelection=true;render()}
 function adjust(b){if(phase!=='betting'||!canAfford())return;bet=Math.min(availableBet(),Math.max(0,Math.round(b/betStep())*betStep()));sound('click');render()}
 function revealCards(indices,done,forcedCards=null){
  // Preview the exact replacement cards before animation so unscheduled
@@ -367,6 +442,7 @@ function finishDraw(){
  if(win>0)sound('win');render();
 }
 function action(){
+ if(phase==='double'){pickDouble(doubleRound.selected);return}
  if(isBusy())return;
  if(phase==='hold'){
  // The one scheduled royal hand supplies the jackpot on its last draw.
@@ -380,15 +456,15 @@ function action(){
  }else if(phase==='betting'&&canAfford()&&bet>0){
  bet=Math.min(bet,availableBet());if(bet<betStep())return;royalCycle=readRoyalCycle()||royalCycle;forcedRoyal=royalCycle.completed+1===royalCycle.target;credits-=bet;phase='dealing';render();revealCards([0,1,2,3,4],()=>{phase='hold';render()});
  }else if((phase==='ready'||phase==='result')&&canAfford()){
- if(plays>=MAX_PLAYS)plays=0;bet=Math.min(bet,availableBet());win=0;result='';draws=0;forcedRoyal=false;deck=shuffle();hand=Array(5).fill(null);held.fill(false);phase='shuffle';selected=0;sound('shuffle');render();
+ doubleRound=null;if(plays>=MAX_PLAYS)plays=0;bet=Math.min(bet,availableBet());win=0;result='';draws=0;forcedRoyal=false;deck=shuffle();hand=Array(5).fill(null);held.fill(false);phase='shuffle';selected=0;sound('shuffle');render();
  shuffleTimer=setTimeout(()=>{shuffleTimer=undefined;if(phase!=='shuffle')return;bet=0;phase='betting';render();},SHUFFLE_MS);
  }
 }
 $('less').onclick=()=>adjust(bet-betStep());$('more').onclick=()=>adjust(bet+betStep());$('max').onclick=()=>adjust(maxBet());$('deal').onclick=action;
 $('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'♪ SOUND OFF':'♪ SOUND ON';$('sound').setAttribute('aria-pressed',String(!muted));if(!muted)sound('click')};
-function newSession(){credits=startingCredits();bet=0;win=0;draws=0;plays=0;hand=[];deck=[];held.fill(false);phase='ready';result='';forcedRoyal=false;selected=0;showSelection=false;high=saved();render()}
-$('reset').onclick=()=>{if(isBusy())return;if(phase==='hold'&&!confirm('End this hand and start a new session?'))return;newSession()};
-function mayChangeOptions(){return !isBusy()&&phase!=='hold'&&(phase==='ready'||confirm('Changing this option starts a new session. Continue?'))}
+function newSession(){doubleRound=null;credits=startingCredits();bet=0;win=0;draws=0;plays=0;hand=[];deck=[];held.fill(false);phase='ready';result='';forcedRoyal=false;selected=0;showSelection=false;high=saved();render()}
+$('reset').onclick=()=>{if(isBusy()||phase==='double')return;if(phase==='hold'&&!confirm('End this hand and start a new session?'))return;newSession()};
+function mayChangeOptions(){return !isBusy()&&phase!=='hold'&&phase!=='double'&&(phase==='ready'||confirm('Changing this option starts a new session. Continue?'))}
 $('stakes').onchange=e=>{let next=e.target.value;if(next!==stakeMode&&(next==='standard'||next==='high')&&mayChangeOptions()){stakeMode=next;newSession()}else render()};
 window.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.target.tagName==='SELECT')return;
@@ -396,7 +472,8 @@ window.addEventListener('keydown',e=>{
  if(k==='enter'&&(e.target.tagName==='BUTTON'||e.target.tagName==='A'||e.target.tagName==='SUMMARY'))return;
  if(/^[1-5]$/.test(k)){e.preventDefault();toggle(Number(k)-1)}
  else if(k==='arrowleft'||k==='arrowright'){e.preventDefault();move(k==='arrowleft'?-1:1)}
- else if(k==='h'){toggle(selected)}
+ else if(k==='h'){toggle(phase==='double'?doubleRound.selected:selected)}
+ else if(k==='d'){e.preventDefault();startDouble()}
  else if(k===' '||k==='enter'){e.preventDefault();action()}
  else if(k==='-'||k==='_'){adjust(bet-betStep())}
  else if(k==='+'||k==='='){adjust(bet+betStep())}
@@ -411,11 +488,12 @@ function poll(){
  const down=i=>!!p.buttons[i]?.pressed, edge=(k,v,fn)=>{if(v&&!prev[k])fn();prev[k]=v};
  edge('left',down(14)||p.axes[0]<-.6,()=>move(-1));
  edge('right',down(15)||p.axes[0]>.6,()=>move(1));
- edge('x',down(2),()=>toggle(selected));edge('a',down(0),action);
- edge('lb',down(4),()=>adjust(bet-betStep()));edge('rb',down(5),()=>adjust(bet+betStep()));edge('y',down(3),()=>adjust(maxBet()));
+ edge('x',down(2),()=>toggle(phase==='double'?doubleRound.selected:selected));edge('a',down(0),action);
+ edge('lb',down(4),()=>adjust(bet-betStep()));edge('rb',down(5),()=>adjust(bet+betStep()));edge('y',down(3),()=>{if(phase==='result')startDouble();else adjust(maxBet())});
  }else{if(controllerIndex!==null){controllerIndex=null;prev={}}$('controller').textContent='Keyboard · Mouse · Touch · Xbox ready'}
  requestAnimationFrame(poll);
 }
 render();requestAnimationFrame(poll);
 </script></body></html>
+
 
