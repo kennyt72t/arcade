@@ -21,7 +21,7 @@ const server=http.createServer(async(req,res)=>{
  res.setHeader('Access-Control-Allow-Origin',o||origin);res.setHeader('Vary','Origin');res.setHeader('Access-Control-Allow-Methods','POST, GET, OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type');
  if(req.method==='OPTIONS'){res.writeHead(204);res.end();return}
  const path=(req.url||'').split('?')[0];
- if(req.method==='GET'&&(path==='/'||path==='/healthz')){send(res,200,{ok:true,service:'Sunset Outlaws multiplayer'});return}
+ if(req.method==='GET'&&(path==='/'||path==='/healthz')){send(res,200,{ok:true,service:'Vice Outlaws multiplayer'});return}
  if(req.method!=='POST'){send(res,404,{error:'Not found'});return}
  try{
   const data=await body(req);sweep();
