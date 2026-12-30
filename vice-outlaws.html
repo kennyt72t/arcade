@@ -208,7 +208,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
   <button id="audioBtn" class="icon" aria-label="Toggle sound" title="Toggle sound (V)"><svg><use href="#speaker"/></svg></button>
   <button id="pauseBtn" class="icon" aria-label="Pause and controls" title="Pause and controls (Esc)"><svg><use href="#pause"/></svg></button>
  </div>
- <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Fly Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><small>v1.38</small></div>
+ <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Fly Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><small>v1.39</small></div>
  <div id="gameInfo" hidden></div>
  <div id="target" hidden><div><b><svg><use href="#flag"/></svg></b></div><span></span><i></i></div>
  <div id="nearby" hidden></div>
@@ -497,6 +497,7 @@ function renderWorld(pos,time){
 </script>
 <script>'use strict';
 const WEST=-720,NORTH=-480,SOUTH=480,STEP=120,SEA=72;
+const roofVolumes=[];
 const layers=[],roads=[],simpleTrees=[],rects=[],footRects=[],carFences=[],poles=[],parks=[],details=[],trees=[],banners=new Map(),spots=[];
 function place(x,z,w,l,h=6){rects.push({x,z,w:w/2,l:l/2,h})}
 function placeFoot(x,z,w,l){footRects.push({x,z,w:w/2,l:l/2})}
@@ -529,7 +530,11 @@ const trims=[0x08d6d5,0xfc357d,0xffb33b,0xfc5654,0xfef0cd];
 function building(x,z,w,l,h,style,hero=false){
  let c=hero?0xffbb9f:pick(walls),g=hero?0x377c95:pick(glass),t=hero?0x11dccb:pick(trims);
  let tower=h>32,base=tower?g:c,fl=round((h-4)/3.35);
- place(x,z,w,l,h+1);rects[rects.length-1].flightH=h+(tower&&style===1?16.3:tower?3.5:2.3);
+ place(x,z,w,l,h+1);const buildingRect=rects[rects.length-1];buildingRect.flightH=h+(tower&&style===1?16.3:tower?3.5:2.3);
+ const tiers=[{x,z,w:(w+.52)/2,l:(l+.52)/2,top:h+.41,land:true}];
+ if(style!==1||tower)tiers.push({x,z,w:w*.28,l:l*.28,top:h+1.2+(tower?1.75:1),land:true});
+ if(tower&&style===1)tiers.push({x,z,w:w*.19,l:l*.19,top:h+6.5,land:true},{x,z,w:.25,l:.25,top:h+16.175,land:false});
+ buildingRect.roofs=tiers;roofVolumes.push(...tiers);
  let old=B;B=farBlock;
  for(let j=0;j<4;j++){
   let ang=j*PI/2,u=j%2?l:w,v=j%2?w:l;
@@ -689,7 +694,7 @@ function makeClothingShop(x,z){
  box(x-12.25,1.53,z-1.05,.68,.24,.57,0x272438);box(x-12.42,1.76,z-1.05,.16,.36,.62,0x29273a);
  placeFoot(shopLayout.clerkX,z,.66,.66);
  sign('FITTING ROOM',x-16.94,2.9,z,8,1,PI/2,'#fff','#673165');
- const old=B;B=new Batch();box(x,4.84,z,w+.45,.3,l+.45,0xf7b2c8);
+ const old=B;B=new Batch();roofVolumes.push({x,z,w:(w+.45)/2,l:(l+.45)/2,top:4.99,land:true,shop:true});box(x,4.84,z,w+.45,.3,l+.45,0xf7b2c8);
  box(x,4.66,z,w-.5,.11,l-.5,0xddc1d5);
  for(let dz of [-10,0,10])for(let dx of [-11,0,11]){box(x+dx,4.49,z+dz,3.6,.19,.72,0x6a567e);box(x+dx,4.36,z+dz,3.38,.08,.6,0xfff5d2,8)}
  shopRoof=B.mesh(fixed);B=old;
@@ -1637,15 +1642,15 @@ function person(player=false,outfit=0,gender='female',officer=false,clerk=false)
  return {group,legs,arms,shins,forearms,torsoPivot,headPoints,step:0}
 }
 function walk(p,x,z,a,speed,dt,lift=0){
- const gait=min(1,speed*.4),stride=min(.82,speed*.25);
+ const gait=min(1,speed*.4),stride=min(.82,speed*.25),poseLift=clamp(lift,0,1);
  p.step+=min(15,speed*2.65)*dt;
  p.group.position.set(x,ground(x,z)+gait*abs(sin(p.step))*.035+lift,z);
  p.group.rotation.order='YXZ';p.group.rotation.y=-a;p.group.rotation.x=0;p.group.rotation.z=.023*gait*cos(p.step);if(p.torsoPivot)p.torsoPivot.rotation.set(0,0,0);
  for(let i=0;i<2;i++){
   let t=p.step+PI*i,angle=stride*sin(t),knee=gait*max(0,cos(t))*.63;
-  p.legs[i].rotation.set(angle+knee*.38+lift*.15,0,0);
-  p.shins[i].rotation.set(-.04-knee-lift*.32,0,0);
-  p.arms[i].rotation.set(-angle*.72+lift*.4,0,0);
+  p.legs[i].rotation.set(angle+knee*.38+poseLift*.15,0,0);
+  p.shins[i].rotation.set(-.04-knee-poseLift*.32,0,0);
+  p.arms[i].rotation.set(-angle*.72+poseLift*.4,0,0);
   p.forearms[i].rotation.set(.16+min(.89,speed*.104),0,0)
  }
 }
@@ -1816,19 +1821,30 @@ function finishVehicleAnimation(abort=false){
  if(heldWeaponMesh)heldWeaponMesh.visible=true;
  hero.group.rotation.x=0;if(hero.torsoPivot)hero.torsoPivot.rotation.set(0,0,0);camA=v.a;orbit=orbitTime=pitch=0;moved=false;refreshKeys();beep(128,.11)
 }
-function rideNearby(){let a=dist(feet,{x:ferris.boardX,z:ferris.boardZ}),b=min(dist(feet,{x:coaster.boardX,z:coaster.boardZ}),dist(feet,{x:109,z:-100.5}));return b<9&&b<a?'coaster':a<9?'ferris':null}
+function rideNearby(){if(feet.fall||feet.roof)return null;let a=dist(feet,{x:ferris.boardX,z:ferris.boardZ}),b=min(dist(feet,{x:coaster.boardX,z:coaster.boardZ}),dist(feet,{x:109,z:-100.5}));return b<9&&b<a?'coaster':a<9?'ferris':null}
 function toggleFerrisRide(forcedKind){
- if(ferrisRide){let r=ferrisRide.kind==='coaster'?coaster:ferris;ferrisRide=null;hero.group.visible=true;mpLocalRate=1;feet.x=r.boardX;feet.z=r.boardZ;feet.v=feet.y=feet.vy=0;walk(hero,feet.x,feet.z,feet.a,0,0);refreshKeys();inform('Back on Sol Pier');return}
- if(driving||vehicleAnim||mode)return;
+ if(ferrisRide){if(ferrisRide.kind==='ferris'&&feet.y>4.5){beginFerrisFall();return}let r=ferrisRide.kind==='coaster'?coaster:ferris;ferrisRide=null;hero.group.visible=true;mpLocalRate=1;feet.x=r.boardX;feet.z=r.boardZ;feet.v=feet.y=feet.vy=0;feet.fall=null;feet.roof=false;feet.land=0;walk(hero,feet.x,feet.z,feet.a,0,0);refreshKeys();inform('Back on Sol Pier');return}
+ if(driving||vehicleAnim||mode||feet.fall||feet.y>.2)return;
  let kind=forcedKind||rideNearby();if(!kind)return;
  let used=new Set([...remotePlayers.values()].filter(p=>p.target.ride===kind).map(p=>p.target.seat)),index=0;
  if(kind==='coaster'){index=[0,1,2,3].find(i=>!used.has(i));if(index===undefined){inform('Coaster is full');return}if(!mp){coaster.distance=0;positionCoaster()}}
  else{let seats=ferris.cabins.map((c,i)=>({i,y:c.position.y})).filter(c=>!used.has(c.i)).sort((a,b)=>a.y-b.y);if(!seats.length)return;index=seats[0].i}
- ferrisRide={kind,index,firstPerson:false};feet.v=feet.vy=0;camA=PI/2;pitch=0;hero.group.visible=true;if(heldWeaponMesh)heldWeaponMesh.visible=false;
- updateFerris(0,{rideThrottle:0});refreshKeys();inform((kind==='coaster'?'Vomit Comet':'Ferris wheel')+' • Hold RT to accelerate')
+ ferrisRide={kind,index,firstPerson:false};feet.roof=false;feet.land=0;feet.v=feet.vy=0;camA=PI/2;pitch=0;hero.group.visible=true;if(heldWeaponMesh)heldWeaponMesh.visible=false;
+ updateFerris(0,{rideThrottle:0});refreshKeys();inform((kind==='coaster'?'Vomit Comet':'Ferris wheel')+(kind==='ferris'?' • L1 view · Hold RT to accelerate':' • Hold RT to accelerate'))
 }
 function seated(p){for(let i=0;i<2;i++){p.legs[i].rotation.x=PI/2;p.shins[i].rotation.x=-PI/2;p.arms[i].rotation.x=.6;p.forearms[i].rotation.x=.25}}
 function coasterSeated(p){seated(p);for(let i=0;i<2;i++){p.arms[i].rotation.x=.9;p.forearms[i].rotation.x=.45}if(p.torsoPivot)p.torsoPivot.rotation.x=0;}
+function toggleFerrisView(){
+ if(ferrisRide?.kind!=='ferris')return;
+ ferrisRide.firstPerson=!ferrisRide.firstPerson;camA=ferrisRide.firstPerson?feet.a:PI/2;pitch=0;hero.group.visible=!ferrisRide.firstPerson;refreshKeys();inform(ferrisRide.firstPerson?'First-person view':'Third-person view',1.4)
+}
+function beginFerrisFall(){
+ const angle=ferris.angle+ferrisRide.index*TAU/ferris.cabins.length,omega=.105*ferris.rate;
+ // Step outward from the wheel and retain a limited amount of gondola momentum.
+ feet.roof=false;feet.fall={vx:4.2,vz:clamp(-ferris.r*sin(angle)*omega,-8,8),time:0};
+ feet.vy=clamp(ferris.r*cos(angle)*omega,-8,8);feet.v=0;feet.land=0;
+ feet.x+=1.5;feet.a=PI/2;ferrisRide=null;hero.group.visible=true;mpLocalRate=1;camA=feet.a;pitch=0;refreshKeys();inform('Falling!',1.8)
+}
 function toggleCoasterView(){if(ferrisRide?.kind!=='coaster')return;ferrisRide.firstPerson=!ferrisRide.firstPerson;camA=ferrisRide.firstPerson?0:PI/2;hero.group.visible=!ferrisRide.firstPerson;refreshKeys();inform(ferrisRide.firstPerson?'First-person view':'Third-person view',1.4)}
 function ridePose(kind,index){
  if(kind==='coaster'){const c=coaster.train[index];if(!c)return null;let p=new V(0,.315,.32).applyQuaternion(c.quaternion).add(c.position),d=new V(0,0,-1).applyQuaternion(c.quaternion);return {x:p.x,y:p.y,z:p.z,a:atan2(d.x,-d.z),quaternion:c.quaternion}}
@@ -1842,7 +1858,7 @@ function updateFerris(dt,input){
  coaster.distance=(coaster.distance+dt*4.6*coaster.rate)%coaster.length;positionCoaster();
  if(!ferrisRide)return;
  const p=ridePose(ferrisRide.kind,ferrisRide.index);feet.x=p.x;feet.z=p.z;feet.y=p.y-ground(p.x,p.z);feet.a=p.a;feet.v=feet.vy=0;
- walk(hero,feet.x,feet.z,feet.a,0,0,feet.y);if(p.quaternion){coasterSeated(hero);hero.group.quaternion.copy(p.quaternion);hero.group.visible=!ferrisRide.firstPerson}else{seated(hero);hero.group.visible=true}
+ walk(hero,feet.x,feet.z,feet.a,0,0,feet.y);if(p.quaternion){coasterSeated(hero);hero.group.quaternion.copy(p.quaternion);hero.group.visible=!ferrisRide.firstPerson}else{seated(hero);hero.group.visible=!ferrisRide.firstPerson}
 }
 // Original Aero Manta: rounded pearl/turquoise hull, paired ducted fans,
 // a swept saddle and illuminated thrust rings. All geometry is procedural.
@@ -1923,9 +1939,9 @@ function syncHover(){const site=sites.find(s=>s.hover);site.x=mp?hoverPad.x:hove
   const site=sites.find(s=>s.hover);site.x=mp?hoverPad.x:hover.x;site.z=mp?hoverPad.z:hover.z;
  }
  function hoverNearby(){
-  if(hoverRiding||driving||ferrisRide)return false;
+  if(hoverRiding||driving||ferrisRide||feet.fall)return false;
   if(mp&&multiplayerPadFree()&&nearHoverPadPickup())return true;
-  return hover.model.visible&&(!mp||!localBikeAtPad())&&dist(feet,hover)<5.5&&abs(hover.alt-ground(feet.x,feet.z))<1.6;
+  return hover.model.visible&&(!mp||!localBikeAtPad())&&dist(feet,hover)<5.5&&abs(hover.alt-ground(feet.x,feet.z)-feet.y)<1.6;
  }
 function spinHoverRotors(model,dt,turbo=false){for(let i=0;i<model.userData.rotors.length;i++){const r=model.userData.rotors[i];r.rotation.y=wrap(r.rotation.y+(i?1:-1)*dt*(turbo?34:19))}}
  function hoverPose(p){
@@ -1947,10 +1963,10 @@ function spinHoverRotors(model,dt,turbo=false){for(let i=0;i<model.userData.roto
   }
  }
 function hoverDismount(){
- const groundY=ground(hover.x,hover.z);if(abs(hover.v)>3||hover.alt>groundY+.85){inform('Land and slow down before exiting');return false}
- let spot=null;for(let s of [1,-1])for(let d of [1.8,2.5,3.4]){let x=hover.x+cos(hover.a)*s*d,z=hover.z+sin(hover.a)*s*d;if(!footBlocked(x,z)){spot={x,z};break}if(spot)break}
- if(!spot){inform('Find clear ground to exit');return false}
- hoverRiding=false;hover.first=false;hover.v=hover.bank=hover.pitch=0;hover.turbo=false;hover.alt=groundY+.23;syncHover();feet.x=spot.x;feet.z=spot.z;feet.v=feet.y=feet.vy=0;feet.a=hover.a;camA=hover.a;hero.group.visible=true;walk(hero,feet.x,feet.z,feet.a,0,0);updateMpHoverPad();refreshKeys();inform('Aero Manta parked');return true
+ const groundY=hoverFloor(hover.x,hover.z,hover.alt)-.23;if(abs(hover.v)>3||hover.alt>groundY+.85){inform('Land and slow down before exiting');return false}
+ let spot=null;for(let s of [1,-1])for(let d of [1.8,2.5,3.4]){let x=hover.x+cos(hover.a)*s*d,z=hover.z+sin(hover.a)*s*d;const y=roofHeight(x,z,groundY+.15);if(abs(y-groundY)<.65&&(groundY>ground(hover.x,hover.z)+1?!roofFootBlocked(x,z,y):!footBlocked(x,z))){spot={x,z,y};break}if(spot)break}
+ if(!spot){inform('Find clear ground or rooftop space to exit');return false}
+ hoverRiding=false;hover.first=false;hover.v=hover.bank=hover.pitch=0;hover.turbo=false;hover.alt=groundY+.23;syncHover();feet.x=spot.x;feet.z=spot.z;feet.v=feet.vy=0;feet.y=max(0,spot.y-ground(spot.x,spot.z));feet.roof=feet.y>1;feet.land=0;feet.a=hover.a;camA=hover.a;hero.group.visible=true;walk(hero,feet.x,feet.z,feet.a,0,0,feet.y);updateMpHoverPad();refreshKeys();inform('Aero Manta parked');return true
 }
 function mountHover(){
  if(hoverRiding)return hoverDismount();
@@ -1959,18 +1975,28 @@ function mountHover(){
  beginHoverRide();
  }
  function beginHoverRide(){
- hoverRiding=true;hover.first=false;hover.viewPitch=.256;hover.v=hover.pitch=0;hover.turbo=false;camA=hover.a;hero.group.visible=true;if(heldWeaponMesh)heldWeaponMesh.visible=false;updateHover(0,neutral());updateMpHoverPad();refreshKeys();inform('Aero Manta • LS down climb · LS up descend · B turbo',4)
+ hoverRiding=true;feet.roof=false;feet.land=0;hover.first=false;hover.viewPitch=.256;hover.v=hover.pitch=0;hover.turbo=false;camA=hover.a;hero.group.visible=true;if(heldWeaponMesh)heldWeaponMesh.visible=false;updateHover(0,neutral());updateMpHoverPad();refreshKeys();inform('Aero Manta • LS down climb · LS up descend · B turbo',4)
 }
 function nearRideFlight(x,z,margin=0){return x>78-margin&&x<160+margin&&z>-145-margin&&z<-10+margin}
 function rideFlightBlocked(x,z,alt){if(!nearRideFlight(x,z,3))return false;for(const b of rideFlightBoxes){if(alt+2.45>=b.lo&&alt-.55<=b.hi&&abs(x-b.x)<b.w+1.85&&abs(z-b.z)<b.l+1.85)return true}return false}
-function hoverObstruction(x,z,alt){if(hoverCarBlocked(x,z,alt)||rideFlightBlocked(x,z,alt))return true;for(const b of rects)if(abs(x-b.x)<b.w+1.3&&abs(z-b.z)<b.l+1.3&&alt<(b.flightH||b.h||6)+.8)return true;return false}
+function roofContains(b,x,z,margin=0){return abs(x-b.x)<b.w+margin&&abs(z-b.z)<b.l+margin}
+function roofHeight(x,z,limit=Infinity,margin=0){
+ let y=ground(x,z);for(const b of roofVolumes)if(b.land&&b.top<=limit&&b.top>y&&roofContains(b,x,z,margin))y=b.top;return y
+}
+function hoverFloor(x,z,current){return roofHeight(x,z,current+.05,1.55)+.23}
+function roofFootBlocked(x,z,y){return roofVolumes.some(b=>b.top>y+.12&&roofContains(b,x,z,.33))}
+function hoverObstruction(x,z,alt){
+ if(hoverCarBlocked(x,z,alt)||rideFlightBlocked(x,z,alt))return true;
+ for(const b of rects)if(!b.roofs&&abs(x-b.x)<b.w+1.3&&abs(z-b.z)<b.l+1.3&&alt<(b.flightH||b.h||6)+.8)return true;
+ for(const b of roofVolumes)if(roofContains(b,x,z,1.55)&&alt<b.top+.23-.001)return true;return false
+}
 function updateHover(dt,input){
  const lift=(input.ascend||0)-(input.descend||0),brake=input.brake||0;
  hover.turbo=!!input.boost&&brake<.05;
  const target=(hover.turbo?156:(input.gas||0)*52)-brake*12;
  hover.v=mix(hover.v,target,1-Math.exp(-dt*(brake?5:hover.turbo?2.4:1.8)));
  const yaw=(input.turn||0)*dt*(1.5+.30*min(1,abs(hover.v)/15));hover.a=wrap(hover.a+yaw);camA=wrap(camA+yaw);
- const previousAlt=hover.alt,floorY=ground(hover.x,hover.z)+.23,alt=clamp(hover.alt+lift*dt*11,floorY,hoverCeiling);
+ const previousAlt=hover.alt,floorY=hoverFloor(hover.x,hover.z,hover.alt),alt=clamp(hover.alt+lift*dt*11,floorY,hoverCeiling);
  if(!hoverObstruction(hover.x,hover.z,alt))hover.alt=alt;
  const vertical=dt>0?(hover.alt-previousAlt)/dt:0;
  hover.pitch=mix(hover.pitch,clamp(vertical/11,-1,1)*.32,1-Math.exp(-dt*7));
@@ -1978,16 +2004,17 @@ function updateHover(dt,input){
  const steps=max(1,Math.ceil(abs(hover.v*dt)/1.25));
  for(let i=0;i<steps;i++){
   const nx=clamp(hover.x+sin(hover.a)*hover.v*dt/steps,WEST-9,147),nz=clamp(hover.z-cos(hover.a)*hover.v*dt/steps,-488,488);
-  if(!hoverObstruction(nx,nz,hover.alt)&&!(hover.alt<3.3&&coasterTrackBlocked(nx,nz,1.2,3.3))&&!(hover.alt<1.4&&carFences.some(f=>abs(nx-f.x)<1.3&&abs(nz-f.z)<f.l+1.3))&&!(hover.alt<2.2&&(!onPier(nx,nz)&&nx>72))){hover.x=nx;hover.z=nz}else{hover.v*=.75;break}
+  if(!hoverObstruction(nx,nz,hover.alt)&&!(hover.alt<3.3&&coasterTrackBlocked(nx,nz,1.2,3.3))&&!(hover.alt<1.4&&carFences.some(f=>abs(nx-f.x)<1.3&&abs(nz-f.z)<f.l+1.3))&&!(hover.alt<2.2&&(!onPier(nx,nz)&&nx>72))){hover.x=nx;hover.z=nz;hitPedestrians(hover,dt/steps,true)}else{hover.v*=.75;break}
  }
- hover.alt=max(hover.alt,ground(hover.x,hover.z)+.23);
+ hover.alt=max(hover.alt,hoverFloor(hover.x,hover.z,hover.alt));
  hover.bank=mix(hover.bank,-(input.turn||0)*min(.35,abs(hover.v)*.026),min(1,dt*5));syncHover();spinHoverRotors(hover.model,dt,hover.turbo);
  feet.x=hover.x;feet.z=hover.z;feet.a=hover.a;feet.v=hover.v;feet.y=hover.alt-ground(hover.x,hover.z)+.28;feet.vy=0;
  walk(hero,feet.x,feet.z,feet.a,0,0,feet.y);hoverPose(hero);hero.group.quaternion.copy(hover.model.quaternion);hero.group.visible=!hover.first;
 }
  function switchCar(){
- if(mode||vehicleAnim)return;
+ if(mode||vehicleAnim||feet.fall)return;
  if(hoverRiding||hoverNearby()){mountHover();return}
+ if(!driving&&feet.y>.2)return;
  if(ferrisRide||(!driving&&rideNearby())){toggleFerrisRide();return}
  const enter=!driving,v=enter?nearestCar():driving;
  if(!v){inform('Move closer to a car');return}
@@ -2099,7 +2126,8 @@ function unstickFoot(p){
  }
 }
 function safePosition(){
- if(ferrisRide)toggleFerrisRide();
+ if(ferrisRide){if(ferrisRide.kind==='ferris'){ferrisRide=null;mpLocalRate=1;hero.group.visible=true;feet.x=ferris.boardX;feet.z=ferris.boardZ}else toggleFerrisRide()}
+ feet.fall=null;feet.roof=false;feet.land=feet.y=feet.vy=0;
  if(hoverRiding){hoverRiding=false;hover.first=false;hover.v=hover.bank=hover.pitch=0;hover.turbo=false;hover.x=132;hover.z=-115;hover.a=PI/2;hover.alt=.48;syncHover();hero.group.visible=true}
  if(vehicleAnim)finishVehicleAnimation(true);
  let p=focus(),spot=projectRoad(p);
@@ -2315,14 +2343,15 @@ function resetTires(v){
 }
 
 // Non-graphic arcade impact reaction; pedestrians recover after the tumble.
-function hitPedestrians(v,dt){
- const vx=sin(v.a)*v.v+cos(v.a)*v.drift,vz=-cos(v.a)*v.v+sin(v.a)*v.drift,speed=hypot(vx,vz);
+function hitPedestrians(v,dt,isHover=false){
+ const drift=v.drift||0,vx=sin(v.a)*v.v+cos(v.a)*drift,vz=-cos(v.a)*v.v+sin(v.a)*drift,speed=hypot(vx,vz);
  if(speed<3.5)return;
- const c=cos(v.a),s=sin(v.a),width=shapes[v.type][0];
+ const c=cos(v.a),s=sin(v.a),width=isHover?1.25:shapes[v.type][0],length=isHover?1.55:2.52;
  for(const w of walkers){
   if(w.knock||w.recover||w.returning||abs(w.x-v.x)>5||abs(w.z-v.z)>5)continue;
   const dx=w.x-v.x,dz=w.z-v.z,side=dx*c+dz*s,along=dx*s-dz*c;
-  if(abs(side)>width+.38||abs(along)>2.52+.34)continue;
+  if(isHover&&v.alt+.2>ground(w.x,w.z)+1.85)continue;
+  if(abs(side)>width+.38||abs(along)>length+.34)continue;
   if(dx*vx+dz*vz<-.5)continue;
   const push=side<0?-1:1,dirX=vx/speed+c*push*.35,dirZ=vz/speed+s*push*.35;
   const len=hypot(dirX,dirZ)||1,strength=clamp(speed*.62,3,24);
@@ -2432,15 +2461,67 @@ function drive(dt,input){
  }
  syncCar(v,dt)
 }
+function fallingPose(p,vy,time,land=0){
+ const flail=sin(time*9),drop=clamp(-vy/12,0,1),crouch=clamp(land,0,1);
+ if(crouch>0){
+  p.group.position.y-=.13*crouch;
+  if(p.torsoPivot)p.torsoPivot.rotation.x=.40*crouch;
+  for(let i=0;i<2;i++){const side=i?1:-1;p.legs[i].rotation.set(-.55*crouch,0,side*.12*crouch);p.shins[i].rotation.x=-.05-1.0*crouch;p.arms[i].rotation.set(.55*crouch,0,side*.22*crouch);p.forearms[i].rotation.x=.5*crouch}
+ }else{
+  if(p.torsoPivot)p.torsoPivot.rotation.x=-.18*drop;
+  p.group.rotation.z=.10*flail*drop;
+  for(let i=0;i<2;i++){const side=i?1:-1;p.arms[i].rotation.set(-.9+.30*flail*side,0,side*(.90+.23*drop));p.forearms[i].rotation.x=-.42;p.legs[i].rotation.set(.20+side*.18*flail,0,side*.13);p.shins[i].rotation.x=-.42-.22*side*flail}
+ }
+}
+function fallStep(p,dt,input){
+ const f=p.fall;
+ const worldY=ground(p.x,p.z)+p.y;
+ const u=input.turn||0,v=(input.gas||0)-(input.brake||0);
+ f.vx=clamp(f.vx+(cos(camA)*u+sin(camA)*v)*dt*4,-10,10);
+ f.vz=clamp(f.vz+(sin(camA)*u-cos(camA)*v)*dt*4,-10,10);
+ f.vx*=Math.exp(-dt*.45);f.vz*=Math.exp(-dt*.45);f.time+=dt;
+ p.x=clamp(p.x+f.vx*dt,WEST-8,149);p.z=clamp(p.z+f.vz*dt,-488,488);
+ p.vy=max(-48,p.vy-17*dt);const base=ground(p.x,p.z),support=roofHeight(p.x,p.z,worldY+.05),nextY=worldY+p.vy*dt;p.y=nextY-base;
+ if(nextY>support||p.vy>0)return false;
+ const hit=-p.vy;if(support>base+1){p.y=support-base;p.vy=p.v=0;p.fall=null;p.roof=true;p.land=clamp(hit/22,.25,1);shake=max(shake,min(.35,hit*.014));return true}
+ // The ocean is not a walkable surface. Recover at the pier after a splash.
+ if(p.x>71&&!onPier(p.x,p.z)){
+  p.x=ferris.boardX;p.z=ferris.boardZ;inform('Splash! Back on Sol Pier',2.5)
+ }else if(footBlocked(p.x,p.z)){
+  let spot=null;
+  for(let r=.5;r<=10&&!spot;r+=.5)for(let i=0;i<16;i++){
+   const x=p.x+cos(i*TAU/16)*r,z=p.z+sin(i*TAU/16)*r;
+   if(!footBlocked(x,z)){spot={x,z};break}
+  }
+  p.x=spot?.x??ferris.boardX;p.z=spot?.z??ferris.boardZ;
+ }
+ p.y=p.vy=p.v=0;p.fall=null;p.roof=false;p.land=clamp(hit/22,.25,1);shake=max(shake,min(.35,hit*.014));return true
+}
 function onFoot(dt,input){
- let p=feet;camA+=input.look*dt*2.65;let u=input.turn,v=input.gas-input.brake,t=hypot(u,v);
+ let p=feet;camA+=input.look*dt*2.65;
+ if(p.fall){
+  fallStep(p,dt,input);walk(hero,p.x,p.z,p.a,0,0,p.y);
+  fallingPose(hero,p.vy,p.fall?.time||0,p.land||0);updateHeldWeapon();return
+ }
+ if(p.land>0)p.land=max(0,p.land-dt*2.8);
+ let u=input.turn,v=input.gas-input.brake,t=hypot(u,v);
  if(t>.05){let ang=camA+atan2(u,v);p.a=wrap(p.a+wrap(ang-p.a)*min(1,dt*16))}
  p.v=mix(p.v,min(1,t)*(input.boost?9.87:5.2),1-Math.exp(-dt*15));
+ if(p.roof){
+  const worldY=ground(p.x,p.z)+p.y,dx=sin(p.a)*p.v*dt,dz=-cos(p.a)*p.v*dt;
+  if(!roofFootBlocked(p.x+dx,p.z,worldY))p.x+=dx;if(!roofFootBlocked(p.x,p.z+dz,worldY))p.z+=dz;
+  const base=ground(p.x,p.z),support=roofHeight(p.x,p.z,worldY+.10);
+  if(support<worldY-.3&&p.vy<=0){p.roof=false;p.fall={vx:sin(p.a)*p.v,vz:-cos(p.a)*p.v,time:0};p.y=worldY-base;fallStep(p,dt,input)}
+  else{p.vy=max(-48,p.vy-17*dt);p.y=max(support,worldY+p.vy*dt)-base;if(p.y<=support-base+.001)p.vy=0}
+  walk(hero,p.x,p.z,p.a,p.v,dt,p.y);if(p.fall||p.vy<-.5)fallingPose(hero,p.vy,p.fall?.time||clock);else if(p.land>0)fallingPose(hero,0,0,p.land);updateHeldWeapon();return
+ }
  unstickFoot(p);moveFoot(p,sin(p.a)*p.v*dt,-cos(p.a)*p.v*dt);
- p.vy-=17*dt;p.y=max(0,p.y+p.vy*dt);if(!p.y)p.vy=0;
+ const airborne=p.y>0||p.vy>0;p.vy-=17*dt;p.y=max(0,p.y+p.vy*dt);
+ if(!p.y){if(airborne&&p.vy<-2)p.land=max(p.land||0,clamp(-p.vy/18,.18,.60));p.vy=0}
  for(let o of cars)if(o.ai&&dist(p,o)<3.2)o.stun=.89;
  if(input.fire&&t<.1)p.a=camA;
  walk(hero,p.x,p.z,p.a,p.v,dt,p.y);
+ if(p.y>.08&&p.vy<-.5)fallingPose(hero,p.vy,clock);else if(p.land>0)fallingPose(hero,0,0,p.land);
  updateHeldWeapon();
 }
 function updateCity(dt){
@@ -2625,8 +2706,9 @@ function events(dt){
  if(clock>noticeUntil)by('message').classList.remove('show');
 }
 function interact(){
- if(vehicleAnim||mode)return;
+ if(vehicleAnim||mode||feet.fall)return;
  if(hoverRiding||hoverNearby()){mountHover();return}
+ if(feet.roof)return;
  if(ferrisRide){toggleFerrisRide();return}if(!driving&&rideNearby()){toggleFerrisRide();return}if(!near)return;
  if(near.hover){inform(driving?'Get out to ride Aero Manta':'Move closer to Aero Manta');return}
  if(near.ferris||near.coaster){if(driving)inform('Get out to ride the attraction');else toggleFerrisRide(near.coaster?'coaster':'ferris');return}
@@ -2667,7 +2749,16 @@ function cameraUpdate(dt,input){
   camera.updateMatrixWorld();return
  }
  if(ferrisRide?.kind==='coaster'){const c=coaster.train[ferrisRide.index];camA+=input.look*dt*2.2;camera.up.set(0,1,0).applyQuaternion(c.quaternion);if(ferrisRide.firstPerson){camA=clamp(camA,-1.45,1.45);camera.position.copy(c.position).add(new V(0,1.97,.12).applyQuaternion(c.quaternion));const forward=new V(sin(camA),0,-cos(camA)).applyQuaternion(c.quaternion);camera.lookAt(camera.position.clone().add(forward));}else{const offset=new V(sin(camA)*7,2.9,cos(camA)*7).applyQuaternion(c.quaternion);camera.position.copy(c.position).add(offset);camera.lookAt(c.position.clone().add(new V(0,1.45,-.5).applyQuaternion(c.quaternion)))}camera.updateMatrixWorld();return}
- if(ferrisRide){camA+=input.look*dt*2.2;const y=ground(feet.x,feet.z)+feet.y+1.4;camera.position.set(feet.x-sin(camA)*7.8,y+2.65,feet.z+cos(camA)*7.8);camera.lookAt(feet.x,y+.35,feet.z);camera.updateMatrixWorld();return}
+ if(ferrisRide){
+  camA=wrap(camA+(input.look||0)*dt*2.2);
+  const y=ground(feet.x,feet.z)+feet.y;
+  if(ferrisRide.firstPerson){
+   pitch=clamp(pitch-(input.lookY||0)*dt*1.5,-1.05,1.05);
+   camera.position.set(feet.x+sin(feet.a)*.12,y+1.65,feet.z-cos(feet.a)*.12);
+   camera.lookAt(camera.position.clone().add(new V(sin(camA)*cos(pitch),sin(pitch),-cos(camA)*cos(pitch))));
+  }else{camera.position.set(feet.x-sin(camA)*7.8,y+4.05,feet.z+cos(camA)*7.8);camera.lookAt(feet.x,y+1.75,feet.z)}
+  camera.updateMatrixWorld();return
+ }
  if(vehicleAnim){
   const a=vehicleAnim,v=a.v,p=doorPoint(v,a.side*5.2,3.8),target=doorPoint(v,a.side*.76,0),base=ground(v.x,v.z);
   const dx=p.x-target.x,dz=p.z-target.z;let clip=1;
@@ -2705,9 +2796,9 @@ function cameraUpdate(dt,input){
    height=mix(h,height,clip)+max(0,1-clip)*2;
    down=atan2(height-(driving?1.35:1.44),clip*l)-.035
  }
- if(!driving&&insideShop(p)){height=min(height,3.85-p.y*.63);down=atan2(height-1.44,max(.2,clip*l))-.035}
+ if(!driving&&insideShop(p)&&!p.fall&&!p.roof){height=min(height,3.85-p.y*.63);down=atan2(height-1.44,max(.2,clip*l))-.035}
  let j=shake;
- camera.position.set(p.x+dx*clip+rnd(-j,j),height+ground(p.x,p.z)+(driving?0:p.y*.63)+rnd(-j,j),p.z+dz*clip);
+ camera.position.set(p.x+dx*clip+rnd(-j,j),height+ground(p.x,p.z)+(driving?0:p.y*(p.fall||p.roof?1:.63))+rnd(-j,j),p.z+dz*clip);
  camera.rotation.order='YXZ';
  if(driving){
   // Aim directly through the vehicle's world-space center, even during turns,
@@ -2730,7 +2821,7 @@ by('ticks').innerHTML=tickPath.join('');
 let carLabel='',lastSpeed=-1,initialHints=true;
 function refreshKeys(){
  let items=hoverRiding?(padMode?[['RT / LT','Throttle / brake'],['A / X','Climb / descend'],['B','Hold turbo 3×'],['LS ← / →','Steer'],['LS ↓ / ↑','Climb / descend'],['RS','360° look'],['L1','View'],['Y','Exit when landed']]:[['W / S','Throttle / brake'],['Space / Shift','Climb / descend'],['B','Hold turbo 3×'],['A / D','Steer'],['Drag','360° look'],['C','View'],['F','Exit when landed']]):ferrisRide?(padMode?[['Y','Exit ride'],['RT','Speed 1–30×'],['RS','Look']]:[['F','Exit ride'],['W','Speed 30×'],['Drag','Look']]):driving?(padMode?[['RT','Gas'],['LT','Brake / drift'],['X','Camera'],['B','Boost'],['Y','Exit car'],['View','Map']]:[['W A S D','Drive'],['Space','Handbrake'],['Shift','Boost'],['F','Exit car'],['M','Map']]):(padMode?[['LS','Move'],['RS','Look'],['A','Jump'],['B','Sprint'],['Y','Enter']]:[['W A S D','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['F','Enter car']]);
- if(ferrisRide?.kind==='coaster')items.push(padMode?['R1','Toggle view']:['C','Toggle view']);
+ if(ferrisRide)items.push(padMode?[ferrisRide.kind==='ferris'?'L1':'R1','Toggle view']:['C','Toggle view']);
  if(!driving&&!ferrisRide&&!hoverRiding){items.push(padMode?['L1 / RT','Wheel / Fire']:['Tab / G','Wheel / Fire']);if(padMode)items.push(['R1','Use marker'])}
  document.body.classList.toggle('controller',padMode);
  by('keys').innerHTML=items.map(([k,v])=>'<div>'+labelKey(k)+v+'</div>').join('');
@@ -2738,7 +2829,7 @@ function refreshKeys(){
  by('keys').style.transition='opacity .4s';
  const pad=by('pad').children;
  [pad[0].textContent,pad[1].textContent,pad[2].textContent]=ferrisRide?['Exit','Speed','Look']:driving?['Exit','Boost','Drift']:['Enter','Sprint','Jump'];
- pad[5].hidden=!hoverRiding;pad[3].hidden=pad[4].hidden=!driving;pad[1].dataset.key=ferrisRide?'KeyW':'ShiftLeft';pad[2].hidden=!!ferrisRide&&ferrisRide.kind!=='coaster';pad[2].dataset.key=ferrisRide?.kind==='coaster'?'KeyC':'Space';if(ferrisRide?.kind==='coaster')pad[2].textContent=ferrisRide.firstPerson?'3rd person':'1st person';if(hoverRiding){let labels=['Exit','Descend','Climb','Brake','Throttle'],codes=['KeyF','ShiftLeft','Space','KeyS','KeyW'];for(let i=0;i<5;i++){pad[i].textContent=labels[i];pad[i].dataset.key=codes[i];pad[i].hidden=false}}
+ pad[5].hidden=!hoverRiding;pad[3].hidden=pad[4].hidden=!driving;pad[1].dataset.key=ferrisRide?'KeyW':'ShiftLeft';pad[2].hidden=false;pad[2].dataset.key=ferrisRide?'KeyC':'Space';if(ferrisRide)pad[2].textContent=ferrisRide.firstPerson?'3rd person':'1st person';if(hoverRiding){let labels=['Exit','Descend','Climb','Brake','Throttle'],codes=['KeyF','ShiftLeft','Space','KeyS','KeyW'];for(let i=0;i<5;i++){pad[i].textContent=labels[i];pad[i].dataset.key=codes[i];pad[i].hidden=false}}
 }
 function hud(){
  const p=focus();let mph=round(abs(p.v)*2.237);
@@ -3001,7 +3092,7 @@ function platePad(pressed,tap,axis,dt){
 const menu=by('menu'),panel=by('panel'),button=(t,act,primary=false,disabled=false)=>'<button data-do="'+act+'" class="'+(primary?'primary':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
 const actions=(...a)=>'<div class="actions">'+a.join('')+'</div>';
 let selection=0;
-function mpSnapshot(){const p=focus();return {name:save.playerName||'Player',x:p.x,z:p.z,y:ground(p.x,p.z)+(driving?0:feet.y),a:p.a,v:p.v,car:!!driving,type:driving?.type||0,color:driving?.color||save.paint,gender:save.gender,outfit:save.outfit||0,ride:hoverRiding?'hover':ferrisRide?.kind||'',seat:ferrisRide?.index||0,rate:mpLocalRate,pitch:hoverRiding?hover.pitch:0,bank:hoverRiding?hover.bank:0,turbo:hoverRiding&&hover.turbo}}
+function mpSnapshot(){const p=focus();return {name:save.playerName||'Player',x:p.x,z:p.z,y:ground(p.x,p.z)+(driving?0:feet.y),a:p.a,v:p.v,car:!!driving,type:driving?.type||0,color:driving?.color||save.paint,gender:save.gender,outfit:save.outfit||0,ride:hoverRiding?'hover':ferrisRide?.kind||'',seat:ferrisRide?.index||0,rate:mpLocalRate,pitch:hoverRiding?hover.pitch:0,bank:hoverRiding?hover.bank:0,turbo:hoverRiding&&hover.turbo,falling:!driving&&!hoverRiding&&!ferrisRide&&(!!feet.fall||feet.y>.08&&feet.vy<-.5),vy:feet.vy||0,land:feet.land||0}}
 async function mpRequest(path,data){const res=await fetch(MP_API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(path==='/join'?60000:10000)});let json=await res.json();if(!res.ok)throw Object.assign(new Error(json.error||'Connection failed'),{status:res.status});return json}
 function removePeer(q){if(q.bike)dynamic.remove(q.bike);if(q.model)dynamic.remove(q.model);q.label?.remove()}
 function clearPeers(){for(const q of remotePlayers.values())removePeer(q);remotePlayers.clear();mpRides=null;if(mpPadModel){dynamic.remove(mpPadModel);mpPadModel=null}updateMpHoverPad()}
@@ -3023,7 +3114,7 @@ function updatePeers(dt){
   const t=q.target,ride=t.ride&&t.ride!=='hover'?ridePose(t.ride,t.seat):null,p=ride||t,k=dist(q,p)>25?1:min(1,dt*13);
   q.x=mix(q.x,p.x,k);q.z=mix(q.z,p.z,k);q.y=mix(q.y,p.y,k);q.a+=wrap(p.a-q.a)*k;
   const visible=dist(q,focus())<145;q.model.visible=visible;if(q.bike){q.bike.visible=visible;q.bike.position.set(q.x,q.y-.28,q.z);q.bike.rotation.order='YXZ';q.bike.rotation.set(mix(q.bike.rotation.x,t.pitch||0,k),-q.a,mix(q.bike.rotation.z,t.bank||0,k));spinHoverRotors(q.bike,dt,!!t.turbo)}
-  if(q.avatar){walk(q.avatar,q.x,q.z,q.a,ride||q.bike?0:abs(t.v),dt,q.y-ground(q.x,q.z));if(q.bike){hoverPose(q.avatar);q.avatar.group.quaternion.copy(q.bike.quaternion)}if(ride){seated(q.avatar);if(ride.quaternion){coasterSeated(q.avatar);q.avatar.group.position.set(ride.x,ride.y,ride.z);q.avatar.group.quaternion.copy(ride.quaternion)}}}
+  if(q.avatar){walk(q.avatar,q.x,q.z,q.a,ride||q.bike?0:abs(t.v),dt,q.y-ground(q.x,q.z));if(q.bike){hoverPose(q.avatar);q.avatar.group.quaternion.copy(q.bike.quaternion)}if(!ride&&!q.bike&&(t.falling||t.land>0))fallingPose(q.avatar,t.vy||0,clock,t.land||0);if(ride){seated(q.avatar);if(ride.quaternion){coasterSeated(q.avatar);q.avatar.group.position.set(ride.x,ride.y,ride.z);q.avatar.group.quaternion.copy(ride.quaternion)}}}
   else{q.model.position.set(q.x,q.y+.01,q.z);q.model.rotation.y=-q.a;q.spin-=t.v*dt/shapes[t.type][4];for(const w of q.model.children)if(w.name==='wheel')w.rotation.x=q.spin}
   const v=new V(q.x,q.y+(t.car?2.1:2.2),q.z).project(camera);
   const onscreen=visible&&v.z<1&&abs(v.x)<1&&abs(v.y)<1;q.label.hidden=!onscreen||!!mode;
@@ -3076,7 +3167,7 @@ function show(view){
     '<div id="plateKeys" hidden>'+[...plateKeys].map(letter=>button(letter,'type'+letter)).join('')+'</div>'+
     actions('<button class="primary" id="plateSave" data-do="plateSave">Drive</button>',button(startingCharacter?'Back':save.plate?'Cancel':'Skip','plateCancel'));
  }else if(mode==='pause'){
- const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Pier ride speed','W','RT (analog, 1–30×)'],['Coaster view','C','R1'],['Multiplayer','O','D-pad left'],['Flying machine','J','D-pad right'],['Hoverbike climb / descend','Space / Shift','A / X or LS down / up'],['Hoverbike view','C','L1'],['Hoverbike 360° look','Drag mouse','Right stick'],['Hoverbike turbo (hold)','B','B'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
+ const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Pier ride speed','W','RT (analog, 1–30×)'],['Ferris wheel view','C','L1'],['Coaster view','C','R1'],['Multiplayer','O','D-pad left'],['Flying machine','J','D-pad right'],['Hoverbike climb / descend','Space / Shift','A / X or LS down / up'],['Hoverbike view','C','L1'],['Hoverbike 360° look','Drag mouse','Right stick'],['Hoverbike turbo (hold)','B','B'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
  html='<h2>Nocturnal’s Arcade</h2><h1>Paused</h1><p id="playerDisplay"></p><p>'+save.claimed.length+'/20 cash stashes &nbsp; · &nbsp; '+save.jobs.reduce((a,b)=>a+b,0)+' jobs completed</p>'+
  actions(button('Resume','resume',true),button('Multiplayer','multiplayer'),button('City map','map'),button('Recover car','reset'),button('Ride Vomit Comet','rideCoaster',false,!!job||!!heat||!!ferrisRide||hoverRiding),button('Ride Aero Manta','rideHover',false,!!job||!!heat||!!ferrisRide||hoverRiding))+
  '<div class="guide">'+mapping.map((r,i)=>r.map(t=>i?'<span>'+t+'</span>':'<b>'+t+'</b>').join('')).join('')+'</div>'+
@@ -3136,10 +3227,10 @@ function launchHoverAtPad(quick){
   }catch(e){if(mp===active)inform(e.message||'Landing pad unavailable',3)}
   finally{if(mpPadRequest===active)mpPadRequest=null;updateMpHoverPad()}
  }
- function quickHover(){if(hoverRiding){inform('Aero Manta · LS down climb · LS up descend · A/X alternate · B turbo',4);return}if(job||heat||ferrisRide||vehicleAnim){inform('Finish your job, lose police, or exit the ride first',3);return}menuAction('rideHover')}
+ function quickHover(){if(hoverRiding){inform('Aero Manta · LS down climb · LS up descend · A/X alternate · B turbo',4);return}if(job||heat||ferrisRide||vehicleAnim||feet.fall){inform('Finish your job, lose police, or exit the ride first',3);return}menuAction('rideHover')}
 function menuAction(a){
- if(a==='rideHover'){if(job||heat||ferrisRide||vehicleAnim||hoverRiding)return;if(mp){requestHoverLaunch(true);return}launchHoverAtPad(true);return}
- if(a==='rideCoaster'){if(job||heat||ferrisRide||vehicleAnim)return;show('');if(driving){lastCar=driving;driving.v=driving.drift=driving.steer=0;resetTires(driving);syncCar(driving,0);driving=null}feet.x=coaster.boardX;feet.z=coaster.boardZ;feet.y=feet.v=feet.vy=0;hero.group.visible=true;walk(hero,feet.x,feet.z,feet.a,0,0);toggleFerrisRide('coaster');return}
+ if(a==='rideHover'){if(job||heat||ferrisRide||vehicleAnim||hoverRiding||feet.fall)return;if(mp){requestHoverLaunch(true);return}launchHoverAtPad(true);return}
+ if(a==='rideCoaster'){if(job||heat||ferrisRide||vehicleAnim||feet.fall)return;show('');if(driving){lastCar=driving;driving.v=driving.drift=driving.steer=0;resetTires(driving);syncCar(driving,0);driving=null}feet.x=coaster.boardX;feet.z=coaster.boardZ;feet.y=feet.v=feet.vy=0;hero.group.visible=true;walk(hero,feet.x,feet.z,feet.a,0,0);toggleFerrisRide('coaster');return}
  if(a==='multiplayer'){show('multiplayer');return}
  if(a==='mpBack'){show('pause');return}
  if(a==='mpCreate'||a==='mpJoin'){mpJoin(a==='mpCreate');return}
@@ -3193,15 +3284,16 @@ function action(k){
   if(k==='Enter'&&document.activeElement.tagName!=='BUTTON')selectButton(0)?.click();
   return
  }
- if(k==='KeyO'){show('multiplayer');return}if(k==='KeyJ'){quickHover();return}
+ if(k==='KeyO'){show('multiplayer');return}if(k==='KeyJ'){if(!feet.fall)quickHover();return}
  if(hoverRiding){if(k==='KeyF')hoverDismount();else if(k==='KeyC'){hover.first=!hover.first;hover.viewPitch=hover.first?0:.256;hero.group.visible=!hover.first;camA=hover.a;refreshKeys()}else if(k==='KeyR')safePosition();return}
- if(ferrisRide){if(k==='KeyF')toggleFerrisRide();else if(k==='KeyC'&&ferrisRide.kind==='coaster')toggleCoasterView();return}
+ if(ferrisRide){if(k==='KeyF')toggleFerrisRide();else if(k==='KeyC'){if(ferrisRide.kind==='ferris')toggleFerrisView();else toggleCoasterView()}return}
+ if(feet.fall)return;
  if(k==='Tab'&&!driving){show('wheel');return}
  if(k==='KeyF')switchCar();
  if(k==='KeyE')interact();
  if(k==='KeyR')safePosition();
  if(k==='KeyC'&&driving){camMode=(camMode+1)%3;orbit=pitch=0}
- if(k==='Space'&&!driving&&feet.y===0)feet.vy=5.7
+ if(k==='Space'&&!driving&&(feet.y===0||feet.roof&&feet.vy===0))feet.vy=5.7
 }
 addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return;
@@ -3225,7 +3317,7 @@ view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);dragId=e.pointerId;dr
 view.onpointermove=e=>{
  if(e.pointerId!==dragId||mode)return;
  let x=(e.clientX-dragX)*.007;
- if(hoverRiding){camA=wrap(camA+x);hover.viewPitch=clamp(hover.viewPitch-(e.clientY-dragY)*.003,hover.first?-1.1:-.6,1.2)}else{if(driving){orbit+=x;orbitTime=1.5}else camA+=x;pitch=clamp(pitch+(e.clientY-dragY)*.003,-.118,.48)}dragX=e.clientX;dragY=e.clientY
+ if(ferrisRide?.kind==='ferris'&&ferrisRide.firstPerson){camA=wrap(camA+x);pitch=clamp(pitch-(e.clientY-dragY)*.003,-1.05,1.05)}else if(hoverRiding){camA=wrap(camA+x);hover.viewPitch=clamp(hover.viewPitch-(e.clientY-dragY)*.003,hover.first?-1.1:-.6,1.2)}else{if(driving){orbit+=x;orbitTime=1.5}else camA+=x;pitch=clamp(pitch+(e.clientY-dragY)*.003,-.118,.48)}dragX=e.clientX;dragY=e.clientY
 };
 view.onlostpointercapture=()=>dragId=null;
 let stick=by('stick');
@@ -3316,18 +3408,18 @@ function readInput(dt){
   }
  }else if(gp&&!mode){
   if(tap(3))action('KeyF');
-  else if(tap(2)&&!hoverRiding)action('KeyC');
-  else if(tap(4))action(hoverRiding?'KeyC':driving?'KeyE':'Tab');
+  else if(tap(2)&&!hoverRiding&&ferrisRide?.kind!=='ferris')action('KeyC');
+  else if(tap(4))action(hoverRiding||ferrisRide?.kind==='ferris'?'KeyC':driving?'KeyE':'Tab');
   else if(tap(5)&&ferrisRide?.kind==='coaster')toggleCoasterView();
   else if(tap(5)&&!driving)action('KeyE');
   else if(tap(14))action('KeyO');else if(tap(15))action('KeyJ');else if(tap(13))action('KeyR');
   else if(tap(0)&&!preventHeld)action('Space');
-  if(!hoverRiding&&axis(3)){pitch=clamp(pitch+axis(3)*dt,-.118,.52);orbitTime=1.5}
+  if(!hoverRiding&&!(ferrisRide?.kind==='ferris'&&ferrisRide.firstPerson)&&axis(3)){pitch=clamp(pitch+axis(3)*dt,-.118,.52);orbitTime=1.5}
  }
  prevButtons=pressed;
  if(mode)return neutral();
  if(hoverRiding){if(!pressed[1])preventHeld=false;return {...neutral(),turn:clamp((held('KeyD')||held('ArrowRight'))-(held('KeyA')||held('ArrowLeft'))+axis(0)+joystick[0],-1,1),gas:max(+held('KeyW'),trigger(7),-joystick[1]),brake:max(+held('KeyS'),trigger(6),joystick[1]),ascend:max(+held('Space'),btn(0),axis(1)),descend:max(+(held('ShiftLeft')||held('ShiftRight')),btn(2),-axis(1)),boost:held('KeyB')||(!preventHeld&&btn(1)>.52),look:axis(2),lookY:hover.first?axis(3):-axis(3)}};
- if(ferrisRide)return {...neutral(),rideThrottle:max(btn(7),+held('KeyW'),+held('ArrowUp')),look:axis(2)};
+ if(ferrisRide)return {...neutral(),rideThrottle:max(btn(7),+held('KeyW'),+held('ArrowUp')),look:axis(2),lookY:axis(3)};
  if(!pressed[0]&&!pressed[1])preventHeld=false;
  const turn=clamp((held('KeyD')||held('ArrowRight'))-(held('KeyA')||held('ArrowLeft'))+axis(0)+joystick[0],-1,1);
  const gas=max(+(held('KeyW')||held('ArrowUp')),driving?trigger(7):-axis(1),driving?0:-joystick[1]);
@@ -3386,7 +3478,7 @@ function frame(now){
    clock+=step;boosting=false;slip=false;smokeStep(step);
    updateFerris(step,input);
    if(vehicleAnim)animateVehicle(step);else if(driving)drive(step,input);else if(hoverRiding)updateHover(step,input);else if(!ferrisRide)onFoot(step,input);
-   combatStep(step,vehicleAnim||ferrisRide||hoverRiding?neutral():input);updatePolice(step);events(step)
+   combatStep(step,vehicleAnim||ferrisRide||hoverRiding||feet.fall?neutral():input);updatePolice(step);events(step)
   }
   updateCity(dt);cameraUpdate(dt,input);updatePeers(dt);updateMpHoverPad();
   if((mapTime-=dt)<=0){plot(ctx);mapTime=.04}
