@@ -211,7 +211,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
   <button id="audioBtn" class="icon" aria-label="Toggle sound" title="Toggle sound (V)"><svg><use href="#speaker"/></svg></button>
   <button id="pauseBtn" class="icon" aria-label="Pause and controls" title="Pause and controls (Esc)"><svg><use href="#pause"/></svg></button>
  </div>
- <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><button id="autoMantaQuick" title="Call and board the Aero Manta for a scenic automatic flight — U or D-pad up while flying" aria-pressed="false"><svg><use href="#hover"/></svg><span>Auto Ride Manta</span></button><button id="flipQuick" title="Flip off — Z or left stick click"><span aria-hidden="true">🖕</span><span>Flip off</span></button><button id="smokeQuick" title="Blue smoke — K or R1 while flying" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M3 19h8a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h10M13 19h5a3 3 0 0 0 0-6h-3" stroke="currentColor" stroke-width="2" fill="none"/></svg><span>Blue smoke: Off</span></button><button id="cowRideQuick" title="Ride or dismount cow — Y / F" hidden><span aria-hidden="true">🐄</span><span>Ride cow</span></button><small>v1.64</small></div>
+ <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><button id="autoMantaQuick" title="Call and board the Aero Manta for a scenic automatic flight — U or D-pad up while flying" aria-pressed="false"><svg><use href="#hover"/></svg><span>Auto Ride Manta</span></button><button id="flipQuick" title="Flip off — Z or left stick click"><span aria-hidden="true">🖕</span><span>Flip off</span></button><button id="smokeQuick" title="Blue smoke — K or R1 while flying" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M3 19h8a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h10M13 19h5a3 3 0 0 0 0-6h-3" stroke="currentColor" stroke-width="2" fill="none"/></svg><span>Blue smoke: Off</span></button><button id="cowRideQuick" title="Ride or dismount cow — Y / F" hidden><span aria-hidden="true">🐄</span><span>Ride cow</span></button><button id="cowJumpQuick" title="Jump over fence — A / Space" hidden><span aria-hidden="true">↗</span><span>Jump fence</span></button><small>v1.65</small></div>
  <div id="gameInfo" hidden></div><aside id="mpScoreboard" hidden aria-label="Multiplayer scoreboard"></aside>
  <div id="mantaLock" hidden><span></span></div><div id="target" hidden><div><b><svg><use href="#flag"/></svg></b></div><span></span><i></i></div>
  <div id="nearby" hidden></div>
@@ -339,10 +339,15 @@ function makeTornadoPath(seedValue,startPoint=null,bounds=rects){
  }
  const usable=nodes.filter(n=>n.links.length),edge=usable.filter(n=>n.x===-720||n.x===0||abs(n.z)===480);
  if(!usable.length)throw Error('No clear tornado route');
- const farmStart=startPoint?hypot(startPoint.x-farm.x,startPoint.z-farm.z)<75:random()<.25;
- let p=(startPoint||farmStart)?usable.reduce((a,b)=>hypot(b.x-(farmStart?farm.x:startPoint.x),b.z-(farmStart?farm.z:startPoint.z))<hypot(a.x-(farmStart?farm.x:startPoint.x),a.z-(farmStart?farm.z:startPoint.z))?b:a): (edge.length?edge:usable)[floor(random()*(edge.length||usable.length))];
- const points=[p],visited=new Set([p]);let distanceWalked=0;
- while(distanceWalked<1050&&points.length<21){
+ const farmNode=nodes.find(n=>n.x===farm.x&&n.z===farm.z);
+ const start=startPoint?usable.reduce((a,b)=>hypot(b.x-startPoint.x,b.z-startPoint.z)<hypot(a.x-startPoint.x,a.z-startPoint.z)?b:a):(edge.length?edge:usable)[floor(random()*(edge.length||usable.length))];
+ // BFS through collision-checked street links guarantees a visit to the field on every route.
+ const queue=[start],prevNode=new Map([[start,null]]);
+ for(let i=0;i<queue.length&&!prevNode.has(farmNode);i++){const links=queue[i].links.slice();if(random()<.5)links.reverse();for(const n of links)if(!prevNode.has(n)){prevNode.set(n,queue[i]);queue.push(n)}}
+ const points=[];if(prevNode.has(farmNode)){for(let n=farmNode;n;n=prevNode.get(n))points.unshift(n)}else points.push(farmNode);
+ let p=farmNode,distanceWalked=0;for(let i=1;i<points.length;i++)distanceWalked+=hypot(points[i].x-points[i-1].x,points[i].z-points[i-1].z);
+ const visited=new Set(points),routeLength=max(1050,distanceWalked+480);
+ while(distanceWalked<routeLength&&points.length<32&&p.links.length){
   const prev=points[points.length-2];let choices=p.links.filter(n=>n!==prev);if(!choices.length)choices=p.links;
   const fresh=choices.filter(n=>!visited.has(n));if(fresh.length&&random()<.82)choices=fresh;
   const next=choices[floor(random()*choices.length)];distanceWalked+=hypot(next.x-p.x,next.z-p.z);points.push(next);visited.add(next);p=next;
@@ -351,6 +356,7 @@ function makeTornadoPath(seedValue,startPoint=null,bounds=rects){
  const append=(p)=>{const prev=samples[samples.length-1],length=hypot(p.x-prev.x,p.z-prev.z);if(length>.00001){distance+=length;samples.push({x:p.x,z:p.z,distance})}};
  for(let i=1;i<points.length-1;i++){
   const a=points[i-1],b=points[i],c=points[i+1],ab=hypot(b.x-a.x,b.z-a.z),bc=hypot(c.x-b.x,c.z-b.z);
+  if(b===farmNode){append(b);continue}
   const pin={x:mix(b.x,a.x,min(8,ab*.20)/ab),z:mix(b.z,a.z,min(8,ab*.20)/ab)},pout={x:mix(b.x,c.x,min(8,bc*.20)/bc),z:mix(b.z,c.z,min(8,bc*.20)/bc)};
   const arc=[pin];for(let j=1;j<=12;j++){let t=j/12,u=1-t;arc.push({x:u*u*pin.x+2*u*t*b.x+t*t*pout.x,z:u*u*pin.z+2*u*t*b.z+t*t*pout.z})}
   if(arc.every((v,j)=>j===0||tornadoSegmentClear(arc[j-1],v,bounds))&&tornadoSegmentClear(samples[samples.length-1],pin,bounds))for(const v of arc)append(v);else append(b);
@@ -1279,28 +1285,48 @@ function pod(x,y,z,rx,ry,rz,c,k=6,n=12,m=6){
   return [x+rx*cos(a)*cos(b),y+ry*sin(b),z+rz*sin(a)*cos(b)]
  },c,k)
 }
+// Color is painted onto the very same curved hide mesh, rather than separate raised pods.
+function cowPaintedPod(x,y,z,rx,ry,rz,base,paint,mask,n=40,m=24){
+ const start=B.t.length;pod(x,y,z,rx,ry,rz,base,0,n,m);const a=rgb(base),b=rgb(paint);
+ for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const k=start+j*(n+1)+i,amount=clamp(mask(i/n,j/m,B.p[k*3],B.p[k*3+1],B.p[k*3+2]),0,1);for(let c=0;c<3;c++)B.c[k*3+c]=mix(a[c],b[c],amount)}
+}
+function cowHideMask(seed,u,v){
+ const patches=[[.99,.51,.105,.23],[.47,.49,.097,.20],[.08,.67,.09,.16],[.55,.72,.085,.17],[.24,.82,.13,.10],[.73,.54,.075,.15]];
+ let result=0;
+ for(let i=0;i<patches.length;i++){const [a,b,w,h]=patches[i],du=((u-a+.5+ .023*sin(seed+i*3)+1)%1)-.5,dv=v-b+.035*cos(seed*2+i),r=hypot(du/w,dv/h),edge=1+.16*sin(atan2(dv/h,du/w)*3+seed+i)+.09*cos(atan2(dv/h,du/w)*5+i);result=max(result,clamp((edge-r)*8,0,1))}
+ return result;
+}
+function cowLegPose(c,phase,amount,jump=0){
+ c.legs.forEach((leg,i)=>{const front=i<2,step=phase+(i%2===floor(i/2)?0:PI),swing=sin(step);
+ leg.rotation.x=jump?(front?.62:-.55)*jump:swing*amount;
+ leg.userData.knee.rotation.x=jump?(front?-1.10:1.12)*jump:(front?-1:1)*max(0,cos(step))*amount*1.45;
+ });
+}
 function buildCattle(){
  const old=B,herd=[];
  for(let i=0;i<12;i++){
   const brown=i>=6,hide=brown?(i%2?0x97613e:0x77482f):0xf1eee6,patch=brown?0xa26c45:0x24232b,hoof=0x392b2a,group=new THREE.Group();
-  B=new Batch();pod(0,1.12,0,.48,.49,1.03,hide,0,12,7);
-  pod(0,1.30,-.74,.38,.37,.51,hide,0,10,6);
-  if(!brown){for(const side of [-1,1]){pod(side*.435,1.14,-.28,.074,.28,.33,patch,0,8,6);pod(side*.385,1.29,.50,.09,.25,.28,patch,0,8,6)}pod(.10,1.56,-.16,.25,.045,.34,patch,0,8,5)}
+  B=new Batch();
+  if(brown)pod(0,1.12,0,.48,.49,1.03,hide,0,24,16);else cowPaintedPod(0,1.12,0,.48,.49,1.03,hide,patch,(u,v)=>cowHideMask(i,u,v));
+  pod(0,1.30,-.74,.38,.37,.51,hide,0,20,12);
   pod(0,.70,.40,.29,.15,.39,brown?0xc68872:0xe9afad,0,8,5);
   B.mesh(group);
   const head=new THREE.Group();head.position.set(0,1.40,-.88);B=new Batch();
   pod(0,0,-.29,.34,.32,.44,hide,0,10,6);
-  pod(0,-.15,-.59,.30,.19,.23,brown?0xc38c75:0xeaa7a4,0,10,6);
+  if(i===0)cowPaintedPod(0,-.15,-.59,.30,.19,.23,0xeaa7a4,0x252027,(u,v,x,y,z)=>{
+   const d=abs(x),center=-.217+.055*(d/.235)**2,thick=.012+.039*max(0,1-(d/.235)**2);
+   return z<-.65&&d<.235?clamp((thick-abs(y-center))*100,0,1):0;
+  },56,30);else pod(0,-.15,-.59,.30,.19,.23,brown?0xc38c75:0xeaa7a4,0,16,10);
   for(let side of [-1,1]){
    pod(side*.33,.12,-.19,.23,.09,.135,patch,0,8,5);
    pod(side*.285,.055,-.47,.055,.066,.052,0x17131a,0,7,5);
    rod([side*.18,.23,-.16],[side*.27,.42,-.12],.065,.012,0xe4d7b2,6);
    pod(side*.105,-.15,-.78,.038,.027,.023,0x443336,0,6,4);
   }B.mesh(head);group.add(head);
-  const legs=[];for(const z of [-.65,.65])for(const side of [-1,1]){const leg=new THREE.Group();leg.position.set(side*.30,.90,z);B=new Batch();rod([0,0,0],[0,-.75,.035],.105,.070,hide,7);box(0,-.81,.035,.17,.14,.21,hoof);B.mesh(leg);group.add(leg);legs.push(leg)}
+  const legs=[];for(const z of [-.65,.65])for(const side of [-1,1]){const leg=new THREE.Group(),knee=new THREE.Group();leg.position.set(side*.30,.90,z);knee.position.set(0,-.37,z<0?-.025:.045);B=new Batch();rod([0,0,0],[0,-.37,knee.position.z],.125,.090,hide,10);pod(0,-.37,knee.position.z,.090,.095,.092,hide,0,10,7);B.mesh(leg);B=new Batch();rod([0,0,0],[0,-.38,.035-knee.position.z],.085,.065,hide,9);box(0,-.44,.035-knee.position.z,.18,.14,.22,hoof);B.mesh(knee);leg.add(knee);leg.userData.knee=knee;group.add(leg);legs.push(leg)}
   B=new Batch();rod([0,1.28,.95],[0,.69,1.27],.055,.042,hide,6);pod(0,.65,1.27,.08,.12,.09,patch,0,7,5);B.mesh(group);
   const x=-690+(i%4)*20,z=277+floor(i/4)*23,phase=i*1.73;
-  group.position.set(x,.15,z);group.rotation.y=phase;dynamic.add(group);herd.push({group,head,legs,x,z,homeX:x,homeZ:z,phase,storm:null,stormEvent:null});
+  group.position.set(x,.15,z);group.rotation.y=phase;dynamic.add(group);herd.push({group,head,legs,x,z,homeX:x,homeZ:z,phase,mustache:i===0,storm:null,stormEvent:null});
  }
  B=old;return herd
 }
@@ -1369,13 +1395,34 @@ function toggleCowRide(){
  cowPet=null;flipTimer=0;cowRide={cow:c,stage:'on',time:0,speed:0,from:{x:feet.x,z:feet.z,y:ground(feet.x,feet.z)+feet.y,a:feet.a},gait:0};
  feet.v=feet.vy=0;hero.group.visible=true;refreshKeys();inform('Mounting cow',1);
 }
+function farmRadius(x,z){return max(abs(x+660),abs(z-300))}
 function cowRideCanMove(c,x,z,yaw){
- // Keep the herd in its grassy field and out of adjacent traffic.
- if(abs(x+660)>45||abs(z-300)>45)return false;
- if(footStaticBlocked(x,z,1.45))return false;
+ const from=farmRadius(c.x,c.z),to=farmRadius(x,z);
+ if(!c.mustache){if(to>42.6)return false}
+ else if(from<=44){if(to>42.6&&to>=from)return false}
+ else if(to<46&&to<=from)return false;
+ if(x<WEST+2||x>70||z<NORTH+2||z>SOUTH-2||footStaticBlocked(x,z,1.3))return false;
  for(const o of cows)if(o!==c&&!o.storm&&hypot(x-o.x,z-o.z)<2.75)return false;
  for(const v of cars)if(!v.wreck&&hypot(x-v.x,z-v.z)<3.4)return false;
  return true;
+}
+function startCowJump(){
+ const r=cowRide;if(!r||r.stage!=='ride'||!r.cow.mustache)return;
+ const c=r.cow,inside=farmRadius(c.x,c.z)<44,dx=c.x+660,dz=c.z-300;
+ const walls=[{axis:'x',s:1,d:abs(dx-44)},{axis:'x',s:-1,d:abs(dx+44)},{axis:'z',s:1,d:abs(dz-44)},{axis:'z',s:-1,d:abs(dz+44)}].sort((a,b)=>a.d-b.d);
+ for(const w of walls){if(w.d>7)continue;
+  for(const offset of [0,2,-2,4,-4]){
+   let x=w.axis==='x'?-660+w.s*(inside?48.5:39.5):c.x+offset,z=w.axis==='z'?300+w.s*(inside?48.5:39.5):c.z+offset;
+   if(w.axis==='x'&&abs(z-300)>39||w.axis==='z'&&abs(x+660)>39)continue;
+   if(w.axis==='x'&&w.s===1&&abs(z-300)<10)continue; // Clear the tall gate sign.
+   if(footStaticBlocked(x,z,1.1)||cows.some(o=>o!==c&&!o.storm&&hypot(x-o.x,z-o.z)<2.6)||cars.some(v=>!v.wreck&&hypot(x-v.x,z-v.z)<3.2))continue;
+   const cx=w.axis==='x'?-660+w.s*44:mix(c.x,x,.5),cz=w.axis==='z'?300+w.s*44:mix(c.z,z,.5);
+   const tCross=w.axis==='x'?(cx-c.x)/(x-c.x):(cz-c.z)/(z-c.z);
+   if(tCross<.18||tCross>.82)continue;
+   r.stage='jump';r.time=0;r.jump={x0:c.x,z0:c.z,x,z,a:atan2(x-c.x,c.z-z)};r.speed=0;inform('Fence jump!',1);return;
+  }
+ }
+ inform('Move close to a clear fence rail to jump',2);
 }
 function cowRideStep(dt,input){
  const r=cowRide,c=r.cow,g=c.group,p=feet;
@@ -1389,6 +1436,10 @@ function cowRideStep(dt,input){
   x=mix(r.from.x,c.x,cross);z=mix(r.from.z,c.z,cross);y=mix(r.from.y,cowSeatHeight(c)+.40,rise);y=mix(y,cowSeatHeight(c),settle);
   a=r.from.a+wrap(a-r.from.a)*ease(t);blend=ease((t-.22)/.57);
   if(t===1){r.stage='ride';r.time=0;inform('Ride cow · move to steer · dismount with '+(padMode?'Y':'F'),3);refreshKeys()}
+ }else if(r.stage==='jump'){
+  const j=r.jump,t=clamp(r.time/1.05,0,1),lift=sin(t*PI)*2.65;
+  c.x=mix(j.x0,j.x,t);c.z=mix(j.z0,j.z,t);g.position.set(c.x,ground(c.x,c.z)+.007+lift,c.z);g.rotation.set(-.22*cos(t*PI)*sin(t*PI),-j.a,0);cowLegPose(c,0,0,sin(t*PI));c.head.rotation.x=-.12*sin(t*PI);x=c.x;z=c.z;y=cowSeatHeight(c);a=j.a;
+  if(t===1){g.rotation.x=0;r.stage='ride';r.time=0;r.jump=null;cowLegPose(c,0,0);refreshKeys()}
  }else if(r.stage==='off'){
   const t=clamp(r.time/.78,0,1),cross=ease((t-.15)/.52);
   x=mix(c.x,r.spot.x,cross);z=mix(c.z,r.spot.z,cross);
@@ -1401,7 +1452,7 @@ function cowRideStep(dt,input){
   const nx=c.x+sin(a)*r.speed*dt,nz=c.z-cos(a)*r.speed*dt;
   if(cowRideCanMove(c,nx,nz,-a)){c.x=nx;c.z=nz;g.rotation.y=-a}else r.speed=0;
   r.gait+=dt*r.speed*3.5;g.position.set(c.x,ground(c.x,c.z)+.007,c.z);
-  c.head.rotation.x=(r.patUntil||0)>clock?-.05+.12*sin(clock*8):.04+.06*sin(r.gait);c.legs.forEach((leg,i)=>leg.rotation.x=sin(r.gait+(i%2===floor(i/2)?0:PI))*min(.43,r.speed*.13));
+  c.head.rotation.x=(r.patUntil||0)>clock?-.05+.12*sin(clock*8):.04+.06*sin(r.gait);cowLegPose(c,r.gait,min(.43,r.speed*.13));
   a=-g.rotation.y;x=c.x;z=c.z;y=cowSeatHeight(c)+.035*sin(r.gait*2)*min(1,r.speed);
  }
  p.x=x;p.z=z;p.a=a;p.y=y-ground(x,z);p.v=cowRide&&r.stage==='ride'?r.speed:0;p.vy=0;
@@ -1430,12 +1481,14 @@ function updateCattle(dt,event){
   }
   if(cow.storm){const l=cow.storm;l.t+=dt;const q=clamp(l.t/6,0,1),rise=sin(q*PI),a=l.a+q*TAU*2.3,r=5.7+2.3*sin(q*PI);const orbitX=l.centerX+cos(a)*r,orbitZ=l.centerZ+sin(a)*r;
    const take=smoothSeason(0,.23,q),land=smoothSeason(.72,1,q);cow.x=mix(mix(l.x,orbitX,take),cow.homeX,land);cow.z=mix(mix(l.z,orbitZ,take),cow.homeZ,land);
-   g.position.set(cow.x,.15+l.peak*rise,cow.z);g.rotation.set(sin(a)*1.4*rise,a,cos(a)*1.5*rise);cow.legs.forEach((leg,i)=>leg.rotation.x=sin(a+i)*.65);cow.head.rotation.x=.25*sin(a);
+   g.position.set(cow.x,.15+l.peak*rise,cow.z);g.rotation.set(sin(a)*1.4*rise,a,cos(a)*1.5*rise);cowLegPose(cow,a,.65,.65*rise);cow.head.rotation.x=.25*sin(a);
    if(q>=1){cow.storm=null;cow.x=cow.homeX;cow.z=cow.homeZ;g.rotation.set(0,cow.phase,0)}
   }else if(cowRide?.cow===cow){
    g.visible=true;continue;
+  }else if(cow.mustache&&farmRadius(cow.x,cow.z)>44){
+   g.position.set(cow.x,ground(cow.x,cow.z)+.007,cow.z);cowLegPose(cow,0,0);cow.head.rotation.x=.25+.2*sin(clock);
   }else{
-   const t=clock*.10+cow.phase,targetX=cow.homeX+8*sin(t),targetZ=cow.homeZ+7*cos(t*.9+cow.phase);
+   const t=clock*.10+cow.phase,targetX=clamp(cow.homeX+8*sin(t),-702,-618),targetZ=clamp(cow.homeZ+7*cos(t*.9+cow.phase),258,342);
    const dx=targetX-cow.x,dz=targetZ-cow.z,move=min(hypot(dx,dz),dt*.65),d=max(.0001,hypot(dx,dz));cow.x+=dx/d*move;cow.z+=dz/d*move;
    const a=atan2(-dx,-dz),nextYaw=g.rotation.y+wrap(a-g.rotation.y)*min(1,dt*1.8),petting=(cow.petUntil||0)>clock;
    const oldX=cow.x-dx/d*move,oldZ=cow.z-dz/d*move;
@@ -1443,7 +1496,7 @@ function updateCattle(dt,event){
    const touches=nearFoot&&cowClearance(cow,feet.x,feet.z,cow.x,cow.z,nextYaw)<.39;
    if(petting||touches){cow.x=oldX;cow.z=oldZ}else g.rotation.y=nextYaw;
    g.position.set(cow.x,.15,cow.z);cow.head.rotation.x=petting?-.05+.12*sin(clock*8):.28+.28*sin(clock*.7+cow.phase);
-   cow.legs.forEach((leg,i)=>leg.rotation.x=petting||touches?0:sin(clock*3+cow.phase+(i%2===floor(i/2)?0:PI))*.13);
+   cowLegPose(cow,clock*3+cow.phase,petting||touches?0:.19);
   }
   g.visible=dist(cow,p)<(cow.storm?380:220)
  }
@@ -2517,6 +2570,7 @@ function extraMantaStep(dt){
  if(mantaSmoke&&(mantaSmokeWait-=dt)<=0){mantaSmokeWait=.06;emitMantaSmoke(hover.x,hover.alt,hover.z,hover.a)}
 }
 function updateExtraButtons(){
+ const jumpButton=by('cowJumpQuick');jumpButton.hidden=!cowRide?.cow.mustache;jumpButton.disabled=cowRide?.stage!=='ride';
  const rideButton=by('cowRideQuick');rideButton.hidden=!(cowRide||nearbyCow());rideButton.disabled=!!cowRide&&cowRide.stage!=='ride';rideButton.lastElementChild.textContent=cowRide?'Dismount cow':'Ride cow';
  const flip=by('flipQuick'),smoke=by('smokeQuick');flip.hidden=!flipAllowed();smoke.hidden=!hoverRiding;
  smoke.setAttribute('aria-pressed',String(hoverRiding&&mantaSmoke));const label='Blue smoke: '+(hoverRiding&&mantaSmoke?'On':'Off');if(smoke.lastElementChild.textContent!==label)smoke.lastElementChild.textContent=label
@@ -3359,6 +3413,17 @@ function wanted(amount,scripted=false){
 function clearCops(){
  heat=bust=evade=0;for(let c of police){c.model.visible=false;c.wreck=false;c.damage=0;restoreBody(c)}clearHeavyResponse()
 }
+// No police cruiser or tank may occupy the pasture or pass through its gate.
+function excludeFarmVehicle(v,margin=3){
+ const dx=v.x+660,dz=v.z-300,edge=44+margin;if(max(abs(dx),abs(dz))>=edge)return false;
+ if(abs(dx)>abs(dz))v.x=-660+Math.sign(dx||1)*edge;else v.z=300+Math.sign(dz||1)*edge;
+ v.v=0;return true;
+}
+function farmPatrolGoal(p,v){
+ if(farmRadius(p.x,p.z)>44)return p;
+ const dx=v.x+660,dz=v.z-300;
+ return abs(dx)>abs(dz)?{x:-660+Math.sign(dx||1)*48,z:clamp(p.z,254,346)}:{x:clamp(p.x,-706,-614),z:300+Math.sign(dz||1)*48};
+}
 function spawnCop(v,p,index){
  let a=projectRoad(p),dir=(index%2?-1:1),r=35+index*9;
  if(a.x===road(a.x)){
@@ -3366,7 +3431,7 @@ function spawnCop(v,p,index){
  }else{
   v.z=a.z+dir*2.55;v.x=a.x+r*dir*(a.x>-80||a.x<WEST+80?Math.sign(-360-a.x)*dir:1)
  }
- v.wreck=false;v.damage=0;restoreBody(v);v.a=atan2(p.x-v.x,v.z-p.z);v.v=8;v.model.visible=true
+ excludeFarmVehicle(v);v.wreck=false;v.damage=0;restoreBody(v);v.a=atan2(p.x-v.x,v.z-p.z);v.v=8;v.model.visible=true
 }
 // Oriented body envelopes keep a pursuing car outside the actual car footprint.
 // Only the cruiser yields, so a pileup cannot push the driver through a wall.
@@ -3471,7 +3536,7 @@ function updateHeavy(dt,p){
    const speed=d>9?min(13,d*.7)*max(0,cos(da)):0;u.v=mix(u.v,speed,min(1,dt*3));const ox=u.x,oz=u.z,nx=u.x+sin(u.a)*u.v*dt,nz=u.z-cos(u.a)*u.v*dt;
    if(!blocked(nx,nz,2.6)&&nx>=WEST-3&&nx<=5&&nz>=-480&&nz<=480){u.x=nx;u.z=nz}
    if(hypot(u.x-p.x,u.z-p.z)<4.2&&p.y<2.7){u.x=ox;u.z=oz;u.v=0}
-   u.y=ground(u.x,u.z);u.turret.rotation.y=-wrap(atan2(p.x-u.x,u.z-p.z)-u.a);
+   excludeFarmVehicle(u,4);u.y=ground(u.x,u.z);u.turret.rotation.y=-wrap(atan2(p.x-u.x,u.z-p.z)-u.a);
   }
   u.model.position.set(u.x,u.y,u.z);u.model.rotation.y=-u.a;
   const a=heavyUnitPoint(u),d=hypot(a.x-p.x,a.y-p.y,a.z-p.z);closest=min(closest,d);
@@ -3494,7 +3559,7 @@ function updatePolice(dt){
   let v=police[i];if(v.wreck||(v.respawnAt||0)>clock)continue;if(!v.model.visible)spawnCop(v,p,i);
   let l=dist(p,v);
   if(l>154&&evade<1.4&&clock-heatClock<3)spawnCop(v,p,i);
-  let path=route(v,p),goal=(l<32||abs(v.x-p.x)<7||abs(v.z-p.z)<7)?p:path.find(o=>dist(o,v)>9)||p;
+  let target=farmPatrolGoal(p,v),path=route(v,target),goal=(dist(v,target)<32||abs(v.x-target.x)<7||abs(v.z-target.z)<7)?target:path.find(o=>dist(o,v)>9)||target;
   let angle=atan2(goal.x-v.x,v.z-goal.z),da=wrap(angle-v.a);
   v.a+=clamp(da,-dt*3.4,dt*3.4);
   let gap=driving?5.32:3.34;
@@ -3503,7 +3568,7 @@ function updatePolice(dt){
   v.v=mix(v.v,speed*max(.25,cos(da)),min(1,dt*4));
   const ox=v.x,oz=v.z;v.x+=sin(v.a)*v.v*dt;v.z-=cos(v.a)*v.v*dt;fenceStop(v,ox,oz)||coasterCarStop(v,ox,oz)||carHoverStop(v,ox,oz);
   if(bump(v,v.x,v.z,1.23)>.38)v.v*=.91;
-  patrolClearance(v,p);closest=min(closest,dist(v,p));
+  patrolClearance(v,p);excludeFarmVehicle(v);closest=min(closest,dist(v,p));
   v.red.visible=sin(clock*15+i)>.0;v.blue.visible=!v.red.visible;syncCar(v,dt);
  }
  const heavyClosest=heat===6?updateHeavy(dt,heavyPlayerPoint()):1e6;if(!heat)return;
@@ -3650,6 +3715,7 @@ let carLabel='',lastSpeed=-1,initialHints=true;
 function refreshKeys(){
  updateAutoRideButton();updateExtraButtons();
  let items=cowRide?(padMode?[['LS','Steer cow'],['B','Trot faster'],['RB','Pet / moo'],['Y','Dismount'],['RS','Look']]:[['W A S D','Steer cow'],['Shift','Trot faster'],['E','Pet / moo'],['F','Dismount'],['Drag','Look']]):hoverRiding?(padMode?[['RT / LT','Throttle / brake'],['A / X','Climb / descend'],['B','Hold turbo 3×'],['LS ← / →','Steer'],['LS ↓ / ↑','Climb / descend'],['RS','360° look'],['L1','View'],['D-pad ↑','Auto ride'],['D-pad ← / →','Lock / fire'],['Y','Exit when landed']]:[['W / S','Throttle / brake'],['Space / Shift','Climb / descend'],['B','Hold turbo 3×'],['A / D','Steer'],['Drag','360° look'],['C','View'],['U','Auto ride'],['T / G','Lock / fire'],['F','Exit when landed']]):ferrisRide?(padMode?[['Y','Exit ride'],['RT','Speed 1–30×'],['RS','Look']]:[['F','Exit ride'],['W','Speed 30×'],['Drag','Look']]):driving?(padMode?[['RT','Gas'],['LT','Brake / drift'],['X','Camera'],['B','Boost'],['Y','Exit car'],['View','Map']]:[['W A S D','Drive'],['Space','Handbrake'],['Shift','Boost'],['F','Exit car'],['M','Map']]):(padMode?[['LS','Move'],['RS','Look'],['A','Jump'],['B','Sprint'],['Y','Enter']]:[['W A S D','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['F','Enter car']]);
+ if(cowRide?.cow.mustache)items.push(padMode?['A','Jump fence']:['Space','Jump fence']);
  if(!driving&&!ferrisRide)items.push(padMode?['L3','Flip off']:['Z','Flip off']);if(hoverRiding){items.push(padMode?['R1','Blue smoke']:['K','Blue smoke']);items.push(padMode?['LB','Garage repaint when landed']:['E','Garage repaint when landed'])}
  if(ferrisRide)items.push(padMode?[ferrisRide.kind==='ferris'?'L1':'R1','Toggle view']:['C','Toggle view']);
  if(!cowRide&&!driving&&!ferrisRide&&!hoverRiding){items.push(padMode?['L1 / RT','Wheel / Fire']:['Tab / G','Wheel / Fire']);if(padMode)items.push(['R1','Use marker'])}
@@ -3690,7 +3756,7 @@ function hud(){
  if(near&&driving){prompt=near.name;key=padMode?'LB':'E'}
  if(hoverRiding){const g=mantaGarage();prompt=g?'Repaint Aero Manta · '+g.name:'Land to exit Aero Manta';key=g?(padMode?'LB':'E'):(padMode?'Y':'F')}else if(hoverNearby()){prompt='Ride Aero Manta';key=padMode?'Y':'F'}else if(ferrisRide){prompt='Exit '+(ferrisRide.kind==='coaster'?'roller coaster':'Ferris wheel');key=padMode?'Y':'F'}
  else if(!driving&&rideNearby()){prompt='Ride '+(rideNearby()==='coaster'?'Vomit Comet':'Ferris wheel');key=padMode?'Y':'F'}
- else if(cowRide||nearbyCow()){prompt='Pet cow';key=padMode?'RB':'E'}
+ else if(cowRide||nearbyCow()){prompt=(cowRide?.cow||nearbyCow())?.mustache?'Pet Mustache Cow':'Pet cow';key=padMode?'RB':'E'}
  else if(!driving&&near?.carnival){prompt='Play carnival games';key=padMode?'RB':'E'}
  else if(!driving&&near?.clothing){prompt=insideShop(p)?'Browse outfits':'Enter Sunset Style';key=padMode?'RB':'E'}
  else if(!driving){let v=nearestCar();if(v){prompt=v.occupiedPolice?'Pull officer out · Steal Patrol':'Enter '+models[v.type];key=padMode?'Y':'F'}}
@@ -4027,7 +4093,7 @@ function updatePeers(dt){
  }
 }
 function mpStatus(){const el=by('mpStatus');if(el)el.textContent=mpError||(mpBusy?'Connecting… the server may need up to 90 seconds to wake up.':mp?'Room '+mp.room+' · '+(remotePlayers.size+1)+'/8 players':'Create a room or enter a six-digit room code.');for(const b of panel.querySelectorAll('[data-do="mpCreate"],[data-do="mpJoin"]'))b.disabled=mpBusy;}
-function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=64&room='+mp.room}
+function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=65&room='+mp.room}
 function mpRoomInput(value){return String(value||'').replace(/\D/g,'').slice(0,6)}
 async function mpJoin(create){
  if(mpBusy||mp)return;mpCode=mpRoomInput(by('roomCode')?by('roomCode').value:mpCode);
@@ -4238,7 +4304,7 @@ function menuAction(a){
  if(a==='weather'){weatherMode=weatherChoices[(weatherChoices.indexOf(weatherMode)+1)%weatherChoices.length];save.weather=weatherMode;persist();show('pause');return}
  if(a==='sound'){toggleSound();show('pause')}
  if(a==='full'){try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{show('');inform('Fullscreen unavailable in this browser')})}catch{show('');inform('Fullscreen unavailable in this browser')}}
- if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=64':'https://nocturnalkens80s-arcade.onrender.com/');return}
+ if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=65':'https://nocturnalkens80s-arcade.onrender.com/');return}
  if(a.startsWith('route')){setWay(sites[Number(a.slice(5))]);show('')}
  if(a.startsWith('mantaColor')){const c=[0x168e9d,...colors][Number(a.slice(10))];if(mode==='garage'&&hoverRiding&&mantaGarage()&&!heat&&save.cash>=250&&c!==undefined&&c!==sanitizeMantaPaint(save.mantaPaint)){save.mantaPaint=c;repaintMantaModel(hover.model,c);spend(-250);show('');inform('Aero Manta repainted · $250')}return}
  if(a==='repair'){if(repairVehicle(driving))show('garage');return}
@@ -4251,7 +4317,7 @@ function menuAction(a){
 panel.onclick=e=>{let b=e.target.closest('[data-do]');if(b&&!b.disabled)menuAction(b.dataset.do)};
 by('onlineQuick').onclick=()=>show('multiplayer');by('hoverQuick').onclick=quickHover;by('autoMantaQuick').onclick=toggleAutoRide;by('flipQuick').onclick=flipOff;by('smokeQuick').onclick=toggleMantaSmoke;
 by('pauseBtn').onclick=()=>show('pause');by('close').onclick=()=>mode==='character'?cancelCharacter():mode==='plate'?cancelPlate():show('');
-by('radar').onclick=()=>show('map');by('cowRideQuick').onclick=()=>toggleCowRide();by('nearby').onclick=()=>cowRide||nearbyCow()?interact():ferrisRide?toggleFerrisRide():driving||mantaGarage()||near?.clothing||near?.carnival?interact():switchCar();
+by('radar').onclick=()=>show('map');by('cowRideQuick').onclick=()=>toggleCowRide();by('cowJumpQuick').onclick=()=>startCowJump();by('nearby').onclick=()=>cowRide||nearbyCow()?interact():ferrisRide?toggleFerrisRide():driving||mantaGarage()||near?.clothing||near?.carnival?interact():switchCar();
 by('audioBtn').onclick=()=>toggleSound();
 by('weaponBtn').onclick=()=>{if(!cowRide&&!driving&&!vehicleAnim)show('wheel')};
 by('fireBtn').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);keys.KeyG=true};
@@ -4268,7 +4334,7 @@ function action(k){
   if(k==='Enter'&&document.activeElement.tagName!=='BUTTON')selectButton(0)?.click();
   return
  }
- if(cowRide){if(k==='KeyF')toggleCowRide();else if(k==='KeyE')interact();else if(k==='KeyR')safePosition();return}
+ if(cowRide){if(k==='KeyF')toggleCowRide();else if(k==='KeyE')interact();else if(k==='Space')startCowJump();else if(k==='KeyR')safePosition();return}
  if(k==='KeyZ'){flipOff();return}if(k==='KeyK'&&hoverRiding){toggleMantaSmoke();return}if(k==='KeyU'){toggleAutoRide();return}if(k==='KeyO'){show('multiplayer');return}if(k==='KeyJ'){if(!feet.fall)quickHover();return}
  if(hoverRiding){if(k==='KeyE')openMantaGarage();else if(k==='KeyF')hoverDismount();else if(k==='KeyT')mantaLockTap();else if(k==='KeyC'){hover.first=!hover.first;hover.viewPitch=hover.first?0:.256;hero.group.visible=!hover.first;camA=hover.a;refreshKeys()}else if(k==='KeyR')safePosition();return}
  if(ferrisRide){if(k==='KeyF')toggleFerrisRide();else if(k==='KeyC'){if(ferrisRide.kind==='ferris')toggleFerrisView();else toggleCoasterView()}return}
