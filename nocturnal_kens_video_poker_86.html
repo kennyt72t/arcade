@@ -103,10 +103,88 @@ body{background:radial-gradient(ellipse at 50% 20%,#311151 0%,#0c1027 48%,#05050
 }
 @media(max-width:520px){.marquee{background-size:auto}.marquee h1{font-size:clamp(23px,6vw,32px)}}
 .session-options{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;margin:0 0 12px;padding:8px 10px;border:1px solid #536079;border-radius:8px;background:#121729;color:#cceaff;font:700 11px/1.4 Arial,sans-serif}.session-options label{display:flex;align-items:center;gap:8px}.session-options select{font:inherit;font-size:13px;color:#fff0fa;background:#291953;border:1px solid #cfaaf4;border-radius:6px;padding:7px 10px;cursor:pointer}.session-options .royal-cycle{color:#ffec9b;border:1px solid #ad8a44;background:#33233b;border-radius:7px;padding:7px 10px;white-space:nowrap;font-weight:800}.session-options select:disabled,.session-options button:disabled{opacity:.5;cursor:default}.session-options p{flex-basis:100%;margin:0;color:#b8c6dc;font-size:10px}@media(max-width:430px){.session-options{padding:7px;gap:7px}.session-options select{font-size:11px;padding:6px}.session-options .royal-cycle{font-size:10px;padding:7px 8px}}
+
+/* Video Poker '86 — original cobalt CRT theme. Rules, controls and audio unchanged. */
+:root{--gold:#fff675;--cyan:#c8e9ff;--ink:#0b1755}
+body{background:#0a102a;color:#f5f8ff}
+.shell{max-width:960px}
+.cabinet{border:6px solid #657391;border-radius:22px;padding:12px clamp(10px,2.6vw,28px) 16px;background:#202c48;box-shadow:0 0 0 3px #060b1b,0 18px 45px #0009,inset 0 0 0 2px #a0adca}
+.cabinet::before,.cabinet::after,.lightning-rail{display:none}
+.marquee{margin:0 0 10px;padding:7px 10px 11px;border:0;border-radius:8px;background:#101b3a;box-shadow:inset 0 -2px #526080;text-align:center}
+.owner{font:800 clamp(10px,1.7vw,16px)/1.2 'Courier New',monospace;text-transform:uppercase;letter-spacing:.14em;color:#c6d9ff;text-shadow:none}
+.marquee h1{font:900 clamp(26px,4.3vw,46px)/1.05 'Arial Black',Arial,sans-serif;letter-spacing:.04em;margin:4px 0;color:#fff675;background:none;-webkit-text-fill-color:currentColor;-webkit-text-stroke:0;filter:none;text-shadow:2px 2px #050b2e}
+.variant{color:#e1e9ff;letter-spacing:.12em;text-shadow:none}
+.screen{border:5px solid #080e29;border-radius:14px;padding:clamp(8px,2vw,21px);background:radial-gradient(ellipse at 50% 65%,#2334df 0%,#1524c7 68%,#101eaa 100%);box-shadow:0 0 0 2px #8295c1,inset 0 0 20px #03096766}
+.screen::before{opacity:.13;z-index:3;box-shadow:none;background:repeating-linear-gradient(0deg,transparent 0 3px,#050c40 3px 4px)}
+.screen::after{display:none}
+.paytable{width:100%;table-layout:fixed;background:#142681;color:#fff675;border:2px solid #fff675;font:900 clamp(11px,1.6vw,16px)/1.15 'Courier New',monospace;letter-spacing:-.025em;text-shadow:none}
+.paytable th,.paytable td{padding:4px 7px;border-right:1px solid #efe971;border-bottom:0}
+.paytable th:first-child,.paytable td:first-child{width:36%;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.paytable thead{color:#fff675;background:#0f206d;font:900 clamp(10px,1.45vw,14px)/1.1 'Courier New',monospace;border-bottom:2px solid #efe971}
+.paytable tbody tr:first-child{color:#fff675}
+.paytable td:last-child,.paytable th:last-child{border-right:0;background:#26378f}
+.paytable .betcol,.paytable td:last-child.betcol,.paytable th:last-child.betcol{background:#c32634;color:#fff675;font-weight:900}
+.paytable tr.winning,.paytable tr.winning .betcol{background:#fff675;color:#151f70}
+.paytable tr.winning td:last-child{background:#fff675}
+.message{min-height:32px;margin:9px 0 2px;color:white;font:900 clamp(13px,2vw,21px)/1.2 'Courier New',monospace;text-shadow:1px 2px #071160;letter-spacing:.02em}
+.message.win{color:#fff675;text-shadow:1px 2px #071160}
+.cards{max-width:760px;gap:clamp(4px,1vw,10px);margin:auto}
+.slot{position:relative;gap:6px;padding-top:clamp(18px,2.5vw,24px)}
+.slot::before{content:"";position:absolute;top:0;left:0;right:0;text-align:center;color:#fff;font:900 clamp(11px,2vw,20px)/1 'Courier New',monospace;letter-spacing:.04em;text-shadow:1px 2px #071160}
+.slot.held::before{content:"HELD"}
+.card{aspect-ratio:.76;border:1px solid #dce8ff;border-radius:7px;background:#f7f9ff;color:#202638;box-shadow:0 3px 0 #0a145c;container-type:inline-size;overflow:hidden}
+.card.red{color:#d41c35}
+.card.back,.shuffle-card{background:repeating-linear-gradient(135deg,#263b9b 0 5px,#142570 5px 10px);border:3px solid #f7f9ff;aspect-ratio:.76}
+.card.back::after{border-color:#b0c8ff;background:repeating-linear-gradient(45deg,transparent 0 8px,#ffffff25 8px 10px)}
+.card .backmark{color:#f9ed9a}
+.card .corner{font:900 29cqw/.98 'Courier New',monospace;letter-spacing:-.1em;top:4%;left:7%;justify-items:start}
+.card .corner span:last-child{font:900 25cqw/.9 Arial,sans-serif;letter-spacing:0}
+.card .corner.bottom{display:none}
+.card .big-suit{position:absolute;left:0;right:0;bottom:5%;text-align:center;font:700 74cqw/.86 Arial,sans-serif;line-height:.9}
+.card .court-art{position:absolute;top:5%;right:3%;width:49%;height:48%;overflow:visible}
+.slot.held .card{transform:none;box-shadow:0 3px 0 #0a145c,0 0 0 2px #fff675}
+.hold{min-height:31px;padding:5px 0;border:1px solid #bad4ff;border-bottom:3px solid #0b144e;border-radius:4px;background:#142779;color:#e4edff;font:900 clamp(10px,1.5vw,14px)/1 'Courier New',monospace;box-shadow:none}
+.hold:disabled{opacity:.6}
+.slot.held .hold{color:#101b56;background:#fff675;border:1px solid #fffbc8;border-bottom:3px solid #b9ac42;box-shadow:none}
+.slot.selected .hold{outline:2px solid white;outline-offset:2px}
+.hint{color:#e3edff;font-size:11px;margin:10px 0 0}
+.meters{gap:6px;margin:12px 0 0}
+.meter{border:1px solid #90a8ff;border-radius:5px;background:#101b6b;box-shadow:none}
+.meter-label{font:800 clamp(9px,1.4vw,13px)/1.2 'Courier New',monospace;color:#d8e6ff}
+.meter strong,.meter:nth-child(2) strong,.meter:nth-child(3) strong{color:#fff675;font:900 clamp(16px,3.7vw,32px)/1.2 'Courier New',monospace;letter-spacing:-.04em;text-shadow:none}
+.controls{margin:14px 0 0;padding:7px;background:#111a32;border:1px solid #657391;box-shadow:none;gap:8px}
+.control{background:#f5e77c;color:#151c39;border:2px solid #fff5a9;border-bottom:5px solid #9c8e3d;box-shadow:none;font:900 clamp(11px,1.8vw,17px)/1.1 'Courier New',monospace}
+.control.max{background:#f5e77c;color:#151c39;border-color:#fff5a9;border-bottom-color:#9c8e3d}
+.control.deal{background:#d9343e;color:white;border-color:#ff8a87;border-bottom-color:#821325;text-shadow:none}
+.footer{color:#ced7ec;text-shadow:none}
+.footer .live{color:#c6d9ff}
+.help,.session-options{background:#141e37;border-color:#526080}
+.smallbtn{background:#17254a;border-color:#657391;box-shadow:none}
+.session-options select{background:#142779;border-color:#8295c1}
+.session-options .royal-cycle{background:#172567;border-color:#8295c1;color:#fff675}
+.shuffle-stage{inset:24px 0 30px}
+.play-again-overlay{background:#fff675;color:#162459;font-family:'Courier New',monospace;border-radius:6px}
+@media(min-width:521px) and (max-height:1000px){
+ .shell{max-width:850px}.cards{max-width:610px}
+ .marquee{padding:7px 8px}.marquee h1{font-size:34px}
+ .paytable{font-size:13px}.paytable th,.paytable td{padding:3px 7px}
+}
+@media(max-width:520px){
+ .cabinet{border-width:3px;padding:6px;border-radius:12px}.marquee{margin:0 0 8px}
+ .screen{border-width:3px;border-radius:7px;padding:6px}
+ .paytable{font-size:clamp(8px,2.25vw,11px);border-width:1px}
+ .paytable th,.paytable td{padding:3px 2px}.paytable th:first-child,.paytable td:first-child{width:38%}
+ .paytable thead{font-size:9px}
+ .cards{gap:4px}.card{border-radius:4px}.slot{padding-top:17px;gap:5px}
+ .hold{min-height:28px}.message{font-size:12px;min-height:32px}
+ .meters{gap:3px}.meter-label{font-size:8px}.meter strong,.meter:nth-child(2) strong,.meter:nth-child(3) strong{font-size:clamp(12px,4.3vw,24px)}
+ .controls{margin:10px 0 0;gap:5px;padding:4px}.control{font-size:10px;min-height:46px}.hint{font-size:10px}
+}
+
 </style>
 </head>
 <body><main class="shell">
-<div class="top"><a class="smallbtn" href="https://arcade-gtvq.onrender.com/">← RETURN TO ARCADE</a><button id="sound" class="smallbtn" aria-pressed="true">♪ SOUND ON</button></div>
+<div class="top"><a class="smallbtn" href="https://nocturnalkens80s-arcade.onrender.com/">← RETURN TO ARCADE</a><button id="sound" class="smallbtn" aria-pressed="true">♪ SOUND ON</button></div>
 <div class="session-options" aria-label="Game options">
 <label for="stakes">STAKE LEVEL <select id="stakes"><option value="standard">Standard · 1–10</option><option value="high">High Stakes · 10–100</option></select></label><span id="royalCycle" class="royal-cycle">ROYAL CYCLE: 0 / 50</span>
 <p id="sessionNote">Permanent jackpot schedule: exactly one royal flush per 50 completed hands, randomly chosen from hands 45–50.</p></div>
@@ -196,13 +274,17 @@ function sound(kind){
  else tone(230,now,.05,.022,'sine');
  }catch{}
 }
-const pipPositions={
-2:[[1,2],[5,2]],3:[[1,2],[3,2],[5,2]],4:[[1,1],[1,3],[5,1],[5,3]],5:[[1,1],[1,3],[3,2],[5,1],[5,3]],6:[[1,1],[1,3],[3,1],[3,3],[5,1],[5,3]],7:[[1,1],[1,3],[2,2],[3,1],[3,3],[5,1],[5,3]],8:[[1,1],[1,3],[2,2],[3,1],[3,3],[4,2],[5,1],[5,3]],9:[[1,1],[1,3],[2,1],[2,3],[3,2],[4,1],[4,3],[5,1],[5,3]],10:[[1,1],[1,3],[2,1],[2,3],[2,2],[4,2],[4,1],[4,3],[5,1],[5,3]]};
+// Original compact court portraits, drawn specifically for this cabinet.
+function courtArt(rank){
+ const crown=rank===13?'<path d="M14 29 10 10 24 20 32 6 40 20 54 10 50 29Z" fill="#f6c95a" stroke="#25365c" stroke-width="2.5"/><circle cx="32" cy="20" r="3" fill="#c82443"/>':rank===12?'<path d="M11 29 16 12 24 24 32 8 40 24 48 12 53 29Z" fill="#f4c85b" stroke="#25365c" stroke-width="2.5"/><circle cx="32" cy="12" r="3" fill="#ce314b"/>':'<path d="M10 29 7 19 56 15 52 29Z" fill="#344a9d" stroke="#25365c" stroke-width="2.5"/><path d="m16 19 30-3" stroke="#edb545" stroke-width="3"/>';
+ const hair=rank===12?'#7e473c':'#4e3540';
+ return '<svg class="court-art" viewBox="0 0 64 88" aria-hidden="true"><path d="M8 81 15 61 25 55 39 55 49 61 56 81 32 87Z" fill="#394e9b" stroke="#25365c" stroke-width="2.5"/><path d="m17 63 15 16 15-16" fill="none" stroke="#f2c04d" stroke-width="6"/><path d="M15 25 Q10 58 18 65 L47 65 Q55 41 49 25Z" fill="'+hair+'" stroke="#25365c" stroke-width="2"/><path d="M21 30 Q42 21 44 39 L42 51 Q38 59 32 60 Q24 59 21 50Z" fill="#edb98f" stroke="#25365c" stroke-width="2"/><path d="m27 39 5-1m6 0 4 1m-8 5 2 5-3 1m-5 4q5 3 10 0" fill="none" stroke="#3b2939" stroke-width="1.8" stroke-linecap="round"/>'+crown+(rank===13?'<path d="M23 51 Q32 57 42 50 L39 61 32 65 25 61Z" fill="#4e3540"/>':'')+'<path d="M14 29H50" stroke="#25365c" stroke-width="2.5"/></svg>';
+}
 function cardMarkup(c){
  if(!c)return '<div class="backmark">NK</div>';
- const rank=RANKS[c.r]||c.r,s=SUITS[c.s],corner='<span>'+rank+'</span><span>'+s+'</span>';
- const mid=c.r===14?'<div class="ace">'+s+'</div>':c.r>10?'<div class="face"><span>'+rank+'</span><span>'+s+'</span></div>':'<div class="pips">'+pipPositions[c.r].map(([row,col])=>'<span class="pip" style="grid-row:'+row+';grid-column:'+col+'">'+s+'</span>').join('')+'</div>';
- return '<div class="corner">'+corner+'</div>'+mid+'<div class="corner bottom">'+corner+'</div>';
+ const rank=RANKS[c.r]||c.r,s=SUITS[c.s];
+ const portrait=c.r>=11&&c.r<=13?courtArt(c.r):'';
+ return '<div class="corner"><span>'+rank+'</span><span>'+s+'</span></div>'+portrait+'<div class="big-suit">'+s+'</div>';
 }
 const slots=[];
 for(let i=0;i<5;i++){
@@ -336,3 +418,4 @@ function poll(){
 }
 render();requestAnimationFrame(poll);
 </script></body></html>
+
