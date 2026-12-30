@@ -1304,7 +1304,39 @@ function buildCattle(){
  }
  B=old;return herd
 }
-let lastCowMoo=-Infinity;
+// Cows are solid, pettable animals, never mountable vehicles.
+let cowPet=null,lastCowMoo=-Infinity;
+function cowClearance(c,x,z,cx=c.x,cz=c.z,yaw=c.group.rotation.y){
+ const dx=x-cx,dz=z-cz,lx=dx*cos(yaw)-dz*sin(yaw),lz=dx*sin(yaw)+dz*cos(yaw);
+ return hypot(lx,lz-clamp(lz,-1.28,.94))-.56;
+}
+function cowBlocksFoot(x,z,r=.33){
+ return cows.some(c=>!c.storm&&cowClearance(c,x,z)<r);
+}
+function nearbyCow(){
+ if(driving||hoverRiding||ferrisRide||vehicleAnim||hoverMount||feet.roof||feet.fall||feet.splat>0||feet.y>.2)return null;
+ let best=null,range=.95;
+ for(const c of cows){if(c.storm)continue;const d=cowClearance(c,feet.x,feet.z);if(d<range){range=d;best=c}}
+ return best;
+}
+function petCow(c){
+ if(!c||c.storm)return;
+ if(cowPet&&cowPet.until>clock)return;
+ feet.v=0;unlock();cowMoo(c);cowPet={cow:c,until:clock+1.2};c.petUntil=clock+1.8;
+ inform('Moooo! 🐄',1.5);
+}
+function cowPetPose(p,dt,inputMagnitude){
+ if(!cowPet)return;
+ const c=cowPet.cow,left=cowPet.until-clock;
+ if(left<=0||inputMagnitude>.1||c.storm||p.y>.2||p.fall||cowClearance(c,p.x,p.z)>1.05){cowPet=null;return}
+ const dx=p.x-c.x,dz=p.z-c.z,yaw=c.group.rotation.y,lz=clamp(dx*sin(yaw)+dz*cos(yaw),-1.28,.94);
+ const tx=c.x+sin(yaw)*lz,tz=c.z+cos(yaw)*lz;
+ p.a=wrap(p.a+wrap(atan2(tx-p.x,p.z-tz)-p.a)*min(1,dt*18));
+ hero.group.rotation.y=-p.a;
+ const amt=clamp(min((1.2-left)*8,left*8),0,1);
+ hero.arms[0].rotation.x=mix(hero.arms[0].rotation.x,1.43+.14*sin(clock*14),amt);
+ hero.forearms[0].rotation.x=mix(hero.forearms[0].rotation.x,.22,amt);
+}
 function cowMoo(c){
  const now=performance.now();if(now-lastCowMoo<470||!ac||!bus||save.mute)return;
  const distance=dist(c,focus());if(distance>165)return;lastCowMoo=now;
@@ -1329,7 +1361,13 @@ function updateCattle(dt,event){
   }else{
    const t=clock*.10+cow.phase,targetX=cow.homeX+8*sin(t),targetZ=cow.homeZ+7*cos(t*.9+cow.phase);
    const dx=targetX-cow.x,dz=targetZ-cow.z,move=min(hypot(dx,dz),dt*.65),d=max(.0001,hypot(dx,dz));cow.x+=dx/d*move;cow.z+=dz/d*move;
-   const a=atan2(-dx,-dz);g.rotation.set(0,g.rotation.y+wrap(a-g.rotation.y)*min(1,dt*1.8),0);g.position.set(cow.x,.15,cow.z);cow.head.rotation.x=.28+.28*sin(clock*.7+cow.phase);cow.legs.forEach((leg,i)=>leg.rotation.x=sin(clock*3+cow.phase+(i%2===floor(i/2)?0:PI))*.13);
+   const a=atan2(-dx,-dz),nextYaw=g.rotation.y+wrap(a-g.rotation.y)*min(1,dt*1.8),petting=(cow.petUntil||0)>clock;
+   const oldX=cow.x-dx/d*move,oldZ=cow.z-dz/d*move;
+   const nearFoot=!driving&&!hoverRiding&&!ferrisRide&&!feet.roof&&feet.y<1.7;
+   const touches=nearFoot&&cowClearance(cow,feet.x,feet.z,cow.x,cow.z,nextYaw)<.39;
+   if(petting||touches){cow.x=oldX;cow.z=oldZ}else g.rotation.y=nextYaw;
+   g.position.set(cow.x,.15,cow.z);cow.head.rotation.x=petting?-.05+.12*sin(clock*8):.28+.28*sin(clock*.7+cow.phase);
+   cow.legs.forEach((leg,i)=>leg.rotation.x=petting||touches?0:sin(clock*3+cow.phase+(i%2===floor(i/2)?0:PI))*.13);
   }
   g.visible=dist(cow,p)<(cow.storm?380:220)
  }
@@ -2534,7 +2572,7 @@ function footStaticBlocked(x,z,r){
  return blocked(x,z,r)||coasterTrackBlocked(x,z,r)||footRects.some(b=>abs(x-b.x)<b.w+r&&abs(z-b.z)<b.l+r);
 }
 function footBlocked(x,z,r=.33){
- if(x<WEST-12+r||z<NORTH-12+r||z>SOUTH+12-r||x>(onPier(x,z)?147:71)-r||footStaticBlocked(x,z,r)||footBikeBlocked(x,z,ground(x,z),r))return true;
+ if(x<WEST-12+r||z<NORTH-12+r||z>SOUTH+12-r||x>(onPier(x,z)?147:71)-r||footStaticBlocked(x,z,r)||cowBlocksFoot(x,z,r)||footBikeBlocked(x,z,ground(x,z),r))return true;
  if(heat===6&&heavyUnits.some(u=>!u.air&&u.model.visible&&hypot(x-u.x,z-u.z)<2.5+r))return true;
  for(let v of [...cars,...police.filter(c=>c.model.visible)]){
   if(abs(x-v.x)>4||abs(z-v.z)>4)continue;
@@ -3103,7 +3141,7 @@ function onFoot(dt,input){
  if(input.fire&&t<.1)p.a=camA;
  walk(hero,p.x,p.z,p.a,p.v,dt,p.y);
  if(p.y>.08&&p.vy<-.5)fallingPose(hero,p.vy,clock);else if(p.land>0)fallingPose(hero,0,0,p.land);
- updateHeldWeapon();
+ updateHeldWeapon();cowPetPose(p,dt,t);
 }
 let tornadoWarningId=null;
 function stormCarTarget(v,event){
@@ -3416,6 +3454,7 @@ function interact(){
  if(vehicleAnim||hoverMount||mode||feet.fall||feet.splat>0)return;
  if(hoverRiding||hoverNearby()){mountHover();return}
  if(feet.roof)return;
+ const cow=nearbyCow();if(cow){petCow(cow);return}
  if(ferrisRide){toggleFerrisRide();return}if(!driving&&rideNearby()){toggleFerrisRide();return}if(!near)return;
  if(near.hover){inform(driving?'Get out to ride Aero Manta':'Move closer to Aero Manta');return}
  if(near.ferris||near.coaster){if(driving)inform('Get out to ride the attraction');else toggleFerrisRide(near.coaster?'coaster':'ferris');return}
@@ -3571,6 +3610,7 @@ function hud(){
  if(near&&driving){prompt=near.name;key=padMode?'LB':'E'}
  if(hoverRiding){const g=mantaGarage();prompt=g?'Repaint Aero Manta · '+g.name:'Land to exit Aero Manta';key=g?(padMode?'LB':'E'):(padMode?'Y':'F')}else if(hoverNearby()){prompt='Ride Aero Manta';key=padMode?'Y':'F'}else if(ferrisRide){prompt='Exit '+(ferrisRide.kind==='coaster'?'roller coaster':'Ferris wheel');key=padMode?'Y':'F'}
  else if(!driving&&rideNearby()){prompt='Ride '+(rideNearby()==='coaster'?'Vomit Comet':'Ferris wheel');key=padMode?'Y':'F'}
+ else if(nearbyCow()){prompt='Pet cow';key=padMode?'RB':'E'}
  else if(!driving&&near?.carnival){prompt='Play carnival games';key=padMode?'RB':'E'}
  else if(!driving&&near?.clothing){prompt=insideShop(p)?'Browse outfits':'Enter Sunset Style';key=padMode?'RB':'E'}
  else if(!driving){let v=nearestCar();if(v){prompt=v.occupiedPolice?'Pull officer out · Steal Patrol':'Enter '+models[v.type];key=padMode?'Y':'F'}}
@@ -3907,7 +3947,7 @@ function updatePeers(dt){
  }
 }
 function mpStatus(){const el=by('mpStatus');if(el)el.textContent=mpError||(mpBusy?'Connecting… the server may need up to 90 seconds to wake up.':mp?'Room '+mp.room+' · '+(remotePlayers.size+1)+'/8 players':'Create a room or enter a six-digit room code.');for(const b of panel.querySelectorAll('[data-do="mpCreate"],[data-do="mpJoin"]'))b.disabled=mpBusy;}
-function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=62&room='+mp.room}
+function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=63&room='+mp.room}
 function mpRoomInput(value){return String(value||'').replace(/\D/g,'').slice(0,6)}
 async function mpJoin(create){
  if(mpBusy||mp)return;mpCode=mpRoomInput(by('roomCode')?by('roomCode').value:mpCode);
@@ -4117,7 +4157,7 @@ function menuAction(a){
  if(a==='weather'){weatherMode=weatherChoices[(weatherChoices.indexOf(weatherMode)+1)%weatherChoices.length];save.weather=weatherMode;persist();show('pause');return}
  if(a==='sound'){toggleSound();show('pause')}
  if(a==='full'){try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{show('');inform('Fullscreen unavailable in this browser')})}catch{show('');inform('Fullscreen unavailable in this browser')}}
- if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=62':'https://nocturnalkens80s-arcade.onrender.com/');return}
+ if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=63':'https://nocturnalkens80s-arcade.onrender.com/');return}
  if(a.startsWith('route')){setWay(sites[Number(a.slice(5))]);show('')}
  if(a.startsWith('mantaColor')){const c=[0x168e9d,...colors][Number(a.slice(10))];if(mode==='garage'&&hoverRiding&&mantaGarage()&&!heat&&save.cash>=250&&c!==undefined&&c!==sanitizeMantaPaint(save.mantaPaint)){save.mantaPaint=c;repaintMantaModel(hover.model,c);spend(-250);show('');inform('Aero Manta repainted · $250')}return}
  if(a==='repair'){if(repairVehicle(driving))show('garage');return}
@@ -4130,7 +4170,7 @@ function menuAction(a){
 panel.onclick=e=>{let b=e.target.closest('[data-do]');if(b&&!b.disabled)menuAction(b.dataset.do)};
 by('onlineQuick').onclick=()=>show('multiplayer');by('hoverQuick').onclick=quickHover;by('autoMantaQuick').onclick=toggleAutoRide;by('flipQuick').onclick=flipOff;by('smokeQuick').onclick=toggleMantaSmoke;
 by('pauseBtn').onclick=()=>show('pause');by('close').onclick=()=>mode==='character'?cancelCharacter():mode==='plate'?cancelPlate():show('');
-by('radar').onclick=()=>show('map');by('nearby').onclick=()=>ferrisRide?toggleFerrisRide():driving||mantaGarage()||near?.clothing||near?.carnival?interact():switchCar();
+by('radar').onclick=()=>show('map');by('nearby').onclick=()=>nearbyCow()?interact():ferrisRide?toggleFerrisRide():driving||mantaGarage()||near?.clothing||near?.carnival?interact():switchCar();
 by('audioBtn').onclick=()=>toggleSound();
 by('weaponBtn').onclick=()=>{if(!driving&&!vehicleAnim)show('wheel')};
 by('fireBtn').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);keys.KeyG=true};
