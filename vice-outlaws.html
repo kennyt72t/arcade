@@ -1138,10 +1138,12 @@ function landscape(){
  positionFerris();
 }
 landscape();buildCoaster();const seasonalLeafFall=buildSeasonLeaves();
+function tornadoHeightFor(bounds){return max(210,...bounds.map(b=>(b.flightH||b.h||6)*1.8))}
+const TORNADO_HEIGHT=tornadoHeightFor(rects);
 function makeTornadoFunnel(){
- const N=1600,coord=new Float32Array(N*3);for(let i=0;i<N;i++){const h=n=>{let a=sin(n*127.1+37.7)*43758.5453;return a-floor(a)};coord.set([h(i*3+1),h(i*3+2),h(i*3+3)],i*3)}
+ const N=slow||touchDevice?3000:4400,coord=new Float32Array(N*3);for(let i=0;i<N;i++){const h=n=>{let a=sin(n*127.1+37.7)*43758.5453;return a-floor(a)};coord.set([h(i*3+1),h(i*3+2),h(i*3+3)],i*3)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(coord,3));
- const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0},center:{value:new THREE.Vector3()},viewport:{value:1},strength:{value:1}},vertexShader:`uniform float time,viewport,strength;uniform vec3 center;varying float opacity;varying vec3 shade;void main(){float h=fract(position.y+time*.085);float a=position.x*6.283+time*(2.4-h*1.25)+h*4.;float r=(2.8+h*h*27.)*(.62+position.z*.65);vec3 p=center+vec3(cos(a)*r+sin(h*5.+time*.38)*6.*h,h*68.,sin(a)*r+cos(h*4.+time*.32)*6.*h);vec4 mv=viewMatrix*vec4(p,1.);float d=-mv.z;opacity=strength*(.22+.24*position.z)*(1.-smoothstep(290.,520.,d));shade=mix(vec3(.34,.29,.25),vec3(.48,.49,.55),h);gl_Position=projectionMatrix*mv;gl_PointSize=clamp((4.+h*11.)*projectionMatrix[1][1]*viewport/(2.*max(d,1.)),3.,150.);}`,fragmentShader:`varying float opacity;varying vec3 shade;void main(){float a=opacity*(1.-smoothstep(.06,.5,length(gl_PointCoord-.5)));if(a<.012)discard;gl_FragColor=vec4(shade,a);}`});
+ const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0},center:{value:new THREE.Vector3()},viewport:{value:1},strength:{value:1},funnelHeight:{value:TORNADO_HEIGHT}},vertexShader:`uniform float time,viewport,strength,funnelHeight;uniform vec3 center;varying float opacity;varying vec3 shade;void main(){float h=fract(position.y+time*.085);float a=position.x*6.283+time*(2.4-h*1.25)+h*4.;float r=(2.8+h*h*53.)*(.62+position.z*.65);vec3 p=center+vec3(cos(a)*r+sin(h*5.+time*.38)*10.*h,h*funnelHeight,sin(a)*r+cos(h*4.+time*.32)*10.*h);vec4 mv=viewMatrix*vec4(p,1.);float d=-mv.z;opacity=strength*(.24+.23*position.z)*(1.-smoothstep(800.,1300.,d));shade=mix(vec3(.34,.29,.25),vec3(.48,.49,.55),h);gl_Position=projectionMatrix*mv;gl_PointSize=clamp((4.+h*17.)*projectionMatrix[1][1]*viewport/(2.*max(d,1.)),2.5,150.);}`,fragmentShader:`varying float opacity;varying vec3 shade;void main(){float a=opacity*(1.-smoothstep(.06,.5,length(gl_PointCoord-.5)));if(a<.012)discard;gl_FragColor=vec4(shade,a);}`});
  const m=new THREE.Points(g,mat);m.frustumCulled=false;m.renderOrder=18;m.visible=false;precipitation.add(m);return m
 }
 const tornadoFunnel=makeTornadoFunnel();
@@ -3775,7 +3777,7 @@ function updatePeers(dt){
  }
 }
 function mpStatus(){const el=by('mpStatus');if(el)el.textContent=mpError||(mpBusy?'Connecting… the server may need up to 90 seconds to wake up.':mp?'Room '+mp.room+' · '+(remotePlayers.size+1)+'/8 players':'Create a room or enter a six-digit room code.');for(const b of panel.querySelectorAll('[data-do="mpCreate"],[data-do="mpJoin"]'))b.disabled=mpBusy;}
-function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=59&room='+mp.room}
+function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=60&room='+mp.room}
 function mpRoomInput(value){return String(value||'').replace(/\D/g,'').slice(0,6)}
 async function mpJoin(create){
  if(mpBusy||mp)return;mpCode=mpRoomInput(by('roomCode')?by('roomCode').value:mpCode);
@@ -3985,7 +3987,7 @@ function menuAction(a){
  if(a==='weather'){weatherMode=weatherChoices[(weatherChoices.indexOf(weatherMode)+1)%weatherChoices.length];save.weather=weatherMode;persist();show('pause');return}
  if(a==='sound'){toggleSound();show('pause')}
  if(a==='full'){try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{show('');inform('Fullscreen unavailable in this browser')})}catch{show('');inform('Fullscreen unavailable in this browser')}}
- if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=59':'https://nocturnalkens80s-arcade.onrender.com/');return}
+ if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=60':'https://nocturnalkens80s-arcade.onrender.com/');return}
  if(a.startsWith('route')){setWay(sites[Number(a.slice(5))]);show('')}
  if(a.startsWith('mantaColor')){const c=[0x168e9d,...colors][Number(a.slice(10))];if(mode==='garage'&&hoverRiding&&mantaGarage()&&!heat&&save.cash>=250&&c!==undefined&&c!==sanitizeMantaPaint(save.mantaPaint)){save.mantaPaint=c;repaintMantaModel(hover.model,c);spend(-250);show('');inform('Aero Manta repainted · $250')}return}
  if(a==='repair'){if(repairVehicle(driving))show('garage');return}
