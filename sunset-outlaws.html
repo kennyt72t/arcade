@@ -1623,7 +1623,10 @@ function updateHeldWeapon(){
    const part=(x,y,z,w,h,l,color)=>{let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),new THREE.MeshBasicMaterial({color}));m.position.set(x,y,z);g.add(m)};
    if(weapon===3){let m=new THREE.Mesh(new THREE.SphereGeometry(.064,10,8),new THREE.MeshBasicMaterial({color:0x62714c}));g.add(m)}
    else{part(0,0,-.09,.064,.073,weapon===1?.21:.39,0x303139);part(0,-.045,.005,.058,.12,.069,0x15151b);part(0,.009,weapon===1?-.21:-.33,.038,.038,.13,0x19191e);if(weapon===2)part(0,-.064,-.115,.06,.14,.065,0x25252d)}
-   g.position.set(.218,1.22,-.5);hero.group.add(g);heldWeaponMesh=g
+   // Parent to the animated right hand rather than the torso. Align the grip with the palm.
+   g.rotation.x=-PI/2;
+   if(weapon===3)g.position.set(0,-.324,-.025);else g.position.set(0,-.295,-.052);
+   hero.forearms[1].add(g);heldWeaponMesh=g
   }
  }
  if(weapon){hero.arms[1].rotation.x=1.36;hero.forearms[1].rotation.x=.22}
@@ -1971,7 +1974,7 @@ by('ticks').innerHTML=tickPath.join('');
 let carLabel='',lastSpeed=-1,initialHints=true;
 function refreshKeys(){
  let items=driving?(padMode?[['RT','Gas'],['LT','Brake / drift'],['X','Camera'],['B','Boost'],['Y','Exit car'],['View','Map']]:[['W A S D','Drive'],['Space','Handbrake'],['Shift','Boost'],['F','Exit car'],['M','Map']]):(padMode?[['LS','Move'],['RS','Look'],['A','Jump'],['B','Sprint'],['Y','Enter']]:[['W A S D','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['F','Enter car']]);
- if(!driving)items.push(padMode?['RB / RT','Wheel / Fire']:['Tab / G','Wheel / Fire']);
+ if(!driving){items.push(padMode?['L1 / RT','Wheel / Fire']:['Tab / G','Wheel / Fire']);if(padMode)items.push(['R1','Use marker'])}
  document.body.classList.toggle('controller',padMode);
  by('keys').innerHTML=items.map(([k,v])=>'<div>'+labelKey(k)+v+'</div>').join('');
  by('weaponHud').hidden=!!driving;by('weaponBtn').textContent=weaponNames[weapon]+' · Wheel';by('dash').hidden=!driving;by('keys').style.opacity=1;initialHints=true;
@@ -2258,7 +2261,7 @@ function show(view){
     '<div id="plateKeys" hidden>'+[...plateKeys].map(letter=>button(letter,'type'+letter)).join('')+'</div>'+
     actions('<button class="primary" id="plateSave" data-do="plateSave">Drive</button>',button(save.plate?'Cancel':'Skip','resume'));
  }else if(mode==='pause'){
- const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Use marker','E','LB (L1)'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','RB'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
+ const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 (LB)'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
  html='<h2>Nocturnal’s Arcade</h2><h1>Paused</h1><p id="playerDisplay"></p><p>'+save.claimed.length+'/20 cash stashes &nbsp; · &nbsp; '+save.jobs.reduce((a,b)=>a+b,0)+' jobs completed</p>'+
  actions(button('Resume','resume',true),button('City map','map'),button('Recover car','reset'))+
  '<div class="guide">'+mapping.map((r,i)=>r.map(t=>i?'<span>'+t+'</span>':'<b>'+t+'</b>').join('')).join('')+'</div>'+
@@ -2455,7 +2458,7 @@ function readInput(dt){
   }
   navDir=dir;
   if(mode==='map'&&!job&&(axis(2)||axis(3)))panMarker(axis(2),axis(3),dt);
-  if(tap(1))show('');
+  if(tap(1)||(mode==='wheel'&&tap(4)))show('');
   else if(tap(0)){
    if(mode==='map'&&mapCursor)placeMarker({...mapCursor});
    else selectButton(0)?.click()
@@ -2463,8 +2466,8 @@ function readInput(dt){
  }else if(gp&&!mode){
   if(tap(3))action('KeyF');
   else if(tap(2))action('KeyC');
-  else if(tap(4))action('KeyE');
-  else if(tap(5)&&!driving)action('Tab');
+  else if(tap(4))action(driving?'KeyE':'Tab');
+  else if(tap(5)&&!driving)action('KeyE');
   else if(tap(13))action('KeyR');
   else if(tap(0)&&!preventHeld)action('Space');
   if(axis(3)){pitch=clamp(pitch+axis(3)*dt,-.118,.52);orbitTime=1.5}
