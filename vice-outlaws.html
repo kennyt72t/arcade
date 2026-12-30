@@ -208,7 +208,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
   <button id="audioBtn" class="icon" aria-label="Toggle sound" title="Toggle sound (V)"><svg><use href="#speaker"/></svg></button>
   <button id="pauseBtn" class="icon" aria-label="Pause and controls" title="Pause and controls (Esc)"><svg><use href="#pause"/></svg></button>
  </div>
- <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Fly Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><small>v1.40</small></div>
+ <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><small>v1.41</small></div>
  <div id="gameInfo" hidden></div>
  <div id="target" hidden><div><b><svg><use href="#flag"/></svg></b></div><span></span><i></i></div>
  <div id="nearby" hidden></div>
@@ -3265,8 +3265,12 @@ function launchHoverAtPad(quick){
  if(padCarBlocked()){inform('Move the car off the Aero Manta landing pad first',3);return}
  if(quick){show('');if(driving){lastCar=driving;driving.v=driving.drift=driving.steer=0;resetTires(driving);syncCar(driving,0);driving=null}}
  hover.x=hoverPad.x;hover.z=hoverPad.z;hover.a=hoverPad.a;hover.alt=hoverPad.alt;hover.v=hover.bank=hover.pitch=0;hover.turbo=false;syncHover();
- if(quick){feet.x=hover.x+cos(hover.a)*2.18;feet.z=hover.z+sin(hover.a)*2.18;feet.y=feet.v=feet.vy=0;hero.group.visible=true}
- startHoverMount(quick);
+ if(quick){
+  // A shortcut request boards immediately; physical walk-up mounting retains its animation.
+  feet.x=hover.x;feet.z=hover.z;feet.y=hover.alt-ground(hover.x,hover.z)+.28;feet.v=feet.vy=0;feet.a=hover.a;feet.fall=null;hero.group.visible=true;
+  beginHoverRide();return
+ }
+ startHoverMount(false);
  }
  async function requestHoverLaunch(quick){
   if(!mp||mpPadRequest)return;
@@ -3274,7 +3278,7 @@ function launchHoverAtPad(quick){
   const active=mp;mpPadRequest=active;updateMpHoverPad();
   try{
    await mpRequest('/launchHover',{room:active.room,token:active.token});
-   if(mp!==active||hoverRiding||hoverMount||job||heat||ferrisRide||vehicleAnim||(!quick&&(driving||!nearHoverPadPickup())))return;
+   if(mp!==active||hoverRiding||hoverMount||job||heat||ferrisRide||vehicleAnim||feet.fall||(!quick&&(driving||!nearHoverPadPickup())))return;
    active.padFree=false;launchHoverAtPad(quick);
   }catch(e){if(mp===active)inform(e.message||'Landing pad unavailable',3)}
   finally{if(mpPadRequest===active)mpPadRequest=null;updateMpHoverPad()}
@@ -3307,7 +3311,7 @@ function menuAction(a){
  if(a==='clear'){setWay(null);show('')}
  if(a==='sound'){toggleSound();show('pause')}
  if(a==='full'){try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{show('');inform('Fullscreen unavailable in this browser')})}catch{show('');inform('Fullscreen unavailable in this browser')}}
- if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=40':'https://nocturnalkens80s-arcade.onrender.com/');return}
+ if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=41':'https://nocturnalkens80s-arcade.onrender.com/');return}
  if(a.startsWith('route')){setWay(sites[Number(a.slice(5))]);show('')}
  if(a==='repair'){if(repairVehicle(driving))show('garage');return}
  if(a==='tune'&&!save.tuned&&save.cash>=5000){save.tuned=true;spend(-5000);show('garage');beep(586,.16)}
