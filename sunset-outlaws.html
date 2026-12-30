@@ -467,8 +467,9 @@ function renderWorld(pos,time){
 </script>
 <script>'use strict';
 const WEST=-720,NORTH=-480,SOUTH=480,STEP=120,SEA=72;
-const layers=[],roads=[],simpleTrees=[],rects=[],poles=[],parks=[],details=[],trees=[],banners=new Map(),spots=[];
+const layers=[],roads=[],simpleTrees=[],rects=[],footRects=[],poles=[],parks=[],details=[],trees=[],banners=new Map(),spots=[];
 function place(x,z,w,l,h=6){rects.push({x,z,w:w/2,l:l/2,h})}
+function placeFoot(x,z,w,l){footRects.push({x,z,w:w/2,l:l/2})}
 function sign(label,x,y,z,w,h,a,fg,bg,font='sans-serif',vertical=false){
  let id=banners.get(label);
  if(id===undefined){
@@ -591,6 +592,7 @@ function palm(x,z,s=1,solid=true){
  if(solid)poles.push({x,z,r:.27*s});
 }
 function bush(x,z,r=1){
+ placeFoot(x,z,r*1.5,r*1.5);
  let c=pick([0x388655,0x2c6751,0x597e39,0x388356]);
  for(let i=0;i<13;i++){
   let a=i*2.4,ee=rnd(.3,1.1)*r;
@@ -630,10 +632,11 @@ function street(x,z,vertical){
   for(let j=-8.6;j<=8.6;j+=1.43)line(j,48.7*s,.71,2.6,0xffefd9)
  }
 }
-let farBlock,shopRoof;
+let farBlock,shopRoof,shopLayout;
 function makeClothingShop(x,z){
  // Street-facing doorway with no collision across the opening.
  const w=36,l=34,wall=1;
+ shopLayout={x,z,w,l,ceiling:4.69,clerkX:x-15,clerkZ:z};
  box(x,.18,z,w,.12,l,0x9e6b95);
  for(const [dx,dz,W,L] of [[-17.5,0,wall,l],[0,-16.5,w,wall],[0,16.5,w,wall],[17.5,-10,wall,14],[17.5,10,wall,14]]){
   box(x+dx,2.35,z+dz,W,4.7,L,0x934d83);place(x+dx,z+dz,W,L,4.7)
@@ -645,14 +648,21 @@ function makeClothingShop(x,z){
   box(x+17.9,.38,z+side*8.2,1.25,.5,9.3,0xfa78ad);
   for(let k=0;k<4;k++){
    let xx=x-10+k*5,zz=z+side*11;
+   placeFoot(xx,zz,4.1,.82);
    box(xx,1.04,zz,.075,2.05,.075,0xffd3dd);
    beam([xx-2,1.93,zz],[xx+2,1.93,zz],.045,0xc6c0d5);
    for(let j=-2;j<=2;j++)box(xx+j*.68,1.35,zz,.52,.86,.3,[0xff799a,0x17bdb9,0xf4c950,0x344c9a,0xeee4db][j+2]);
   }
  }
- box(x-12,.69,z,2.5,1.3,4.4,0x473450);
+ box(x-12,.69,z,2.5,1.3,4.4,0x473450);placeFoot(x-12,z,2.5,4.4);
+ box(x-12,1.36,z,2.64,.12,4.55,0x674b6c);
+ box(x-12.25,1.53,z-1.05,.68,.24,.57,0x272438);box(x-12.42,1.76,z-1.05,.16,.36,.62,0x29273a);
+ placeFoot(shopLayout.clerkX,z,.66,.66);
  sign('FITTING ROOM',x-16.94,2.9,z,8,1,PI/2,'#fff','#673165');
- const old=B;B=new Batch();box(x,4.84,z,w+.45,.3,l+.45,0xf7b2c8);shopRoof=B.mesh(dynamic);B=old;
+ const old=B;B=new Batch();box(x,4.84,z,w+.45,.3,l+.45,0xf7b2c8);
+ box(x,4.66,z,w-.5,.11,l-.5,0xddc1d5);
+ for(let dz of [-10,0,10])for(let dx of [-11,0,11]){box(x+dx,4.49,z+dz,3.6,.19,.72,0x6a567e);box(x+dx,4.36,z+dz,3.38,.08,.6,0xfff5d2,8)}
+ shopRoof=B.mesh(fixed);B=old;
  const prev=B;B=farBlock;box(x,2.3,z,w,4.6,l,0x934d83);B=prev
 }
 function block(x,z){
@@ -699,7 +709,7 @@ function block(x,z){
     if(rnd()<.38)bush(xx,zz-1.7,1.12)
    }else {
     palm(xx,zz,rnd(.97,1.35));
-    box(xx,.35,zz,1.8,.46,6,0xc88f84);bush(xx,zz-1,1.32);bush(xx,zz+1,1.24)
+    box(xx,.35,zz,1.8,.46,6,0xc88f84);placeFoot(xx,zz,1.8,6);bush(xx,zz-1,1.32);bush(xx,zz+1,1.24)
    }
    if(rnd()<.56)palm(x+j,z+47.2*side,rnd(.64,1.12))
   }
@@ -720,7 +730,7 @@ function beach(z){
   if(rnd()<.6)palm(rnd(22,30),zz+4,rnd(.69,1.18));
   if(rnd()<.55){
    let x=rnd(36,59);
-   beam([x,0,zz],[x,2.5,zz],.054,0x6b4b4b,5);
+   beam([x,0,zz],[x,2.5,zz],.054,0x6b4b4b,5);placeFoot(x,zz,.15,.15);
    let c=pick([0xff6550,0x10c1cc,0xffbd18,0xef4980]);
    for(let j=0;j<10;j++){
     let p=n=>[x+cos(n*TAU/10)*2.14,1.95,zz+sin(n*TAU/10)*2.14];
@@ -731,7 +741,7 @@ function beach(z){
  }
  for(let i=-60;i<60;i+=6){
   if(abs((i+z)-round((i+z)/120)*120)<10||abs(i+z+115)<10)continue;
-  box(16.23,.52,z+i,.28,1,.28,0xe8c09b);
+  box(16.23,.52,z+i,.28,1,.28,0xe8c09b);placeFoot(16.23,z+i+3,.28,6.28);
   for(let h of [.5,.93])box(16.23,h,z+i+3,.105,.092,6.02,0xffdeb8)
  }
  for(let n of [-38,18])lamp(10.34,z+n,-1);
@@ -750,10 +760,10 @@ function landscape(){
   slab(x,-.294,z,rnd(.28,2.3),rnd(.3,5.6),0xfff6da,8);
  }
  for(let s of [-1,1]){
-  box(-331,.2,493*s,810,.8,1.5,0xe6ad91);
+  box(-331,.2,493*s,810,.8,1.5,0xe6ad91);placeFoot(-331,493*s,810,1.5);
   for(let j=-729;j<69;j+=10)box(j,.69,493*s,2,.22,.41,0xf55141);
  }
- box(-733,.18,0,1.6,.72,988,0xe7ac8f);
+ box(-733,.18,0,1.6,.72,988,0xe7ac8f);placeFoot(-733,0,1.6,988);
  B.mesh(fixed);
  for(let z=NORTH+60;z<SOUTH;z+=STEP){
   beach(z);for(let x=WEST+60;x<0;x+=STEP)block(x,z)
@@ -798,7 +808,7 @@ function landscape(){
  // Pier and observation wheel off the northern beach.
  box(110,.08,-115,80,.33,23,0xba7759,2);
  for(let i=0;i<=16;i++)for(let s of [-1,1])box(70+i*5,.15,-115+s*10.6,.51,2.4,.56,0x905345);
- for(let x of [103,107])for(let s of [-1,1])beam([x,0,-115+8*s],[x,24,-115],.52,0xd03a68);
+ for(let x of [103,107])for(let s of [-1,1]){beam([x,0,-115+8*s],[x,24,-115],.52,0xd03a68);placeFoot(x,-115+8*s,1.15,1.15)}
  let point=(i,r,x)=>[x,24+r*sin(i*TAU/32),-115+r*cos(i*TAU/32)];
  for(let i=0;i<32;i++){
   for(let x of [104,106]){
@@ -813,6 +823,7 @@ function landscape(){
 landscape();
 function onPier(x,z){return x>=69&&x<=148&&abs(z+115)<10.5}
 function ground(x,z){
+ if(shopLayout&&abs(x-shopLayout.x)<18&&abs(z-shopLayout.z)<17)return .24;
  if(onPier(x,z))return .251;
  if(x>16.3)return .027;
  if(x>9.5||x<0&&x>WEST&&abs(z)<480&&abs(x-round(x/120)*120)>9.5&&abs(z-round(z/120)*120)>9.5)return .143;
@@ -923,13 +934,13 @@ function shell(type,far=false){
   if(!far){
    band(-edge,edge,bottom+.004,bottom+.038,.015,rubber);
    band(-edge,edge,suv?.334:.296,suv?.35:.311,.014,suv?chrome:enamel(.74));
-   if(cop)band(-edge,edge,.395,.922,.006,0xe7eef4);
+   if(cop)band(-edge,edge,.395,.922,.022,0xe7eef4);
    // Door cuts and handles follow the curved door skin.
    let dividers=coupe?[-.965,.69]:[-.965,.124,.964];
    for(let z of dividers){
     surface(1,9,(u,v)=>{
      let y=mix(suv?.36:.303,h+.001,v);
-     return sideAt(z+.011*u+.065*(1-v)**4,y,.012)
+     return sideAt(z+.011*u+.065*(1-v)**4,y,cop?.035:.012)
     },cop?trim:enamel(.42),0)
    }
    for(let z of dividers.slice(1)){
@@ -938,8 +949,11 @@ function shell(type,far=false){
     pod(side*(x+.032),y+.008,z-.17,.01,.012,.084,coupe?enamel(.8):chrome,0,10,4)
    }
    if(gt)for(let j=0;j<4;j++)band(.335+j*.048,.838,.42+j*.058,.452+j*.058,.018,dark);
-   if(!coupe)band(-edge,edge,.525,.559,.021,cop?0x26335b:trim);
-   if(cop)pod(side*(flank(-.36,.625)+.024),.625,-.36,.018,.147,.133,0xeab653,0,10,6)
+   if(!coupe)band(-edge,edge,.525,.559,cop?.039:.021,cop?0x26335b:trim);
+   if(cop){
+    sign('SUNSET POLICE VICE',side*1.027,.713,0,1.82,.245,side*PI/2,'#182641','#e7eef4');
+    pod(side*(flank(-.55,.454)+.039),.454,-.55,.018,.059,.063,0xeab653,0,10,6)
+   }
   }
  }
  // The nose and rear share the same compound curve as the body.
@@ -1267,14 +1281,15 @@ function forms(rows,color,steps=12){
   }
  }
 }
-function person(player=false,outfit=0,gender='female',officer=false){
- const female=player&&gender!=='male';
+function person(player=false,outfit=0,gender='female',officer=false,clerk=false){
+ const female=player&&gender!=='male',underwear=player&&outfit===5;
  let group=new THREE.Group(),arms=[],legs=[],forearms=[],shins=[];
- const skin=player?0xeab78c:pick([0x92583e,0xd69765,0xf5bd97,0x714530]),shirt=officer?0x253e65:player?[0x10c4b9,0xe84d96,0x252240,0xf3c8a5,0x386ed4][outfit]||0x10c4b9:pick([0xfce8c1,0xeb5451,0xff85b9,0x27213b,0x3162bf,0x36af89,0xffb125]),pants=officer?0x172942:player?[0x262239,0x40314a,0xe3e7ef,0x8d5749,0x263b74][outfit]||0x262239:pick([0x385172,0x362b3f,0xffdfc5]),hair=player?(female?0xf5c55c:0x342526):pick([0x342232,0x492b22,0x221828]);
+ const skin=player?0xeab78c:pick([0x92583e,0xd69765,0xf5bd97,0x714530]),shirt=clerk?0x9854ac:officer?0x253e65:underwear?0x303b59:player?[0x10c4b9,0xe84d96,0x252240,0xf3c8a5,0x386ed4][outfit]||0x10c4b9:pick([0xfce8c1,0xeb5451,0xff85b9,0x27213b,0x3162bf,0x36af89,0xffb125]),pants=clerk?0x292745:officer?0x172942:underwear?0x303b59:player?[0x262239,0x40314a,0xe3e7ef,0x8d5749,0x263b74][outfit]||0x262239:pick([0x385172,0x362b3f,0xffdfc5]),hair=player?(female?0xf5c55c:0x342526):pick([0x342232,0x492b22,0x221828]);
  const n=player?22:10,detail=player?14:8;
  B=new Batch();
  forms([[.785,.08,.075],[.844,.179,.126],[.921,.192,.128],[1.01,.176,.117]],pants,n);
- forms(female?[[.906,.188,.129],[.932,.21,.143],[1.035,.155,.119],[1.143,.163,.129],[1.288,.208,.171,0,-.026],[1.368,.202,.125],[1.41,.184,.106],[1.442,.103,.093],[1.443,.067,.075]]:[[.906,.178,.126],[.932,.205,.144],[1.035,.187,.132],[1.143,.196,.142],[1.288,.239,.153,0,-.009],[1.368,.242,.13],[1.41,.217,.111],[1.442,.103,.093],[1.443,.067,.075]],shirt,n);
+ const torso=female?[[.906,.188,.129],[.932,.21,.143],[1.035,.155,.119],[1.143,.163,.129],[1.288,.208,.171,0,-.026],[1.368,.202,.125],[1.41,.184,.106],[1.442,.103,.093],[1.443,.067,.075]]:[[.906,.178,.126],[.932,.205,.144],[1.035,.187,.132],[1.143,.196,.142],[1.288,.239,.153,0,-.009],[1.368,.242,.13],[1.41,.217,.111],[1.442,.103,.093],[1.443,.067,.075]];
+ if(underwear&&female){forms([...torso.slice(0,4),[1.18,.174,.148]],skin,n);forms([[1.18,.174,.148],...torso.slice(4)],shirt,n)}else forms(torso,underwear?skin:shirt,n);
  forms([[1.394,.09,.087],[1.478,.072,.081],[1.548,.089,.086]],skin,detail);
  forms([[1.49,.051,.069,0,-.032],[1.516,.094,.106,0,-.03],[1.563,.121,.132,0,-.014],[1.632,.144,.144],[1.72,.142,.152],[1.775,.116,.137],[1.815,.066,.079],[1.83,.008,.008]],skin,n);
  pod(0,1.606,-.143,.024,.034,.027,skin,0,detail,5);
@@ -1299,6 +1314,7 @@ function person(player=false,outfit=0,gender='female',officer=false){
   pod(0,1.617,.119,.14,.213,.104,hair,0,10,6);
   pod(0,1.797,.139,.098,.099,.089,hair,0,9,6);
  }
+ if(clerk)pod(-.105,1.28,-.149,.045,.026,.013,0xcdf9e9,0,8,5);
  if(officer){
   // Navy uniform, bright badge, duty belt and peaked cap.
   pod(-.096,1.291,-.146,.035,.041,.014,0xe7c766,0,8,5);
@@ -1310,7 +1326,7 @@ function person(player=false,outfit=0,gender='female',officer=false){
  for(let s of [-1,1]){
   B=new Batch();
   forms([[-.31,.056,.061,.028*s],[-.224,.076,.074,s*.023],[-.12,.077,.078,.017*s],[-.04,.068,.069]],skin,detail);
-  forms([[-.189,.089,.096,s*.025],[-.15,.092,.102,s*.021],[-.05,.096,.104],[.009,.087,.095],[.054,.062,.068], [.067,.013,.022]],shirt,detail);
+  forms([[-.189,.089,.096,s*.025],[-.15,.092,.102,s*.021],[-.05,.096,.104],[.009,.087,.095],[.054,.062,.068], [.067,.013,.022]],underwear?skin:shirt,detail);
   let arm=B.mesh(group);arm.position.set(s*(player&&!female?.245:.218),1.337,0);arms.push(arm);
   B=new Batch();
   forms([[-.262,.041,.042],[-.179,.047,.052],[-.087,.065,.065],[-.021,.062,.063],[.035,.037,.04]],skin,detail);
@@ -1318,11 +1334,11 @@ function person(player=false,outfit=0,gender='female',officer=false){
   pod(-s*.029,-.278,-.047,.02,.042,.022,skin,0,8,5);
   let forearm=B.mesh(arm);forearm.position.set(.028*s,-.284,0);forearms.push(forearm);
   B=new Batch();
-  forms([[-.446,.067,.072],[-.395,.082,.089],[-.28,.089,.092],[-.109,.104,.115],[0,.111,.122],[.066,.08,.097]],pants,detail);
+  if(underwear){forms([[-.446,.067,.072],[-.395,.082,.089],[-.28,.089,.092],[-.17,.098,.104]],skin,detail);forms([[-.17,.101,.107],[-.109,.104,.115],[0,.111,.122],[.066,.08,.097]],pants,detail)}else forms([[-.446,.067,.072],[-.395,.082,.089],[-.28,.089,.092],[-.109,.104,.115],[0,.111,.122],[.066,.08,.097]],pants,detail);
   let leg=B.mesh(group);leg.position.set(s*.099,.883,0);legs.push(leg);
   B=new Batch();
-  forms([[-.382,.065,.068],[-.29,.062,.071],[-.14,.081,.091,0,.009],[-.041,.082,.086],[.04,.075,.08]],pants,detail);
-  let shoe=player?0xffefd7:dark;
+  forms([[-.382,.065,.068],[-.29,.062,.071],[-.14,.081,.091,0,.009],[-.041,.082,.086],[.04,.075,.08]],underwear?skin:pants,detail);
+  let shoe=underwear?skin:player?0xffefd7:dark;
   forms([[-.47,.056,.105,0,-.056],[-.456,.081,.145,0,-.055],[-.42,.085,.154,0,-.054],[-.392,.081,.149,0,-.051],[-.369,.075,.115,0,-.027],[-.33,.064,.078]],shoe,detail);
   let shin=B.mesh(leg);shin.position.y=-.404;shins.push(shin)
  }
@@ -1358,7 +1374,7 @@ const sites=[
  {x:-17,z:277,name:'Sunset Style Clothing',icon:'shirt',color:'#e34cb7',clothing:true}
 ];
 const cars=[],walkers=[],loot=[],police=[],officers=[];
-const outfits=['Beach casual','Pink streetwear','Night racer','Sunset tan','Blue denim'];
+const outfits=['Beach casual','Pink streetwear','Night racer','Sunset tan','Blue denim','Remove outfit (underwear)'];
 const weaponNames=['Unarmed','Pistol','Machine gun','Grenades'];let weapon=0,fireWait=0;
 const insideShop=p=>p.x>-54&&p.x<-19&&abs(p.z-277)<16;
 let hero=person(true,save.outfit||0,save.gender);
@@ -1441,6 +1457,8 @@ function populate(){
  stash.forEach(([x,z],id)=>{if(!save.claimed.includes(id)){let mesh=coin.clone();dynamic.add(mesh);loot.push({x,z,id,mesh})}});
 }
 populate();
+const shopWorker=person(false,0,'male',false,true);
+walk(shopWorker,shopLayout.clerkX,shopLayout.clerkZ,PI/2,0,0);
 let gpsRing=new THREE.Mesh(new THREE.RingGeometry(3.21,3.52,48),new THREE.MeshBasicMaterial({color:0xff3478,side:THREE.DoubleSide,transparent:true,opacity:.91,depthWrite:false}));
 gpsRing.rotation.x=-PI/2;dynamic.add(gpsRing);
 const target=()=>{
@@ -1478,9 +1496,9 @@ function switchCar(){
   let v=driving;resetTires(v);v.v=0;v.steer=0;lastCar=v;syncCar(v,0);
   for(let s of [-1,1]){
    feet.x=v.x+s*cos(v.a)*1.96;feet.z=v.z+s*sin(v.a)*1.96;
-   if(!blocked(feet.x,feet.z,.39))break
+   if(!footStaticBlocked(feet.x,feet.z,.39))break
   }
-  feet.a=v.a;feet.v=feet.y=feet.vy=0;camA=v.a;driving=null;hero.group.visible=true;
+  feet.a=v.a;feet.v=feet.y=feet.vy=0;camA=v.a;driving=null;unstickFoot(feet);hero.group.visible=true;
  }else{
   let v=nearestCar();
   if(!v){inform('Move closer to a car');return}
@@ -1499,6 +1517,33 @@ function nearestCar(){
 }
 function blocked(x,z,r){
  return rects.some(b=>abs(x-b.x)<b.w+r&&abs(z-b.z)<b.l+r)||poles.some(p=>hypot(p.x-x,p.z-z)<r+p.r)
+}
+function footStaticBlocked(x,z,r){
+ return blocked(x,z,r)||footRects.some(b=>abs(x-b.x)<b.w+r&&abs(z-b.z)<b.l+r);
+}
+function footBlocked(x,z,r=.33){
+ if(x<WEST-12+r||z<NORTH-12+r||z>SOUTH+12-r||x>(onPier(x,z)?147:71)-r||footStaticBlocked(x,z,r))return true;
+ for(let v of [...cars,...police.filter(c=>c.model.visible)]){
+  if(abs(x-v.x)>4||abs(z-v.z)>4)continue;
+  const dx=x-v.x,dz=z-v.z,across=dx*cos(v.a)+dz*sin(v.a),along=-dx*sin(v.a)+dz*cos(v.a);
+  if(abs(across)<shapes[v.type][0]+r&&abs(along)<2.52+r)return true;
+ }
+ return false;
+}
+// Small swept steps prevent tunneling; separate axes permit sliding along walls.
+function moveFoot(p,dx,dz){
+ const count=max(1,Math.ceil(hypot(dx,dz)/.12));dx/=count;dz/=count;
+ for(let i=0;i<count;i++){
+  if(!footBlocked(p.x+dx,p.z))p.x+=dx;
+  if(!footBlocked(p.x,p.z+dz))p.z+=dz;
+ }
+}
+function unstickFoot(p){
+ if(!footBlocked(p.x,p.z))return;
+ for(let d=.12;d<=2.4;d+=.12)for(let i=0;i<16;i++){
+  const x=p.x+cos(i*TAU/16)*d,z=p.z+sin(i*TAU/16)*d;
+  if(!footBlocked(x,z)){p.x=x;p.z=z;return}
+ }
 }
 function safePosition(){
  let p=focus(),spot=projectRoad(p);
@@ -1771,24 +1816,16 @@ function onFoot(dt,input){
  let p=feet;camA+=input.look*dt*2.65;let u=input.turn,v=input.gas-input.brake,t=hypot(u,v);
  if(t>.05){let ang=camA+atan2(u,v);p.a=wrap(p.a+wrap(ang-p.a)*min(1,dt*16))}
  p.v=mix(p.v,min(1,t)*(input.boost?9.87:5.2),1-Math.exp(-dt*15));
- p.x+=sin(p.a)*p.v*dt;p.z-=cos(p.a)*p.v*dt;
+ unstickFoot(p);moveFoot(p,sin(p.a)*p.v*dt,-cos(p.a)*p.v*dt);
  p.vy-=17*dt;p.y=max(0,p.y+p.vy*dt);if(!p.y)p.vy=0;
- bump(p,p.x,p.z,.33);
- for(let o of cars){
-  if(dist(p,o)>3.2)continue;
-  let dx=p.x-o.x,dz=p.z-o.z,x=dx*cos(o.a)+dz*sin(o.a),z=-dx*sin(o.a)+dz*cos(o.a);
-  if(abs(z)<2.58&&abs(x)<1.36){
-    let corr=(x<0?-1.36:1.36)-x;p.x+=cos(o.a)*corr;p.z+=sin(o.a)*corr;
-    if(o.ai)o.stun=.89;
-  }
- }
+ for(let o of cars)if(o.ai&&dist(p,o)<3.2)o.stun=.89;
  if(input.fire&&t<.1)p.a=camA;
  walk(hero,p.x,p.z,p.a,p.v,dt,p.y);
  updateHeldWeapon();
 }
 function updateCity(dt){
  followPlate();
- let p=focus();if(shopRoof)shopRoof.visible=!(!driving&&insideShop(p));
+ let p=focus();if(shopRoof)shopRoof.visible=true;shopWorker.group.visible=dist(p,{x:shopLayout.clerkX,z:shopLayout.clerkZ})<80;
  for(let v of cars){
   if(v===driving){v.proxy.visible=false;v.model.visible=true;continue}
   if(v.wreck){v.proxy.visible=false;v.model.visible=dist(v,p)<140;continue}
@@ -1968,7 +2005,7 @@ function events(dt){
 }
 function interact(){
  if(!near||mode)return;
- if(near.clothing){if(driving){inform('Exit your car to enter the store');return}if(!insideShop(feet)){feet.x=-23;feet.z=277;feet.v=0;walk(hero,feet.x,feet.z,feet.a,0,0);if(shopRoof)shopRoof.visible=false}show('clothing');return}
+ if(near.clothing){if(driving){inform('Exit your car to enter the store');return}if(!insideShop(feet)){feet.x=-23;feet.z=277;feet.v=0;walk(hero,feet.x,feet.z,feet.a,0,0);if(shopRoof)shopRoof.visible=true}show('clothing');return}
  if(!driving){inform('Get in a car first');return}
  if(heat){inform('Lose the police first');return}
  resetTires(driving);driving.v=driving.drift=driving.steer=0;syncCar(driving,0);
@@ -2003,6 +2040,7 @@ function cameraUpdate(dt,input){
    height=mix(h,height,clip)+max(0,1-clip)*2;
    down=atan2(height-(driving?1.35:1.44),clip*l)-.035
  }
+ if(!driving&&insideShop(p)){height=min(height,3.85-p.y*.63);down=atan2(height-1.44,max(.2,clip*l))-.035}
  let j=shake;
  camera.position.set(p.x+dx*clip+rnd(-j,j),height+ground(p.x,p.z)+(driving?0:p.y*.63)+rnd(-j,j),p.z+dz*clip);
  camera.rotation.order='YXZ';
