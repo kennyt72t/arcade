@@ -762,14 +762,16 @@ function buildCoaster(){
   placeFoot(87,z,.72,.72);
  }
  box(87,4.9,-115,.48,1.85,12.25,0x681e49);
- sign('Vomit Claus',86.74,4.9,-115,12,1.72,PI/2,'#fff3a6','#6a194c','script');
- sign('Vomit Claus',87.26,4.9,-115,12,1.72,-PI/2,'#fff3a6','#6a194c','script');
+ sign('Vomit Comet',86.74,4.9,-115,12,1.72,-PI/2,'#fff3a6','#6a194c','script');
+ sign('Vomit Comet',87.26,4.9,-115,12,1.72,PI/2,'#fff3a6','#6a194c','script');
  for(let z=-119.5;z<=-110.5;z+=1.5){box(86.68,5.91,z,.21,.21,.21,0xffcf59,8)}
  // Painted boarding pad and a station connected to the pier.
  slab(85,.268,-115,7,7,0xe5b55b,8);slab(109,.27,-100.5,8,5,0xe5b55b,8);
  for(let x of [107,111])for(let z of [-103,-98]){box(x,1.5,z,.16,2.5,.16,0x8e4168)}
  box(109,2.85,-100.5,5.8,.28,6.8,0xce4f6e);box(109,3.08,-100.5,6,.18,7,0xffc752);
- sign('BOARD HERE',109,2.95,-104.02,5.5,.65,0,'#fff6d1','#772945');
+ box(109,3.15,-104.02,5.9,.85,.22,0x772945);
+ sign('Vomit Comet',109,3.15,-104.145,5.7,.77,PI,'#fff3a6','#6a194c','script');
+ sign('Vomit Comet',109,3.15,-103.895,5.7,.77,0,'#fff3a6','#6a194c','script');
  // Two true vertical corkscrew-free loops, offset laterally so the return
  // rails never occupy the same space. The long descent is on the east side.
  const pts=[[109,1.6,-99],[106,1.7,-93],[105,2,-87]].map(p=>new V(...p));
@@ -812,9 +814,9 @@ function buildCoaster(){
  B.mesh(fixed);
  for(let j=0;j<4;j++){
   let car=new THREE.Group(),col=[0xed446c,0xffbd44,0x1acfc4,0x8862e6][j];dynamic.add(car);B=new Batch();
-  box(0,.50,0,1.85,.42,2.65,col);box(0,.93,.82,1.8,.8,.26,col);box(0,.8,-1.15,1.8,.42,.26,col);
+  box(0,.50,0,1.85,.42,2.65,col);box(0,1.15,.82,1.8,1.03,.26,col);box(0,.8,-1.15,1.8,.42,.26,col);
   for(let s of [-1,1]){box(s*.85,.85,0,.16,.58,2.3,col);for(let z of [-.8,.8])rod([s*.93,.16,z],[s*1.02,.16,z],.28,.28,0x26223b,10)}
-  box(0,.69,.21,1.3,.24,.78,0x302742);beam([-.73,1.19,-.49],[.73,1.19,-.49],.065,0xffe5bb,8);
+  box(0,.98,.32,1.3,.24,.78,0x302742);box(0,.81,.32,1.18,.2,.67,0x302742);for(let s of [-1,1])beam([s*.73,.92,-.20],[s*.73,1.41,-.20],.06,0xffe5bb,8);beam([-.73,1.41,-.20],[.73,1.41,-.20],.065,0xffe5bb,8);
   B.mesh(car);coaster.train.push(car);
  }
  positionCoaster();
@@ -1598,7 +1600,7 @@ const sites=[
  {x:-603,z:-356,name:'Hills Garage',icon:'garage',color:'#16c4b9'},
  {x:-17,z:277,name:'Sunset Style Clothing',icon:'shirt',color:'#e34cb7',clothing:true},
  {x:ferris.boardX,z:ferris.boardZ,name:'Sol Pier Ferris Wheel',icon:'ferris',color:'#ffb243',ferris:true},
- {x:coaster.boardX,z:coaster.boardZ,name:'Vomit Claus Roller Coaster',icon:'coaster',color:'#e34cb7',coaster:true}
+ {x:coaster.boardX,z:coaster.boardZ,name:'Vomit Comet Roller Coaster',icon:'coaster',color:'#e34cb7',coaster:true}
 ];
 const cars=[],walkers=[],loot=[],police=[],officers=[];
 const remotePlayers=new Map(),MP_API='https://nocturnal-sunset-outlaws-multiplayer.onrender.com';
@@ -1748,18 +1750,20 @@ function finishVehicleAnimation(abort=false){
 }
 function rideNearby(){let a=dist(feet,{x:ferris.boardX,z:ferris.boardZ}),b=min(dist(feet,{x:coaster.boardX,z:coaster.boardZ}),dist(feet,{x:109,z:-100.5}));return b<9&&b<a?'coaster':a<9?'ferris':null}
 function toggleFerrisRide(forcedKind){
- if(ferrisRide){let r=ferrisRide.kind==='coaster'?coaster:ferris;ferrisRide=null;mpLocalRate=1;feet.x=r.boardX;feet.z=r.boardZ;feet.v=feet.y=feet.vy=0;walk(hero,feet.x,feet.z,feet.a,0,0);refreshKeys();inform('Back on Sol Pier');return}
+ if(ferrisRide){let r=ferrisRide.kind==='coaster'?coaster:ferris;ferrisRide=null;hero.group.visible=true;mpLocalRate=1;feet.x=r.boardX;feet.z=r.boardZ;feet.v=feet.y=feet.vy=0;walk(hero,feet.x,feet.z,feet.a,0,0);refreshKeys();inform('Back on Sol Pier');return}
  if(driving||vehicleAnim||mode)return;
  let kind=forcedKind||rideNearby();if(!kind)return;
  let used=new Set([...remotePlayers.values()].filter(p=>p.target.ride===kind).map(p=>p.target.seat)),index=0;
  if(kind==='coaster'){index=[0,1,2,3].find(i=>!used.has(i));if(index===undefined){inform('Coaster is full');return}if(!mp){coaster.distance=0;positionCoaster()}}
  else{let seats=ferris.cabins.map((c,i)=>({i,y:c.position.y})).filter(c=>!used.has(c.i)).sort((a,b)=>a.y-b.y);if(!seats.length)return;index=seats[0].i}
- ferrisRide={kind,index};feet.v=feet.vy=0;camA=PI/2;pitch=0;hero.group.visible=true;if(heldWeaponMesh)heldWeaponMesh.visible=false;
- updateFerris(0,{rideThrottle:0});refreshKeys();inform((kind==='coaster'?'Vomit Claus':'Ferris wheel')+' • Hold RT to accelerate')
+ ferrisRide={kind,index,firstPerson:false};feet.v=feet.vy=0;camA=PI/2;pitch=0;hero.group.visible=true;if(heldWeaponMesh)heldWeaponMesh.visible=false;
+ updateFerris(0,{rideThrottle:0});refreshKeys();inform((kind==='coaster'?'Vomit Comet':'Ferris wheel')+' • Hold RT to accelerate')
 }
 function seated(p){for(let i=0;i<2;i++){p.legs[i].rotation.x=PI/2;p.shins[i].rotation.x=-PI/2;p.arms[i].rotation.x=.6;p.forearms[i].rotation.x=.25}}
+function coasterSeated(p){seated(p);for(let i=0;i<2;i++){p.arms[i].rotation.x=.9;p.forearms[i].rotation.x=.45}if(p.torsoPivot)p.torsoPivot.rotation.x=0;}
+function toggleCoasterView(){if(ferrisRide?.kind!=='coaster')return;ferrisRide.firstPerson=!ferrisRide.firstPerson;camA=ferrisRide.firstPerson?0:PI/2;hero.group.visible=!ferrisRide.firstPerson;refreshKeys();inform(ferrisRide.firstPerson?'First-person view':'Third-person view',1.4)}
 function ridePose(kind,index){
- if(kind==='coaster'){const c=coaster.train[index];if(!c)return null;let p=new V(0,.78,.22).applyQuaternion(c.quaternion).add(c.position),d=new V(0,0,-1).applyQuaternion(c.quaternion);return {x:p.x,y:p.y,z:p.z,a:atan2(d.x,-d.z),quaternion:c.quaternion}}
+ if(kind==='coaster'){const c=coaster.train[index];if(!c)return null;let p=new V(0,.315,.32).applyQuaternion(c.quaternion).add(c.position),d=new V(0,0,-1).applyQuaternion(c.quaternion);return {x:p.x,y:p.y,z:p.z,a:atan2(d.x,-d.z),quaternion:c.quaternion}}
  const c=ferris.cabins[index]?.position;return c?{x:ferris.x,y:ferris.y+c.y-1.4,z:ferris.z+c.z-.7,a:PI}:null
 }
 function updateFerris(dt,input){
@@ -1770,7 +1774,7 @@ function updateFerris(dt,input){
  coaster.distance=(coaster.distance+dt*4.6*coaster.rate)%coaster.length;positionCoaster();
  if(!ferrisRide)return;
  const p=ridePose(ferrisRide.kind,ferrisRide.index);feet.x=p.x;feet.z=p.z;feet.y=p.y-ground(p.x,p.z);feet.a=p.a;feet.v=feet.vy=0;
- walk(hero,feet.x,feet.z,feet.a,0,0,feet.y);seated(hero);if(p.quaternion)hero.group.quaternion.copy(p.quaternion)
+ walk(hero,feet.x,feet.z,feet.a,0,0,feet.y);if(p.quaternion){coasterSeated(hero);hero.group.quaternion.copy(p.quaternion);hero.group.visible=!ferrisRide.firstPerson}else{seated(hero);hero.group.visible=true}
 }
 function switchCar(){
  if(mode||vehicleAnim)return;
@@ -2416,7 +2420,7 @@ function interact(){
 }
 function cameraUpdate(dt,input){
  camera.up.set(0,1,0);
- if(ferrisRide?.kind==='coaster'){const c=coaster.train[ferrisRide.index];camA+=input.look*dt*2.2;const offset=new V(sin(camA)*7,2.9,cos(camA)*7).applyQuaternion(c.quaternion);camera.position.copy(c.position).add(offset);camera.up.set(0,1,0).applyQuaternion(c.quaternion);camera.lookAt(c.position.clone().add(new V(0,1.5,-.9).applyQuaternion(c.quaternion)));camera.updateMatrixWorld();return}
+ if(ferrisRide?.kind==='coaster'){const c=coaster.train[ferrisRide.index];camA+=input.look*dt*2.2;camera.up.set(0,1,0).applyQuaternion(c.quaternion);if(ferrisRide.firstPerson){camA=clamp(camA,-1.45,1.45);camera.position.copy(c.position).add(new V(0,1.97,.12).applyQuaternion(c.quaternion));const forward=new V(sin(camA),0,-cos(camA)).applyQuaternion(c.quaternion);camera.lookAt(camera.position.clone().add(forward));}else{const offset=new V(sin(camA)*7,2.9,cos(camA)*7).applyQuaternion(c.quaternion);camera.position.copy(c.position).add(offset);camera.lookAt(c.position.clone().add(new V(0,1.45,-.5).applyQuaternion(c.quaternion)))}camera.updateMatrixWorld();return}
  if(ferrisRide){camA+=input.look*dt*2.2;const y=ground(feet.x,feet.z)+feet.y+1.4;camera.position.set(feet.x-sin(camA)*7.8,y+2.65,feet.z+cos(camA)*7.8);camera.lookAt(feet.x,y+.35,feet.z);camera.updateMatrixWorld();return}
  if(vehicleAnim){
   const a=vehicleAnim,v=a.v,p=doorPoint(v,a.side*5.2,3.8),target=doorPoint(v,a.side*.76,0),base=ground(v.x,v.z);
@@ -2480,6 +2484,7 @@ by('ticks').innerHTML=tickPath.join('');
 let carLabel='',lastSpeed=-1,initialHints=true;
 function refreshKeys(){
  let items=ferrisRide?(padMode?[['Y','Exit ride'],['RT','Speed 1–30×'],['RS','Look']]:[['F','Exit ride'],['W','Speed 30×'],['Drag','Look']]):driving?(padMode?[['RT','Gas'],['LT','Brake / drift'],['X','Camera'],['B','Boost'],['Y','Exit car'],['View','Map']]:[['W A S D','Drive'],['Space','Handbrake'],['Shift','Boost'],['F','Exit car'],['M','Map']]):(padMode?[['LS','Move'],['RS','Look'],['A','Jump'],['B','Sprint'],['Y','Enter']]:[['W A S D','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['F','Enter car']]);
+ if(ferrisRide?.kind==='coaster')items.push(padMode?['R1','Toggle view']:['C','Toggle view']);
  if(!driving&&!ferrisRide){items.push(padMode?['L1 / RT','Wheel / Fire']:['Tab / G','Wheel / Fire']);if(padMode)items.push(['R1','Use marker'])}
  document.body.classList.toggle('controller',padMode);
  by('keys').innerHTML=items.map(([k,v])=>'<div>'+labelKey(k)+v+'</div>').join('');
@@ -2487,7 +2492,7 @@ function refreshKeys(){
  by('keys').style.transition='opacity .4s';
  const pad=by('pad').children;
  [pad[0].textContent,pad[1].textContent,pad[2].textContent]=ferrisRide?['Exit','Speed','Look']:driving?['Exit','Boost','Drift']:['Enter','Sprint','Jump'];
- pad[3].hidden=pad[4].hidden=!driving;pad[1].dataset.key=ferrisRide?'KeyW':'ShiftLeft';pad[2].hidden=!!ferrisRide
+ pad[3].hidden=pad[4].hidden=!driving;pad[1].dataset.key=ferrisRide?'KeyW':'ShiftLeft';pad[2].hidden=!!ferrisRide&&ferrisRide.kind!=='coaster';pad[2].dataset.key=ferrisRide?.kind==='coaster'?'KeyC':'Space';if(ferrisRide?.kind==='coaster')pad[2].textContent=ferrisRide.firstPerson?'3rd person':'1st person'
 }
 function hud(){
  const p=focus();let mph=round(abs(p.v)*2.237);
@@ -2514,7 +2519,7 @@ function hud(){
  let prompt='',key='';
  if(near&&driving){prompt=near.name;key=padMode?'LB':'E'}
  if(ferrisRide){prompt='Exit '+(ferrisRide.kind==='coaster'?'roller coaster':'Ferris wheel');key=padMode?'Y':'F'}
- else if(!driving&&rideNearby()){prompt='Ride '+(rideNearby()==='coaster'?'Vomit Claus':'Ferris wheel');key=padMode?'Y':'F'}
+ else if(!driving&&rideNearby()){prompt='Ride '+(rideNearby()==='coaster'?'Vomit Comet':'Ferris wheel');key=padMode?'Y':'F'}
  else if(!driving&&near?.clothing){prompt=insideShop(p)?'Browse outfits':'Enter Sunset Style';key=padMode?'RB':'E'}
  else if(!driving){let v=nearestCar();if(v){prompt=v.occupiedPolice?'Pull officer out · Steal Patrol':'Enter '+models[v.type];key=padMode?'Y':'F'}}
  by('nearby').hidden=!prompt||!!vehicleAnim;
@@ -2769,7 +2774,7 @@ function updatePeers(dt){
   const t=q.target,ride=t.ride?ridePose(t.ride,t.seat):null,p=ride||t,k=dist(q,p)>25?1:min(1,dt*13);
   q.x=mix(q.x,p.x,k);q.z=mix(q.z,p.z,k);q.y=mix(q.y,p.y,k);q.a+=wrap(p.a-q.a)*k;
   const visible=dist(q,focus())<145;q.model.visible=visible;
-  if(q.avatar){walk(q.avatar,q.x,q.z,q.a,ride?0:abs(t.v),dt,q.y-ground(q.x,q.z));if(ride){seated(q.avatar);if(ride.quaternion){q.avatar.group.position.set(ride.x,ride.y,ride.z);q.avatar.group.quaternion.copy(ride.quaternion)}}}
+  if(q.avatar){walk(q.avatar,q.x,q.z,q.a,ride?0:abs(t.v),dt,q.y-ground(q.x,q.z));if(ride){seated(q.avatar);if(ride.quaternion){coasterSeated(q.avatar);q.avatar.group.position.set(ride.x,ride.y,ride.z);q.avatar.group.quaternion.copy(ride.quaternion)}}}
   else{q.model.position.set(q.x,q.y+.01,q.z);q.model.rotation.y=-q.a;q.spin-=t.v*dt/shapes[t.type][4];for(const w of q.model.children)if(w.name==='wheel')w.rotation.x=q.spin}
   const v=new V(q.x,q.y+(t.car?2.1:2.2),q.z).project(camera);
   const onscreen=visible&&v.z<1&&abs(v.x)<1&&abs(v.y)<1;q.label.hidden=!onscreen||!!mode;
@@ -2822,9 +2827,9 @@ function show(view){
     '<div id="plateKeys" hidden>'+[...plateKeys].map(letter=>button(letter,'type'+letter)).join('')+'</div>'+
     actions('<button class="primary" id="plateSave" data-do="plateSave">Drive</button>',button(startingCharacter?'Back':save.plate?'Cancel':'Skip','plateCancel'));
  }else if(mode==='pause'){
- const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Pier ride speed','W','RT (analog, 1–30×)'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
+ const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Pier ride speed','W','RT (analog, 1–30×)'],['Coaster view','C','R1'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
  html='<h2>Nocturnal’s Arcade</h2><h1>Paused</h1><p id="playerDisplay"></p><p>'+save.claimed.length+'/20 cash stashes &nbsp; · &nbsp; '+save.jobs.reduce((a,b)=>a+b,0)+' jobs completed</p>'+
- actions(button('Resume','resume',true),button('Multiplayer','multiplayer'),button('City map','map'),button('Recover car','reset'),button('Ride Vomit Claus','rideCoaster',false,!!job||!!heat||!!ferrisRide))+
+ actions(button('Resume','resume',true),button('Multiplayer','multiplayer'),button('City map','map'),button('Recover car','reset'),button('Ride Vomit Comet','rideCoaster',false,!!job||!!heat||!!ferrisRide))+
  '<div class="guide">'+mapping.map((r,i)=>r.map(t=>i?'<span>'+t+'</span>':'<b>'+t+'</b>').join('')).join('')+'</div>'+
  actions(button('Edit character','character'),button('Edit plate','plate'),button(save.mute?'Sound on':'Mute','sound'),button('Fullscreen','full'),(location.protocol==='file:'?'':'<a class="download" href="sunset-outlaws.html" download="Sunset-Outlaws.html">Save offline copy</a>'),button('Return to Arcade','arcade'),job?button('Cancel job','cancel'):'');
  }else if(mode==='map'){
@@ -2918,7 +2923,7 @@ function action(k){
   if(k==='Enter'&&document.activeElement.tagName!=='BUTTON')selectButton(0)?.click();
   return
  }
- if(ferrisRide){if(k==='KeyF')toggleFerrisRide();return}
+ if(ferrisRide){if(k==='KeyF')toggleFerrisRide();else if(k==='KeyC'&&ferrisRide.kind==='coaster')toggleCoasterView();return}
  if(k==='Tab'&&!driving){show('wheel');return}
  if(k==='KeyF')switchCar();
  if(k==='KeyE')interact();
@@ -3042,6 +3047,7 @@ function readInput(dt){
   if(tap(3))action('KeyF');
   else if(tap(2))action('KeyC');
   else if(tap(4))action(driving?'KeyE':'Tab');
+  else if(tap(5)&&ferrisRide?.kind==='coaster')toggleCoasterView();
   else if(tap(5)&&!driving)action('KeyE');
   else if(tap(13))action('KeyR');
   else if(tap(0)&&!preventHeld)action('Space');
