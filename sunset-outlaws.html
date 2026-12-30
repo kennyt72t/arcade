@@ -98,8 +98,8 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
 #stick b{display:block;width:46px;height:46px;border-radius:50%;background:#ffffff85;box-shadow:0 2px 7px #160a2680}
 #pad{right:15px;display:grid;grid-template-columns:repeat(3,54px);gap:7px;align-items:center;justify-items:end}
 #pad button{height:43px;width:53px;background:#201935a8;border:1.5px solid #fff9;border-radius:40%;font-size:16px}
-#pad button:nth-last-child(-n+2){width:57px;height:57px;border-radius:50%}
-#pad button:last-child{background:#0f8e86bf;grid-column:3}#pad button:nth-last-child(2){grid-column:2}
+#pad button:nth-child(4),#pad button:nth-child(5){width:57px;height:57px;border-radius:50%}
+#pad button:nth-child(5){background:#0f8e86bf;grid-column:3}#pad button:nth-child(4){grid-column:2}#pad button:nth-child(6){grid-column:1;grid-row:2;background:#9235adcc}#pad button[hidden]{display:none}
 #pad button.hold{background:#ff3679}
 #dash{bottom:138px;width:104px;height:90px;font-size:10px}#radar{bottom:140px;width:107px;height:107px}
 #nearby{bottom:27%;z-index:3}
@@ -205,7 +205,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
   <button id="audioBtn" class="icon" aria-label="Toggle sound" title="Toggle sound (V)"><svg><use href="#speaker"/></svg></button>
   <button id="pauseBtn" class="icon" aria-label="Pause and controls" title="Pause and controls (Esc)"><svg><use href="#pause"/></svg></button>
  </div>
- <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Fly Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><small>v1.28</small></div>
+ <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Fly Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><small>v1.29</small></div>
  <div id="gameInfo" hidden></div>
  <div id="target" hidden><div><b><svg><use href="#flag"/></svg></b></div><span></span><i></i></div>
  <div id="nearby" hidden></div>
@@ -244,7 +244,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
  <div id="keys"></div><div id="weaponHud" hidden><button id="weaponBtn">Weapons</button><button id="fireBtn">Fire</button></div>
  <div id="touch"><div id="stick"><b></b></div><div id="pad">
   <button data-key="KeyF">Exit</button><button data-key="ShiftLeft">Boost</button><button data-key="Space">Drift</button>
-  <button data-key="KeyS">Brake</button><button data-key="KeyW">Gas</button>
+  <button data-key="KeyS">Brake</button><button data-key="KeyW">Gas</button><button data-key="KeyB" hidden>Turbo</button>
  </div></div>
 </div>
 <div id="overlay" hidden>
@@ -526,7 +526,7 @@ const trims=[0x08d6d5,0xfc357d,0xffb33b,0xfc5654,0xfef0cd];
 function building(x,z,w,l,h,style,hero=false){
  let c=hero?0xffbb9f:pick(walls),g=hero?0x377c95:pick(glass),t=hero?0x11dccb:pick(trims);
  let tower=h>32,base=tower?g:c,fl=round((h-4)/3.35);
- place(x,z,w,l,h+1);
+ place(x,z,w,l,h+1);rects[rects.length-1].flightH=h+(tower&&style===1?16.3:tower?3.5:2.3);
  let old=B;B=farBlock;
  for(let j=0;j<4;j++){
   let ang=j*PI/2,u=j%2?l:w,v=j%2?w:l;
@@ -1606,10 +1606,10 @@ function walk(p,x,z,a,speed,dt,lift=0){
  p.group.rotation.order='YXZ';p.group.rotation.y=-a;p.group.rotation.x=0;p.group.rotation.z=.023*gait*cos(p.step);if(p.torsoPivot)p.torsoPivot.rotation.set(0,0,0);
  for(let i=0;i<2;i++){
   let t=p.step+PI*i,angle=stride*sin(t),knee=gait*max(0,cos(t))*.63;
-  p.legs[i].rotation.x=angle+knee*.38+lift*.15;
-  p.shins[i].rotation.x=-.04-knee-lift*.32;
-  p.arms[i].rotation.x=-angle*.72+lift*.4;
-  p.forearms[i].rotation.x=.16+min(.89,speed*.104)
+  p.legs[i].rotation.set(angle+knee*.38+lift*.15,0,0);
+  p.shins[i].rotation.set(-.04-knee-lift*.32,0,0);
+  p.arms[i].rotation.set(-angle*.72+lift*.4,0,0);
+  p.forearms[i].rotation.set(.16+min(.89,speed*.104),0,0)
  }
 }
 </script>
@@ -1643,7 +1643,8 @@ function rebuildHero(){
  hero.group.visible=!driving;if(!driving)walk(hero,feet.x,feet.z,feet.a,0,0,feet.y)
 }
 let vehicleAnim=null,ferrisRide=null,hoverRiding=false;
- const hover={x:132,z:-115,a:PI/2,v:0,alt:.48,bank:0,first:false,model:buildHoverBike()};dynamic.add(hover.model);syncHover();
+ const hoverCeiling=max(140,...rects.map(b=>(b.flightH||b.h||6)+25));
+ const hover={x:132,z:-115,a:PI/2,v:0,alt:.48,bank:0,pitch:0,turbo:false,first:false,model:buildHoverBike()};dynamic.add(hover.model);syncHover();
 let driving=car(2.6,321,0,0,save.paint),lastCar=driving,feet={x:0,z:0,a:0,v:0,y:0,vy:0};
 hero.group.visible=false;cars.push(driving);
 let focus=()=>driving||feet;
@@ -1808,7 +1809,7 @@ function updateFerris(dt,input){
 // Original Aero Manta: rounded pearl/turquoise hull, paired ducted fans,
 // a swept saddle and illuminated thrust rings. All geometry is procedural.
 function buildHoverBike(){
- const group=new THREE.Group();B=new Batch();
+ const group=new THREE.Group();group.userData.rotors=[];B=new Batch();
  const teal=0x168e9d,pearl=0xd9e7df,ink=0x24283d,brass=0xe1a65d,glow=0x45fff2;
  pod(0,.74,-.47,.43,.31,1.02,teal,6,20,10);
  pod(0,.89,-.82,.33,.16,.65,pearl,6,16,8);
@@ -1828,7 +1829,9 @@ function buildHoverBike(){
    beam(p(a,.43,.45),p(b,.43,.45),.028,glow,5,8);
   }
   rod([x,.53,.18],[x,.71,.18],.13,.13,brass,12);
-  for(let i=0;i<5;i++){let a=i*TAU/5,b=a+.40;Q([x,.59,.18],[x+.32*cos(a),.59,.18+.32*sin(a)],[x+.32*cos(b),.59,.18+.32*sin(b)],null,ink)}
+  const hullBatch=B,rotor=new THREE.Group();B=new Batch();
+   for(let i=0;i<5;i++){let a=i*TAU/5,b=a+.63;Q([.10*cos(a),0,.10*sin(a)],[.32*cos(a+.26),.025,.32*sin(a+.26)],[.32*cos(b),.025,.32*sin(b)],[.10*cos(b),0,.10*sin(b)],0x9fb5bd)}
+   B.mesh(rotor);B=hullBatch;rotor.position.set(x,.61,.18);group.add(rotor);group.userData.rotors.push(rotor);
   beam([s*.33,1.01,-.48],[s*.47,1.17,-.68],.047,ink,8);
   beam([s*.36,1.17,-.68],[s*.54,1.17,-.68],.055,ink,8);
   Q([s*.30,.62,.76],[s*.93,.45,1.24],[s*.39,.65,1.32],null,teal);
@@ -1839,34 +1842,61 @@ function buildHoverBike(){
  box(0,.82,-1.45,.30,.07,.06,glow,8);
  B.mesh(group);return group
 }
-function syncHover(){const site=sites.find(s=>s.hover);site.x=hover.x;site.z=hover.z;hover.model.position.set(hover.x,hover.alt,hover.z);hover.model.rotation.order='YXZ';hover.model.rotation.set(0,-hover.a,hover.bank)}
+function syncHover(){const site=sites.find(s=>s.hover);site.x=hover.x;site.z=hover.z;hover.model.position.set(hover.x,hover.alt,hover.z);hover.model.rotation.order='YXZ';hover.model.rotation.set(hover.pitch,-hover.a,hover.bank)}
 function hoverNearby(){return !hoverRiding&&!driving&&!ferrisRide&&dist(feet,hover)<5.5&&abs(hover.alt-ground(feet.x,feet.z))<1.6}
-function hoverPose(p){seated(p);for(let i=0;i<2;i++){let s=i?1:-1;p.legs[i].rotation.x=.62;p.legs[i].rotation.z=s*.45;p.shins[i].rotation.x=-.95;p.arms[i].rotation.x=1.25;p.arms[i].rotation.z=s*.20;p.forearms[i].rotation.x=.30}if(p.torsoPivot)p.torsoPivot.rotation.x=.16}
+function spinHoverRotors(model,dt,turbo=false){for(let i=0;i<model.userData.rotors.length;i++){const r=model.userData.rotors[i];r.rotation.y=wrap(r.rotation.y+(i?1:-1)*dt*(turbo?34:19))}}
+ function hoverPose(p){
+  seated(p);
+  if(p.torsoPivot)p.torsoPivot.rotation.x=-.80;
+  for(let i=0;i<2;i++){
+   const s=i?1:-1,arm=p.arms[i],forearm=p.forearms[i];
+   p.legs[i].rotation.set(.62,0,s*.45);p.shins[i].rotation.x=-.95;
+   // The grips are at x ±.45, y 1.17, z -.68 in bike coordinates.
+   const grip=new V(s*.45,1.17-.28,-.68);
+   if(p.torsoPivot)grip.sub(p.torsoPivot.position).applyQuaternion(p.torsoPivot.quaternion.clone().invert());
+   const upper=forearm.position.clone(),lower=new V(0,-.29,-.007),l1=upper.length(),l2=lower.length();
+   const reach=grip.sub(arm.position),d=clamp(reach.length(),.02,l1+l2-.001),dir=reach.normalize();
+   const along=(l1*l1+d*d-l2*l2)/(2*d),bend=new V(0,-1,0).addScaledVector(dir,dir.y).normalize();
+   const elbow=dir.clone().multiplyScalar(along).addScaledVector(bend,Math.sqrt(max(0,l1*l1-along*along)));
+   arm.quaternion.setFromUnitVectors(upper.normalize(),elbow.clone().normalize());
+   const wrist=dir.clone().multiplyScalar(d).sub(elbow).applyQuaternion(arm.quaternion.clone().invert());
+   forearm.quaternion.setFromUnitVectors(lower.normalize(),wrist.normalize());
+  }
+ }
 function hoverDismount(){
  const groundY=ground(hover.x,hover.z);if(abs(hover.v)>3||hover.alt>groundY+.85){inform('Land and slow down before exiting');return false}
  let spot=null;for(let s of [1,-1])for(let d of [1.8,2.5,3.4]){let x=hover.x+cos(hover.a)*s*d,z=hover.z+sin(hover.a)*s*d;if(!footBlocked(x,z)){spot={x,z};break}if(spot)break}
  if(!spot){inform('Find clear ground to exit');return false}
- hoverRiding=false;hover.first=false;hover.v=hover.bank=0;hover.alt=groundY+.23;syncHover();feet.x=spot.x;feet.z=spot.z;feet.v=feet.y=feet.vy=0;feet.a=hover.a;camA=hover.a;hero.group.visible=true;walk(hero,feet.x,feet.z,feet.a,0,0);refreshKeys();inform('Aero Manta parked');return true
+ hoverRiding=false;hover.first=false;hover.v=hover.bank=hover.pitch=0;hover.turbo=false;hover.alt=groundY+.23;syncHover();feet.x=spot.x;feet.z=spot.z;feet.v=feet.y=feet.vy=0;feet.a=hover.a;camA=hover.a;hero.group.visible=true;walk(hero,feet.x,feet.z,feet.a,0,0);refreshKeys();inform('Aero Manta parked');return true
 }
 function mountHover(){
  if(hoverRiding)return hoverDismount();
  if(!hoverNearby()||vehicleAnim||mode)return;
- hoverRiding=true;hover.first=false;hover.v=0;camA=hover.a;hero.group.visible=true;if(heldWeaponMesh)heldWeaponMesh.visible=false;updateHover(0,neutral());refreshKeys();inform('Aero Manta • A climb · B descend · RT throttle',4)
+ hoverRiding=true;hover.first=false;hover.v=hover.pitch=0;hover.turbo=false;camA=hover.a;hero.group.visible=true;if(heldWeaponMesh)heldWeaponMesh.visible=false;updateHover(0,neutral());refreshKeys();inform('Aero Manta • A climb · LB descend · B turbo · RT throttle',4)
 }
-function hoverObstruction(x,z,alt){for(const b of rects)if(abs(x-b.x)<b.w+1.3&&abs(z-b.z)<b.l+1.3&&alt<(b.h||6)+.8)return true;return false}
+function hoverObstruction(x,z,alt){for(const b of rects)if(abs(x-b.x)<b.w+1.3&&abs(z-b.z)<b.l+1.3&&alt<(b.flightH||b.h||6)+.8)return true;return false}
 function updateHover(dt,input){
- const lift=(input.ascend||0)-(input.descend||0),target=(input.gas||0)*52-(input.brake||0)*12;
- hover.v=mix(hover.v,target,min(1,dt*(input.brake?5:1.8)));
+ const lift=(input.ascend||0)-(input.descend||0),brake=input.brake||0;
+ hover.turbo=!!input.boost&&brake<.05;
+ const target=(hover.turbo?156:(input.gas||0)*52)-brake*12;
+ hover.v=mix(hover.v,target,1-Math.exp(-dt*(brake?5:hover.turbo?2.4:1.8)));
  const yaw=(input.turn||0)*dt*(1.5+.30*min(1,abs(hover.v)/15));hover.a=wrap(hover.a+yaw);camA=wrap(camA+yaw);
- const floorY=ground(hover.x,hover.z)+.23,alt=clamp(hover.alt+lift*dt*11,floorY,60);
+ const previousAlt=hover.alt,floorY=ground(hover.x,hover.z)+.23,alt=clamp(hover.alt+lift*dt*11,floorY,hoverCeiling);
  if(!hoverObstruction(hover.x,hover.z,alt))hover.alt=alt;
- const nx=clamp(hover.x+sin(hover.a)*hover.v*dt,WEST-9,147),nz=clamp(hover.z-cos(hover.a)*hover.v*dt,-488,488);
- if(!hoverObstruction(nx,nz,hover.alt)&&!(hover.alt<3.3&&coasterTrackBlocked(nx,nz,1.2,3.3))&&!(hover.alt<1.4&&carFences.some(f=>abs(nx-f.x)<1.3&&abs(nz-f.z)<f.l+1.3))&&!(hover.alt<2.2&&(!onPier(nx,nz)&&nx>72))){hover.x=nx;hover.z=nz}else hover.v*=.75;
- hover.bank=mix(hover.bank,-(input.turn||0)*min(.35,abs(hover.v)*.026),min(1,dt*5));syncHover();
+ const vertical=dt>0?(hover.alt-previousAlt)/dt:0;
+ hover.pitch=mix(hover.pitch,clamp(vertical/11,-1,1)*.32,1-Math.exp(-dt*7));
+ // Substep fast flight so turbo cannot tunnel through obstacles.
+ const steps=max(1,Math.ceil(abs(hover.v*dt)/1.25));
+ for(let i=0;i<steps;i++){
+  const nx=clamp(hover.x+sin(hover.a)*hover.v*dt/steps,WEST-9,147),nz=clamp(hover.z-cos(hover.a)*hover.v*dt/steps,-488,488);
+  if(!hoverObstruction(nx,nz,hover.alt)&&!(hover.alt<3.3&&coasterTrackBlocked(nx,nz,1.2,3.3))&&!(hover.alt<1.4&&carFences.some(f=>abs(nx-f.x)<1.3&&abs(nz-f.z)<f.l+1.3))&&!(hover.alt<2.2&&(!onPier(nx,nz)&&nx>72))){hover.x=nx;hover.z=nz}else{hover.v*=.75;break}
+ }
+ hover.alt=max(hover.alt,ground(hover.x,hover.z)+.23);
+ hover.bank=mix(hover.bank,-(input.turn||0)*min(.35,abs(hover.v)*.026),min(1,dt*5));syncHover();spinHoverRotors(hover.model,dt,hover.turbo);
  feet.x=hover.x;feet.z=hover.z;feet.a=hover.a;feet.v=hover.v;feet.y=hover.alt-ground(hover.x,hover.z)+.28;feet.vy=0;
- walk(hero,feet.x,feet.z,feet.a,0,0,feet.y);hoverPose(hero);hero.group.quaternion.copy(hover.model.quaternion);hero.group.visible=!hover.first
+ walk(hero,feet.x,feet.z,feet.a,0,0,feet.y);hoverPose(hero);hero.group.quaternion.copy(hover.model.quaternion);hero.group.visible=!hover.first;
 }
-function switchCar(){
+ function switchCar(){
  if(mode||vehicleAnim)return;
  if(hoverRiding||hoverNearby()){mountHover();return}
  if(ferrisRide||(!driving&&rideNearby())){toggleFerrisRide();return}
@@ -1981,7 +2011,7 @@ function unstickFoot(p){
 }
 function safePosition(){
  if(ferrisRide)toggleFerrisRide();
- if(hoverRiding){hoverRiding=false;hover.first=false;hover.v=hover.bank=0;hover.x=132;hover.z=-115;hover.a=PI/2;hover.alt=.48;syncHover();hero.group.visible=true}
+ if(hoverRiding){hoverRiding=false;hover.first=false;hover.v=hover.bank=hover.pitch=0;hover.turbo=false;hover.x=132;hover.z=-115;hover.a=PI/2;hover.alt=.48;syncHover();hero.group.visible=true}
  if(vehicleAnim)finishVehicleAnimation(true);
  let p=focus(),spot=projectRoad(p);
  let v=driving||lastCar;if(v.wreck){v.wreck=false;v.damage=0;v.model.visible=true;v.model.children[0].rotation.set(0,0,0);restoreBody(v)}resetTires(v);
@@ -2583,7 +2613,7 @@ const tickPath=Array.from({length:48},(_,i)=>{
 by('ticks').innerHTML=tickPath.join('');
 let carLabel='',lastSpeed=-1,initialHints=true;
 function refreshKeys(){
- let items=hoverRiding?(padMode?[['RT / LT','Throttle / brake'],['A / B','Climb / descend'],['LS','Steer'],['X','View'],['Y','Exit when landed']]:[['W / S','Throttle / brake'],['Space / Shift','Climb / descend'],['A / D','Steer'],['C','View'],['F','Exit when landed']]):ferrisRide?(padMode?[['Y','Exit ride'],['RT','Speed 1–30×'],['RS','Look']]:[['F','Exit ride'],['W','Speed 30×'],['Drag','Look']]):driving?(padMode?[['RT','Gas'],['LT','Brake / drift'],['X','Camera'],['B','Boost'],['Y','Exit car'],['View','Map']]:[['W A S D','Drive'],['Space','Handbrake'],['Shift','Boost'],['F','Exit car'],['M','Map']]):(padMode?[['LS','Move'],['RS','Look'],['A','Jump'],['B','Sprint'],['Y','Enter']]:[['W A S D','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['F','Enter car']]);
+ let items=hoverRiding?(padMode?[['RT / LT','Throttle / brake'],['A / LB','Climb / descend'],['B','Hold turbo 3×'],['LS','Steer'],['X','View'],['Y','Exit when landed']]:[['W / S','Throttle / brake'],['Space / Shift','Climb / descend'],['B','Hold turbo 3×'],['A / D','Steer'],['C','View'],['F','Exit when landed']]):ferrisRide?(padMode?[['Y','Exit ride'],['RT','Speed 1–30×'],['RS','Look']]:[['F','Exit ride'],['W','Speed 30×'],['Drag','Look']]):driving?(padMode?[['RT','Gas'],['LT','Brake / drift'],['X','Camera'],['B','Boost'],['Y','Exit car'],['View','Map']]:[['W A S D','Drive'],['Space','Handbrake'],['Shift','Boost'],['F','Exit car'],['M','Map']]):(padMode?[['LS','Move'],['RS','Look'],['A','Jump'],['B','Sprint'],['Y','Enter']]:[['W A S D','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['F','Enter car']]);
  if(ferrisRide?.kind==='coaster')items.push(padMode?['R1','Toggle view']:['C','Toggle view']);
  if(!driving&&!ferrisRide&&!hoverRiding){items.push(padMode?['L1 / RT','Wheel / Fire']:['Tab / G','Wheel / Fire']);if(padMode)items.push(['R1','Use marker'])}
  document.body.classList.toggle('controller',padMode);
@@ -2592,7 +2622,7 @@ function refreshKeys(){
  by('keys').style.transition='opacity .4s';
  const pad=by('pad').children;
  [pad[0].textContent,pad[1].textContent,pad[2].textContent]=ferrisRide?['Exit','Speed','Look']:driving?['Exit','Boost','Drift']:['Enter','Sprint','Jump'];
- pad[3].hidden=pad[4].hidden=!driving;pad[1].dataset.key=ferrisRide?'KeyW':'ShiftLeft';pad[2].hidden=!!ferrisRide&&ferrisRide.kind!=='coaster';pad[2].dataset.key=ferrisRide?.kind==='coaster'?'KeyC':'Space';if(ferrisRide?.kind==='coaster')pad[2].textContent=ferrisRide.firstPerson?'3rd person':'1st person';if(hoverRiding){let labels=['Exit','Descend','Climb','Brake','Throttle'],codes=['KeyF','ShiftLeft','Space','KeyS','KeyW'];for(let i=0;i<5;i++){pad[i].textContent=labels[i];pad[i].dataset.key=codes[i];pad[i].hidden=false}}
+ pad[5].hidden=!hoverRiding;pad[3].hidden=pad[4].hidden=!driving;pad[1].dataset.key=ferrisRide?'KeyW':'ShiftLeft';pad[2].hidden=!!ferrisRide&&ferrisRide.kind!=='coaster';pad[2].dataset.key=ferrisRide?.kind==='coaster'?'KeyC':'Space';if(ferrisRide?.kind==='coaster')pad[2].textContent=ferrisRide.firstPerson?'3rd person':'1st person';if(hoverRiding){let labels=['Exit','Descend','Climb','Brake','Throttle'],codes=['KeyF','ShiftLeft','Space','KeyS','KeyW'];for(let i=0;i<5;i++){pad[i].textContent=labels[i];pad[i].dataset.key=codes[i];pad[i].hidden=false}}
 }
 function hud(){
  const p=focus();let mph=round(abs(p.v)*2.237);
@@ -2608,7 +2638,7 @@ function hud(){
  for(let i=0;i<5;i++)starBox.children[i].classList.toggle('on',heat>i);
  const text=district(p.x,p.z);if(by('street').lastChild.textContent!==text)by('street').lastChild.textContent=text;
  const onlineLabel=mp?'Online · '+mp.room:'Multiplayer';if(by('onlineQuick').lastElementChild.textContent!==onlineLabel)by('onlineQuick').lastElementChild.textContent=onlineLabel;
- let details=['<b>'+gameClockLabel()+'</b>'];if(hoverRiding)details.push('<b>AERO MANTA · '+round(abs(hover.v)*2.237)+' MPH · '+round(max(0,hover.alt-ground(hover.x,hover.z))*3.28084)+' FT</b>');if(mp)details.push('<b>ONLINE · '+mp.room+' · '+(remotePlayers.size+1)+'/8</b>'+(mpError?' · Reconnecting':''));if(ferrisRide)details.push('<b>'+(ferrisRide.kind==='coaster'?'ROLLER COASTER':'FERRIS WHEEL')+' · '+(ferrisRide.kind==='coaster'?coaster.rate:ferris.rate).toFixed(1)+'× SPEED</b>'+(padMode?'RT speed · Y exit':'W speed · F exit'));if(driving?.damage>0)details.push('Vehicle damage: '+round(driving.damage)+'%');
+ let details=['<b>'+gameClockLabel()+'</b>'];if(hoverRiding)details.push('<b>AERO MANTA · '+round(abs(hover.v)*2.237)+' MPH · '+round(max(0,hover.alt-ground(hover.x,hover.z))*3.28084)+' FT'+(hover.turbo?' · TURBO 3×':'')+'</b>');if(mp)details.push('<b>ONLINE · '+mp.room+' · '+(remotePlayers.size+1)+'/8</b>'+(mpError?' · Reconnecting':''));if(ferrisRide)details.push('<b>'+(ferrisRide.kind==='coaster'?'ROLLER COASTER':'FERRIS WHEEL')+' · '+(ferrisRide.kind==='coaster'?coaster.rate:ferris.rate).toFixed(1)+'× SPEED</b>'+(padMode?'RT speed · Y exit':'W speed · F exit'));if(driving?.damage>0)details.push('Vehicle damage: '+round(driving.damage)+'%');
  if(driving?.burning)details.push('<b>BURNOUT</b>'+(padMode?'Steer with LS · Release LT to launch':touchDevice?'Steer · Release Brake to launch':'Steer with A / D · Release S to launch'));
  else if(driving?.sliding)details.push('<b>DRIFT</b>');
  if(job){
@@ -2855,7 +2885,7 @@ function platePad(pressed,tap,axis,dt){
 const menu=by('menu'),panel=by('panel'),button=(t,act,primary=false,disabled=false)=>'<button data-do="'+act+'" class="'+(primary?'primary':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
 const actions=(...a)=>'<div class="actions">'+a.join('')+'</div>';
 let selection=0;
-function mpSnapshot(){const p=focus();return {name:save.playerName||'Player',x:p.x,z:p.z,y:ground(p.x,p.z)+(driving?0:feet.y),a:p.a,v:p.v,car:!!driving,type:driving?.type||0,color:driving?.color||save.paint,gender:save.gender,outfit:save.outfit||0,ride:hoverRiding?'hover':ferrisRide?.kind||'',seat:ferrisRide?.index||0,rate:mpLocalRate}}
+function mpSnapshot(){const p=focus();return {name:save.playerName||'Player',x:p.x,z:p.z,y:ground(p.x,p.z)+(driving?0:feet.y),a:p.a,v:p.v,car:!!driving,type:driving?.type||0,color:driving?.color||save.paint,gender:save.gender,outfit:save.outfit||0,ride:hoverRiding?'hover':ferrisRide?.kind||'',seat:ferrisRide?.index||0,rate:mpLocalRate,pitch:hoverRiding?hover.pitch:0,bank:hoverRiding?hover.bank:0,turbo:hoverRiding&&hover.turbo}}
 async function mpRequest(path,data){const res=await fetch(MP_API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(path==='/join'?60000:10000)});let json=await res.json();if(!res.ok)throw Object.assign(new Error(json.error||'Connection failed'),{status:res.status});return json}
 function removePeer(q){if(q.bike)dynamic.remove(q.bike);if(q.model)dynamic.remove(q.model);q.label?.remove()}
 function clearPeers(){for(const q of remotePlayers.values())removePeer(q);remotePlayers.clear();mpRides=null}
@@ -2874,8 +2904,8 @@ function updatePeers(dt){
  for(const q of remotePlayers.values()){
   const t=q.target,ride=t.ride&&t.ride!=='hover'?ridePose(t.ride,t.seat):null,p=ride||t,k=dist(q,p)>25?1:min(1,dt*13);
   q.x=mix(q.x,p.x,k);q.z=mix(q.z,p.z,k);q.y=mix(q.y,p.y,k);q.a+=wrap(p.a-q.a)*k;
-  const visible=dist(q,focus())<145;q.model.visible=visible;if(q.bike){q.bike.visible=visible;q.bike.position.set(q.x,q.y-.28,q.z);q.bike.rotation.y=-q.a}
-  if(q.avatar){walk(q.avatar,q.x,q.z,q.a,ride?0:abs(t.v),dt,q.y-ground(q.x,q.z));if(q.bike)hoverPose(q.avatar);if(ride){seated(q.avatar);if(ride.quaternion){coasterSeated(q.avatar);q.avatar.group.position.set(ride.x,ride.y,ride.z);q.avatar.group.quaternion.copy(ride.quaternion)}}}
+  const visible=dist(q,focus())<145;q.model.visible=visible;if(q.bike){q.bike.visible=visible;q.bike.position.set(q.x,q.y-.28,q.z);q.bike.rotation.order='YXZ';q.bike.rotation.set(mix(q.bike.rotation.x,t.pitch||0,k),-q.a,mix(q.bike.rotation.z,t.bank||0,k));spinHoverRotors(q.bike,dt,!!t.turbo)}
+  if(q.avatar){walk(q.avatar,q.x,q.z,q.a,ride||q.bike?0:abs(t.v),dt,q.y-ground(q.x,q.z));if(q.bike){hoverPose(q.avatar);q.avatar.group.quaternion.copy(q.bike.quaternion)}if(ride){seated(q.avatar);if(ride.quaternion){coasterSeated(q.avatar);q.avatar.group.position.set(ride.x,ride.y,ride.z);q.avatar.group.quaternion.copy(ride.quaternion)}}}
   else{q.model.position.set(q.x,q.y+.01,q.z);q.model.rotation.y=-q.a;q.spin-=t.v*dt/shapes[t.type][4];for(const w of q.model.children)if(w.name==='wheel')w.rotation.x=q.spin}
   const v=new V(q.x,q.y+(t.car?2.1:2.2),q.z).project(camera);
   const onscreen=visible&&v.z<1&&abs(v.x)<1&&abs(v.y)<1;q.label.hidden=!onscreen||!!mode;
@@ -2928,7 +2958,7 @@ function show(view){
     '<div id="plateKeys" hidden>'+[...plateKeys].map(letter=>button(letter,'type'+letter)).join('')+'</div>'+
     actions('<button class="primary" id="plateSave" data-do="plateSave">Drive</button>',button(startingCharacter?'Back':save.plate?'Cancel':'Skip','plateCancel'));
  }else if(mode==='pause'){
- const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Pier ride speed','W','RT (analog, 1–30×)'],['Coaster view','C','R1'],['Multiplayer','O','D-pad left'],['Flying machine','J','D-pad right'],['Hoverbike climb / descend','Space / Shift','A / B'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
+ const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Pier ride speed','W','RT (analog, 1–30×)'],['Coaster view','C','R1'],['Multiplayer','O','D-pad left'],['Flying machine','J','D-pad right'],['Hoverbike climb / descend','Space / Shift','A / LB'],['Hoverbike turbo (hold)','B','B'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
  html='<h2>Nocturnal’s Arcade</h2><h1>Paused</h1><p id="playerDisplay"></p><p>'+save.claimed.length+'/20 cash stashes &nbsp; · &nbsp; '+save.jobs.reduce((a,b)=>a+b,0)+' jobs completed</p>'+
  actions(button('Resume','resume',true),button('Multiplayer','multiplayer'),button('City map','map'),button('Recover car','reset'),button('Ride Vomit Comet','rideCoaster',false,!!job||!!heat||!!ferrisRide||hoverRiding),button('Ride Aero Manta','rideHover',false,!!job||!!heat||!!ferrisRide||hoverRiding))+
  '<div class="guide">'+mapping.map((r,i)=>r.map(t=>i?'<span>'+t+'</span>':'<b>'+t+'</b>').join('')).join('')+'</div>'+
@@ -2970,9 +3000,9 @@ function selectButton(inc){
  selection=(selection+inc+list.length)%list.length;list.forEach((b,i)=>b.classList.toggle('sel',i===selection));
  list[selection].scrollIntoView({block:'nearest'});return list[selection]
 }
-function quickHover(){if(hoverRiding){inform('Aero Manta · RT throttle · A climb · B descend · Y exit',4);return}if(job||heat||ferrisRide||vehicleAnim){inform('Finish your job, lose police, or exit the ride first',3);return}menuAction('rideHover')}
+function quickHover(){if(hoverRiding){inform('Aero Manta · RT throttle · A climb · LB descend · B turbo · Y exit',4);return}if(job||heat||ferrisRide||vehicleAnim){inform('Finish your job, lose police, or exit the ride first',3);return}menuAction('rideHover')}
 function menuAction(a){
- if(a==='rideHover'){if(job||heat||ferrisRide||vehicleAnim||hoverRiding)return;show('');if(driving){lastCar=driving;driving.v=driving.drift=driving.steer=0;resetTires(driving);syncCar(driving,0);driving=null}hover.x=132;hover.z=-115;hover.a=PI/2;hover.alt=.48;hover.v=hover.bank=0;syncHover();feet.x=hover.x-2;feet.z=hover.z;feet.y=feet.v=feet.vy=0;hero.group.visible=true;mountHover();return}
+ if(a==='rideHover'){if(job||heat||ferrisRide||vehicleAnim||hoverRiding)return;show('');if(driving){lastCar=driving;driving.v=driving.drift=driving.steer=0;resetTires(driving);syncCar(driving,0);driving=null}hover.x=132;hover.z=-115;hover.a=PI/2;hover.alt=.48;hover.v=hover.bank=hover.pitch=0;hover.turbo=false;syncHover();feet.x=hover.x-2;feet.z=hover.z;feet.y=feet.v=feet.vy=0;hero.group.visible=true;mountHover();return}
  if(a==='rideCoaster'){if(job||heat||ferrisRide||vehicleAnim)return;show('');if(driving){lastCar=driving;driving.v=driving.drift=driving.steer=0;resetTires(driving);syncCar(driving,0);driving=null}feet.x=coaster.boardX;feet.z=coaster.boardZ;feet.y=feet.v=feet.vy=0;hero.group.visible=true;walk(hero,feet.x,feet.z,feet.a,0,0);toggleFerrisRide('coaster');return}
  if(a==='multiplayer'){show('multiplayer');return}
  if(a==='mpBack'){show('pause');return}
@@ -3161,7 +3191,7 @@ function readInput(dt){
  }
  prevButtons=pressed;
  if(mode)return neutral();
- if(hoverRiding)return {...neutral(),turn:clamp((held('KeyD')||held('ArrowRight'))-(held('KeyA')||held('ArrowLeft'))+axis(0)+joystick[0],-1,1),gas:max(+held('KeyW'),trigger(7),-joystick[1]),brake:max(+held('KeyS'),trigger(6),joystick[1]),ascend:max(+held('Space'),btn(0)),descend:max(+held('ShiftLeft'),btn(1)),look:axis(2)};
+ if(hoverRiding){if(!pressed[1])preventHeld=false;return {...neutral(),turn:clamp((held('KeyD')||held('ArrowRight'))-(held('KeyA')||held('ArrowLeft'))+axis(0)+joystick[0],-1,1),gas:max(+held('KeyW'),trigger(7),-joystick[1]),brake:max(+held('KeyS'),trigger(6),joystick[1]),ascend:max(+held('Space'),btn(0)),descend:max(+(held('ShiftLeft')||held('ShiftRight')),btn(4)),boost:held('KeyB')||(!preventHeld&&btn(1)>.52),look:axis(2)}};
  if(ferrisRide)return {...neutral(),rideThrottle:max(btn(7),+held('KeyW'),+held('ArrowUp')),look:axis(2)};
  if(!pressed[0]&&!pressed[1])preventHeld=false;
  const turn=clamp((held('KeyD')||held('ArrowRight'))-(held('KeyA')||held('ArrowLeft'))+axis(0)+joystick[0],-1,1);
