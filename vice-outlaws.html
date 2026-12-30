@@ -210,7 +210,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
   <button id="audioBtn" class="icon" aria-label="Toggle sound" title="Toggle sound (V)"><svg><use href="#speaker"/></svg></button>
   <button id="pauseBtn" class="icon" aria-label="Pause and controls" title="Pause and controls (Esc)"><svg><use href="#pause"/></svg></button>
  </div>
- <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><button id="autoMantaQuick" title="Call and board the Aero Manta for a scenic automatic flight — U or D-pad up while flying" aria-pressed="false"><svg><use href="#hover"/></svg><span>Auto Ride Manta</span></button><button id="flipQuick" title="Flip off — Z or left stick click"><span aria-hidden="true">🖕</span><span>Flip off</span></button><button id="smokeQuick" title="Blue smoke — K or R1 while flying" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M3 19h8a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h10M13 19h5a3 3 0 0 0 0-6h-3" stroke="currentColor" stroke-width="2" fill="none"/></svg><span>Blue smoke: Off</span></button><small>v1.52</small></div>
+ <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><button id="autoMantaQuick" title="Call and board the Aero Manta for a scenic automatic flight — U or D-pad up while flying" aria-pressed="false"><svg><use href="#hover"/></svg><span>Auto Ride Manta</span></button><button id="flipQuick" title="Flip off — Z or left stick click"><span aria-hidden="true">🖕</span><span>Flip off</span></button><button id="smokeQuick" title="Blue smoke — K or R1 while flying" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M3 19h8a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h10M13 19h5a3 3 0 0 0 0-6h-3" stroke="currentColor" stroke-width="2" fill="none"/></svg><span>Blue smoke: Off</span></button><small>v1.53</small></div>
  <div id="gameInfo" hidden></div><aside id="mpScoreboard" hidden aria-label="Multiplayer scoreboard"></aside>
  <div id="mantaLock" hidden><span></span></div><div id="target" hidden><div><b><svg><use href="#flag"/></svg></b></div><span></span><i></i></div>
  <div id="nearby" hidden></div>
@@ -1847,6 +1847,8 @@ function populate(){
  stash.forEach(([x,z],id)=>{if(!save.claimed.includes(id)){let mesh=coin.clone();dynamic.add(mesh);loot.push({x,z,id,mesh})}});
 }
 populate();
+// Shared, lightweight green cash bundle for pedestrian drops.
+B=new Batch();for(let i=0;i<3;i++)box(0,i*.06,0,.72,.055,.46,i%2?0x58c784:0x278653);box(0,.065,0,.16,.195,.48,0xffd36b);box(0,.155,0,.61,.02,.37,0x91f4ad,8);const pedCashTemplate=B.mesh(null);
 for(const v of foodVendors){v.worker=person(false,0,'male',false,true);walk(v.worker,v.x,v.z-.18,PI,0,0,0)}
 const shopWorker=person(false,0,'male',false,true);
 walk(shopWorker,shopLayout.clerkX,shopLayout.clerkZ,PI/2,0,0);
@@ -2681,6 +2683,9 @@ function resetTires(v){
 }
 
 // Non-graphic arcade impact reaction; pedestrians recover after the tumble.
+const PED_CASH_AMOUNT=500,PED_CASH_LIFE=90,PED_CASH_DELAY=.7;
+function dropPedCash(w){const mesh=pedCashTemplate.clone();const o={x:w.x,z:w.z,mesh,pedDrop:true,born:clock};mesh.position.set(o.x,ground(o.x,o.z)+.62,o.z);dynamic.add(mesh);loot.push(o);return o}
+function pedestrianCashReady(o,p,now){return now-o.born>=PED_CASH_DELAY&&now-o.born<PED_CASH_LIFE&&dist(p,o)<(driving?2.7:hoverRiding?2.4:1.46)&&(driving||(hoverRiding?hover.alt-ground(o.x,o.z)<2.5:feet.y<1.8))}
 function hitPedestrians(v,dt,isHover=false){
  const drift=v.drift||0,vx=sin(v.a)*v.v+cos(v.a)*drift,vz=-cos(v.a)*v.v+sin(v.a)*drift,speed=hypot(vx,vz);
  if(speed<3.5)return;
@@ -2694,7 +2699,7 @@ function hitPedestrians(v,dt,isHover=false){
   const push=side<0?-1:1,dirX=vx/speed+c*push*.35,dirZ=vz/speed+s*push*.35;
   const len=hypot(dirX,dirZ)||1,strength=clamp(speed*.62,3,24);
   w.knock={vx:dirX/len*strength,vz:dirZ/len*strength,vy:clamp(2.3+speed*.21,3.5,10),y:0,t:0,spin:clamp(speed*.15,2.8,8),sign:push};
-  w.homeX=w.x;w.homeZ=w.z;w.homeA=w.a;
+  w.homeX=w.x;w.homeZ=w.z;w.homeA=w.a;dropPedCash(w);
  }
 }
 function pedestrianReaction(w,dt){
@@ -2915,7 +2920,12 @@ function updateCity(dt){
   walk(w,w.x,w.z,w.a,w.v,dt)
  }
  for(let i=loot.length-1;i>=0;i--){
-  let o=loot[i],d=dist(p,o);o.mesh.visible=d<92;o.mesh.position.set(o.x,1.27+sin(clock*2.7)*.16,o.z);o.mesh.rotation.y=clock*2;
+  let o=loot[i],d=dist(p,o);o.mesh.visible=d<92;o.mesh.rotation.y=clock*2;
+  if(o.pedDrop){const age=clock-o.born;if(age>=PED_CASH_LIFE){dynamic.remove(o.mesh);loot.splice(i,1);continue}const bounce=age<PED_CASH_DELAY?sin(PI*age/PED_CASH_DELAY)*.65:0;o.mesh.position.set(o.x,ground(o.x,o.z)+.48+bounce+sin(clock*2.7)*.12,o.z);
+   if(pedestrianCashReady(o,p,clock)){dynamic.remove(o.mesh);loot.splice(i,1);spend(PED_CASH_AMOUNT);beep(1100,.13);inform('Cash collected  +$500')}
+   continue
+  }
+  o.mesh.position.set(o.x,1.27+sin(clock*2.7)*.16,o.z);
   if(d<(driving?2.7:1.46)){
    dynamic.remove(o.mesh);loot.splice(i,1);save.claimed.push(o.id);spend(500);beep(1100,.13);inform('Cash stash  +$500   •   '+save.claimed.length+'/20')
   }
@@ -3842,7 +3852,7 @@ function menuAction(a){
  if(a==='weather'){weatherMode=weatherChoices[(weatherChoices.indexOf(weatherMode)+1)%weatherChoices.length];save.weather=weatherMode;persist();show('pause');return}
  if(a==='sound'){toggleSound();show('pause')}
  if(a==='full'){try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{show('');inform('Fullscreen unavailable in this browser')})}catch{show('');inform('Fullscreen unavailable in this browser')}}
- if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=52':'https://nocturnalkens80s-arcade.onrender.com/');return}
+ if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=53':'https://nocturnalkens80s-arcade.onrender.com/');return}
  if(a.startsWith('route')){setWay(sites[Number(a.slice(5))]);show('')}
  if(a.startsWith('mantaColor')){const c=[0x168e9d,...colors][Number(a.slice(10))];if(mode==='garage'&&hoverRiding&&mantaGarage()&&!heat&&save.cash>=250&&c!==undefined&&c!==sanitizeMantaPaint(save.mantaPaint)){save.mantaPaint=c;repaintMantaModel(hover.model,c);spend(-250);show('');inform('Aero Manta repainted · $250')}return}
  if(a==='repair'){if(repairVehicle(driving))show('garage');return}
