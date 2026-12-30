@@ -253,36 +253,16 @@ let renderer;
 try{ renderer=new THREE.WebGLRenderer({canvas:view,antialias:true,alpha:false,powerPreference:'high-performance'}) }
 catch(e){by('load').textContent='Enable WebGL in your browser to play Sunset Outlaws.';throw e}
 const gl=renderer.getContext(), dbg=gl.getExtension('WEBGL_debug_renderer_info');let slow=dbg && /SwiftShader|llvmpipe|software|lavapipe/i.test(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL));
-let scale=slow?.92:touchDevice?1:1.28, reduced=false;
-const copyScene=new THREE.Scene(), copyCam=new THREE.OrthographicCamera(-1,1,1,-1,0,2);
-const quickTarget=new THREE.WebGLRenderTarget(2,2,{depthBuffer:true,stencilBuffer:false});
-const copyQuad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({
- uniforms:{frame:{value:quickTarget.texture},texel:{value:new THREE.Vector2()}},depthTest:false,depthWrite:false,
- vertexShader:'varying vec2 t; void main(){t=uv;gl_Position=vec4(position.xy,0.,1.);}',
- fragmentShader:`
- uniform sampler2D frame;
- uniform vec2 texel;
- varying vec2 t;
- void main(){
-  vec3 c=texture2D(frame,t).rgb;
-  vec2 d=texel*.55;
-  vec3 left=texture2D(frame,t-vec2(d.x,0.)).rgb;
-  vec3 right=texture2D(frame,t+vec2(d.x,0.)).rgb;
-  vec3 above=texture2D(frame,t+vec2(0.,d.y)).rgb;
-  vec3 below=texture2D(frame,t-vec2(0.,d.y)).rgb;
-  vec3 luma=vec3(.299,.587,.114);
-  vec2 slope=vec2(dot(right-left,luma),dot(above-below,luma));
-  vec2 along=vec2(-slope.y,slope.x)*texel*.82/max(length(slope),.02);
-  vec3 smoothEdge=.5*(texture2D(frame,t+along).rgb+texture2D(frame,t-along).rgb);
-  gl_FragColor=vec4(mix(c,smoothEdge,.59*smoothstep(.05,.27,length(slope))),1.);
- }`
-}));copyScene.add(copyQuad);
+// Use one antialiased render path in motion and at rest. Adjust resolution gradually
+// according to measured performance instead of dropping to a tiny moving framebuffer.
+let scale=slow?.86:touchDevice?1:1.28,reduced=false;
+function qualityFloor(){return slow?.70:.82}
+function qualityCeiling(){return slow?1:touchDevice?1.2:1.5}
 function resize(){
- let w=innerWidth,h=innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();
- renderer.setPixelRatio(min(scale,Math.max(1,devicePixelRatio),sqrt(2650000/(w*h))));
+ let w=max(1,innerWidth),h=max(1,innerHeight);camera.aspect=w/h;camera.updateProjectionMatrix();
+ let budget=slow?1650000:touchDevice?2650000:4200000;
+ renderer.setPixelRatio(min(scale,Math.max(1,devicePixelRatio),sqrt(budget/(w*h))));
  renderer.setSize(w,h,false);
- let ratio=min(.84,sqrt(467000/(w*h)));quickTarget.setSize(round(w*ratio),round(h*ratio));
- copyQuad.material.uniforms.texel.value.set(1/quickTarget.width,1/quickTarget.height);
 }
 resize();addEventListener('resize',resize);
 const noisePixels=new Uint8Array(512*512*4);
@@ -465,9 +445,8 @@ function renderWorld(pos,time){
   uniforms.shadowPV.value.multiplyMatrices(sunCam.projectionMatrix,sunCam.matrixWorldInverse);
   scene.overrideMaterial=null; sky.visible=dynamic.visible=shadows.visible=true
  }
- if(reduced){
-  renderer.setRenderTarget(quickTarget);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(copyScene,copyCam)
- }else renderer.render(scene,camera)
+ // The default framebuffer retains hardware multisample antialiasing even while moving.
+ renderer.render(scene,camera)
 }
 </script>
 <script>'use strict';
@@ -1799,7 +1778,7 @@ function updateCity(dt){
     else{v.x+=sin(v.a)*dt*v.v;if(v.x<WEST-6)v.x=6;if(v.x>6)v.x=WEST-6}
    }
   }
-  let d=dist(v,p);v.model.visible=d<(reduced?22:51);v.proxy.visible=!v.model.visible&&d<180;
+  let d=dist(v,p);v.model.visible=d<(reduced?40:57);v.proxy.visible=!v.model.visible&&d<180;
   if(v.model.visible&&v.ai)syncCar(v,dt);
   if(v.proxy.visible){v.proxy.position.set(v.x,ground(v.x,v.z)+.01,v.z);v.proxy.rotation.y=-v.a}
  }
@@ -1818,10 +1797,10 @@ function updateCity(dt){
   }
  }
  for(let m of details){let s=m.geometry.boundingSphere.center;m.visible=hypot(p.x-s.x,p.z-s.z)<198}
- for(let m of trees){let d=hypot(p.x-m.position.x,p.z-m.position.z);m.visible=d<196;m.geometry=d<(reduced?58:115)?m.full:m.simple}
+ for(let m of trees){let d=hypot(p.x-m.position.x,p.z-m.position.z);m.visible=d<196;m.geometry=d<(reduced?84:125)?m.full:m.simple}
  for(let {x,z,m} of roads)m.visible=hypot(x-p.x,z-p.z)<245;
  for(let {x,z,nearMesh,farMesh} of layers){
-  let d=hypot(p.x-x,p.z-z);nearMesh.visible=d<(farMesh?(reduced?145:219):261);
+  let d=hypot(p.x-x,p.z-z);nearMesh.visible=d<(farMesh?(reduced?185:230):261);
   if(farMesh)farMesh.visible=!nearMesh.visible&&d<685;
  }
 }
@@ -1954,7 +1933,13 @@ function cameraUpdate(dt,input){
  }
  let j=shake;
  camera.position.set(p.x+dx*clip+rnd(-j,j),height+ground(p.x,p.z)+(driving?0:p.y*.63)+rnd(-j,j),p.z+dz*clip);
- camera.rotation.order='YXZ';camera.rotation.set(-down,-a,driving?-p.steer*vn*.029:0);
+ camera.rotation.order='YXZ';
+ if(driving){
+  // Aim directly through the vehicle's world-space center, even during turns,
+  // wall avoidance, orbit, reverse view or camera shake. Pitch still frames the road.
+  const distance=max(.001,hypot(p.x-camera.position.x,p.z-camera.position.z));
+  camera.lookAt(p.x,camera.position.y-Math.tan(down)*distance,p.z);
+ }else camera.rotation.set(-down,-a,0);
  camera.fov=mix(camera.fov,56+(driving?5*vn:4)+(boosting?6:0),1-Math.exp(-dt*5));camera.updateProjectionMatrix();camera.updateMatrixWorld();
  shake*=Math.exp(-dt*8)
 }
@@ -2476,9 +2461,10 @@ addEventListener('pointerdown',unlock,{passive:true});
 let lastNow=0,mapTime=0,avg=.017,frameCount=0,lagFrames=0;
 function frame(now){
  let delta=lastNow?(now-lastNow)*.001:.016;lastNow=now;
- if(!mode&&!slow){lagFrames=delta>.082?lagFrames+1:0;if(lagFrames>=4)slow=true}
+ if(!mode&&!slow){lagFrames=delta>.082?lagFrames+1:0;if(lagFrames>=15)slow=true}
  let dt=clamp(delta,0,slow?.24:.12),input=readInput(dt);
- reduced=!!(slow&&(input.gas||input.brake||input.turn||abs(focus().v)>.28||dragId!==null||input.look||heat));
+ // Only sustained rendering pressure changes distant detail; movement itself never does.
+ if(!mode){if(avg>.052)reduced=true;else if(avg<.036)reduced=false}
  if(!mode){
   cool-=dt;if(cool<=.25)by('impact').style.opacity=0;
   let pieces=max(1,Math.ceil(dt/.016)),step=dt/pieces;
@@ -2490,12 +2476,13 @@ function frame(now){
   updateCity(dt);cameraUpdate(dt,input);
   if((mapTime-=dt)<=0){plot(ctx);mapTime=.04}
   hud();renderWorld(focus(),clock);
-  if(!slow&&frameCount++>8&&delta<1){
-   avg+=.08*(delta-avg);
-   if(frameCount%60===0){
+  if(frameCount++>8&&delta<1){
+   avg+=.065*(delta-avg);
+   if(frameCount%45===0){
     let old=scale;
-    if(avg>.043&&scale>.65)scale=max(.65,scale-.11);
-    if(avg<.02&&scale<1)scale=min(1,scale+.05);
+    if(avg>(slow?.054:.042))scale=max(qualityFloor(),scale-.08);
+    else if(avg<.026)scale=min(qualityCeiling(),scale+.04);
+    scale=min(scale,qualityCeiling());
     if(old!==scale)resize()
    }
   }
