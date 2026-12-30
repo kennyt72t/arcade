@@ -183,7 +183,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
  <div id="target" hidden><div><b><svg><use href="#flag"/></svg></b></div><span></span><i></i></div>
  <div id="nearby" hidden></div>
  <div id="message" role="status"></div>
- <button id="radar" title="Open city map (M)" aria-label="Open city map"><canvas id="mini" width="450" height="450"></canvas><span id="street"><svg><use href="#pin"/></svg><span>Ocean Drive</span></span></button>
+ <button id="radar" title="Open city map (M)" aria-label="Open city map; radar shows all activities and points of interest"><canvas id="mini" width="450" height="450"></canvas><span id="street"><svg><use href="#pin"/></svg><span>Ocean Drive</span></span></button>
  <div id="dash">
   <svg id="gauge" viewBox="0 0 220 190"><g id="ticks"></g></svg>
   <div id="speed">0</div><div class="units">MPH</div>
@@ -1925,40 +1925,89 @@ function plot(c,large=false){
   for(let a of line.slice(1))c.lineTo(x(a.x),y(a.z));
   c.lineJoin='round';c.lineCap='round';c.lineWidth=large?14:13;c.strokeStyle='#392537';c.stroke();c.lineWidth=large?9:8;c.strokeStyle=dest.color||'#fb3675';c.stroke()
  }
- for(let a of cars){
-  if(a.ai||a===driving)continue;
-  let u=x(a.x),v=y(a.z);if(large&&a!==lastCar)continue;
-  c.fillStyle=a===lastCar?'#fff':'#9e95aa';c.fillRect(u-3,v-5,6,10)
- }
- for(let v of police)if(v.model.visible)circle(x(v.x),y(v.z),large?10:9,sin(clock*15)>0?'#ff2849':'#4887ff','#fff',3);
- for(let a of loot){
-  let u=x(a.x),v=y(a.z);circle(u,v,large?12:10,'#ffcf50','#312841',2);c.font='bold '+(large?20:17)+'px Barlow, sans-serif';c.fillStyle='#322540';c.fillText('$',u,v-.7)
- }
- function icon(a,atEdge=false){
-  let u=x(a.x),v=y(a.z),r=large?25:20,dx=u-mid,dz=v-mid,d=hypot(dx,dz);
-  if(!large&&d>mid-29){
-   if(!atEdge)return;
-   u=mid+dx*(mid-31)/d;v=mid+dz*(mid-31)/d
+ // Markers are based on live game state, not a second copy of the city.
+ const edge=[],groups=new Map(),placed=large?[]:[{u:mid,v:17,spacing:14}];
+ const limit=mid-38;
+ function mark(a,type,color,priority=0){
+  const u=x(a.x),v=y(a.z),dx=u-mid,dz=v-mid,d=hypot(dx,dz),angle=atan2(dz,dx);
+  const m={u,v,angle,type,color,priority,count:1};
+  if(large||d<=limit){drawMarker(m);if(!large&&priority)placed.push({u,v,spacing:26});return}
+  // Always show individual mission/garage and selected destination bearings.
+  // Group distant cash, parked vehicles and police by eight compass sectors.
+  if(priority||type==='lastcar')edge.push(m);
+  else{
+   const sector=(round(angle/(TAU/8))+8)%8,key=type+':'+sector;
+   if(groups.has(key))groups.get(key).count++;
+   else groups.set(key,{...m,angle:sector*TAU/8});
   }
-  c.save();c.translate(u,v);c.rotate(PI/4);c.fillStyle=a.color;c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.roundRect(-r*.8,-r*.8,r*1.6,r*1.6,6);c.fill();c.stroke();c.rotate(-PI/4);
-  c.scale(r/21,r/21);c.fillStyle='white';c.strokeStyle='#fff';c.lineWidth=3;
-  if(a.icon==='flag'){
+ }
+ function drawMarker(m,off=false){
+  const {u,v,type,color,count,priority}=m;
+  const r=priority?(large?23:18):(large?12:13);
+  c.save();c.translate(u,v);
+  if(off){
+   c.save();c.rotate(m.angle);c.beginPath();c.moveTo(r+10,0);c.lineTo(r+2,-6);c.lineTo(r+2,6);c.closePath();
+   c.fillStyle=color;c.strokeStyle='#1b152d';c.lineWidth=2;c.stroke();c.fill();c.restore();
+  }
+  if(priority===2)circle(0,0,r+5,null,'#ffef9b',4);
+  if(priority){
+   c.save();c.rotate(PI/4);c.beginPath();c.roundRect(-r*.76,-r*.76,r*1.52,r*1.52,5);
+   c.fillStyle=color;c.fill();c.strokeStyle='#fff';c.lineWidth=3;c.stroke();c.restore();
+  }else circle(0,0,r,color,'#1b152d',3);
+  c.scale(r/20,r/20);c.fillStyle='#fff';c.strokeStyle='#fff';c.lineWidth=3;c.lineCap='round';c.lineJoin='round';
+  if(type==='flag'){
    c.fillRect(-10,-10,2.5,23);for(let i=0;i<4;i++)for(let j=0;j<3;j++)if((i+j)%2===0)c.fillRect(-8+i*4.7,-10+j*4.7,4.8,4.8)
-  }else if(a.icon==='garage'){
+  }else if(type==='garage'){
    c.beginPath();c.moveTo(-10,9);c.lineTo(-10,-5);c.lineTo(0,-11);c.lineTo(10,-5);c.lineTo(10,9);c.stroke();
    for(let i=0;i<3;i++)c.fillRect(-6,-3+i*5,12,3)
-  }else if(a.icon==='crate'){c.strokeRect(-9,-8,18,17);c.fillRect(-2,-8,4,7)}
-  else if(a.icon==='bolt'){c.beginPath();c.moveTo(0,-12);c.lineTo(-8,2);c.lineTo(0,2);c.lineTo(-4,12);c.lineTo(9,-4);c.lineTo(2,-4);c.lineTo(7,-12);c.fill()}
-  else circle(0,0,7,'#fff');c.restore()
+  }else if(type==='crate'){c.strokeRect(-9,-8,18,17);c.fillRect(-2,-8,4,7)}
+  else if(type==='bolt'){c.beginPath();c.moveTo(0,-12);c.lineTo(-8,2);c.lineTo(0,2);c.lineTo(-4,12);c.lineTo(9,-4);c.lineTo(2,-4);c.lineTo(7,-12);c.closePath();c.fill()}
+  else if(type==='cash'){c.font='bold 30px Barlow, sans-serif';c.fillStyle='#322540';c.fillText('$',0,0)}
+  else if(type==='car'||type==='lastcar'){
+   c.fillStyle='#252039';c.beginPath();c.roundRect(-10,-14,20,28,5);c.fill();
+   c.fillStyle=type==='lastcar'?'#fff':'#bce8ff';c.fillRect(-7,-7,14,6);c.fillRect(-7,5,14,4);
+   c.fillRect(-12,-8,3,5);c.fillRect(9,-8,3,5);c.fillRect(-12,4,3,5);c.fillRect(9,4,3,5)
+  }else if(type==='police'){
+   c.fillStyle='#ff395a';c.fillRect(-13,-9,12,9);c.fillStyle='#3c91ff';c.fillRect(1,-9,12,9);
+   c.font='bold 23px Barlow, sans-serif';c.fillStyle='#fff';c.fillText('P',0,8)
+  }else{c.beginPath();c.moveTo(0,13);c.quadraticCurveTo(-21,-10,0,-12);c.quadraticCurveTo(21,-10,0,13);c.fill();circle(0,-5,4,color)}
+  c.restore();
+  if(count>1){
+   circle(u+r*.8,v-r*.8,10,'#201a32','#fff',1.5);
+   c.fillStyle='#fff';c.font='bold 15px Barlow, sans-serif';c.fillText(String(count),u+r*.8,v-r*.8)
+  }
  }
- for(let s of sites)if(s!==dest)icon(s);
- if(dest&&(large||job||waypoint||dist(p,dest)<185))icon(dest,true);
+ for(let a of cars)if(!a.ai&&a!==driving)mark(a,a===lastCar?'lastcar':'car',a===lastCar?'#fff':'#94b8db');
+ for(let a of loot)mark(a,'cash','#ffcf50');
+ for(let a of police)if(a.model.visible)mark(a,'police','#a62c5b');
+ // The five fixed sites are visible even with no active route.
+ for(let a of sites)if(a!==dest)mark(a,a.icon,a.color,1);
+ if(dest)mark(dest,job?'pin':(dest.icon||'pin'),dest.color||'#ed3e9d',2);
+ if(!large){
+  const list=edge.concat([...groups.values()]).sort((a,b)=>b.priority-a.priority||Number(b.type==='police')-Number(a.type==='police'));
+  for(let m of list){
+   const spacing=m.priority?26:20;
+   let chosen=null;
+   // Separate overlapping bearings and keep their arrow orientation accurate.
+   for(let radius of [mid-42,mid-90,mid-132]){
+    for(let turn of [0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6]){
+     const a=m.angle+turn*.105,u=mid+cos(a)*radius,v=mid+sin(a)*radius;
+     if(placed.every(o=>hypot(u-o.u,v-o.v)>o.spacing+spacing)){
+      chosen={u,v,spacing};break
+     }
+    }
+    if(chosen)break
+   }
+   if(!chosen)chosen={u:mid+cos(m.angle)*(mid-132),v:mid+sin(m.angle)*(mid-132),spacing};
+   placed.push(chosen);drawMarker({...m,...chosen},true)
+  }
+ }
  c.save();c.translate(x(p.x),y(p.z));c.rotate(driving?p.a:camA);
  c.fillStyle='#45ffef';c.strokeStyle='#100f22';c.lineWidth=6;c.lineJoin='round';c.beginPath();c.moveTo(0,-26);c.lineTo(18,18);c.lineTo(0,10);c.lineTo(-18,18);c.closePath();c.stroke();c.fill();c.restore();
  c.restore();
  if(!large){
   circle(mid,mid,mid-10,null,'#17112a',15);circle(mid,mid,mid-8,null,'#fff5e7',5);
-  circle(mid,32,20,'#1d1830');c.textAlign='center';c.font='700 29px Barlow,sans-serif';c.fillStyle='white';c.fillText('N',mid,42)
+  circle(mid,17,12,'#1d1830');c.textAlign='center';c.font='700 19px Barlow,sans-serif';c.fillStyle='white';c.fillText('N',mid,18)
  }
 }
 const plateKeys='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -2032,7 +2081,7 @@ function show(view){
  '<div class="guide">'+mapping.map((r,i)=>r.map(t=>i?'<span>'+t+'</span>':'<b>'+t+'</b>').join('')).join('')+'</div>'+
  actions(button('Edit plate','plate'),button(save.mute?'Sound on':'Mute','sound'),button('Fullscreen','full'),(location.protocol==='file:'?'':'<a class="download" href="sunset-outlaws.html" download="Sunset-Outlaws.html">Save offline copy</a>'),button('Return to Arcade','arcade'),job?button('Cancel job','cancel'):'');
  }else if(mode==='map'){
-  html='<h2>Sunset Bay</h2><h1>City map</h1><div class="mapGrid"><canvas id="bigmap" width="1100" height="1100" aria-label="City map, click to set a waypoint"></canvas><div><p>'+(job?'Finish or cancel your job to change the route.':'Select a job or garage, or tap the map to mark a destination.')+'</p><div class="list">'+sites.map((s,i)=>'<button data-do="route'+i+'" '+(job?'disabled':'')+'><span style="color:'+s.color+'">'+svg(s.icon)+'</span>'+s.name+'<small>'+(s.prize?dollars(s.prize)+' · ':'')+round(dist(focus(),s))+' m</small></button>').join('')+'</div><p>Gold coins &nbsp; · &nbsp; '+save.claimed.length+'/20 stashes found</p>'+
+  html='<h2>Sunset Bay</h2><h1>City map</h1><div class="mapGrid"><canvas id="bigmap" width="1100" height="1100" aria-label="City map, click to set a waypoint"></canvas><div><p>'+(job?'Finish or cancel your job to change the route.':'Select a job or garage, or tap the map to mark a destination.')+'</p><div class="list">'+sites.map((s,i)=>'<button data-do="route'+i+'" '+(job?'disabled':'')+'><span style="color:'+s.color+'">'+svg(s.icon)+'</span>'+s.name+'<small>'+(s.prize?dollars(s.prize)+' · ':'')+round(dist(focus(),s))+' m</small></button>').join('')+'</div><p>Gold $ = cash stashes ('+save.claimed.length+'/20 found) · Blue cars = parked vehicles · White car = last vehicle · Red/blue P = police · Outward arrows = distant markers; numbers group nearby bearings · Bright ring = current destination</p>'+
  actions(button('Resume','resume',true),job?button('Cancel job','cancel'):waypoint?button('Clear route','clear'):'')+'</div></div>'
  }else if(mode==='job'){
   html='<h2>'+near.seconds+' seconds &nbsp; · &nbsp; '+dollars(near.prize)+' reward</h2><h1>'+near.name+'</h1><p>'+near.desc+'</p>'+actions(button('Start job','start',true),button('Free roam','resume'));
