@@ -304,7 +304,7 @@ const sh=new THREE.WebGLRenderTarget(shSize,shSize,{minFilter:THREE.NearestFilte
 sh.depthTexture=new THREE.DepthTexture(shSize,shSize,THREE.UnsignedIntType);
 const sunCam=new THREE.OrthographicCamera(-56,56,56,-56,1,320);
 const shMat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,colorWrite:false});
-const uniforms={clock:{value:0},shadeMap:{value:sh.depthTexture},shadowPV:{value:new THREE.Matrix4()},grain:{value:noise},signs:{value:atlas},sunDirection:{value:new V(-1,0,0)},moonDirection:{value:new V(1,0,0)},daylight:{value:0.5},twilight:{value:1},moonPhase:{value:.5},solarEclipse:{value:0},lunarEclipse:{value:0},rainAmount:{value:0},snowAmount:{value:0},snowCover:{value:0},eclipseGround:{value:new THREE.Vector4(0,0,230,0)},eclipseClearDaylight:{value:1}};
+const uniforms={clock:{value:0},shadeMap:{value:sh.depthTexture},shadowPV:{value:new THREE.Matrix4()},grain:{value:noise},signs:{value:atlas},sunDirection:{value:new V(-1,0,0)},moonDirection:{value:new V(1,0,0)},daylight:{value:0.5},twilight:{value:1},moonPhase:{value:.5},solarEclipse:{value:0},lunarEclipse:{value:0},rainAmount:{value:0},snowAmount:{value:0},snowCover:{value:0},eclipseGround:{value:new THREE.Vector4(0,0,230,0)},eclipseClearDaylight:{value:1},weatherBeacon:{value:new THREE.Vector2(0,0)}};
 const DAY_MS=600000,MOON_DAYS=8,ECLIPSE_HALF_MS=DAY_MS*.05,ECLIPSE_WARN_MS=300000;
 const SEASON_MS=DAY_MS,SEASON_NAMES=['Spring','Summer','Autumn','Winter'];
 const smoothSeason=(a,b,x)=>{const q=clamp((x-a)/(b-a),0,1);return q*q*(3-2*q)};
@@ -386,7 +386,7 @@ const mat=new THREE.ShaderMaterial({
  c=tint; k=kind; vuv=uv;sv=shadowPV*w;gl_Position=projectionMatrix*viewMatrix*w;}`,
  fragmentShader:`
  varying vec3 p,n,c;varying float k;varying vec2 vuv;varying vec4 sv;
- uniform sampler2D shadeMap; uniform sampler2D grain; uniform sampler2D signs;uniform float clock,daylight,twilight,rainAmount,snowAmount,snowCover,eclipseClearDaylight;uniform vec3 sunDirection,moonDirection;uniform vec4 eclipseGround;
+ uniform sampler2D shadeMap; uniform sampler2D grain; uniform sampler2D signs;uniform float clock,daylight,twilight,rainAmount,snowAmount,snowCover,eclipseClearDaylight;uniform vec3 sunDirection,moonDirection;uniform vec4 eclipseGround;uniform vec2 weatherBeacon;
  float shadow(vec3 sc){
  if(max(abs(sc.x),abs(sc.y))>.997)return 1.;
  vec2 uv=sc.xy*.5+.5;float ref=sc.z*.5+.5-.00052;
@@ -460,9 +460,10 @@ const mat=new THREE.ShaderMaterial({
  if(abs(k-1.)<.5){color+=reflection*vec3(1.,.5,.22)*(.26+lit*.74)*groundLight;float sheen=pow(1.-abs(dot(ray,norm)),2.5);color+=rainAmount*up*sheen*vec3(.13,.19,.25)*(.35+.65*groundLight);}
  if(abs(k-4.)<.5)color=base*mix(vec3(.22,.28,.44),vec3(1.),groundLight);if(k>7.5)color=base;
  if(abs(k-9.)<.5)color=texture2D(signs,vuv).rgb;
+ if(abs(k-12.)<.5){vec3 warningRed=mix(vec3(.13,.008,.015),vec3(1.,.025,.04),weatherBeacon.y);color=mix(base,warningRed,weatherBeacon.x);}
  if(abs(k-6.)<.5) color+=vec3(.11,.015,.005)*base;
  if(k<7.5)color*=mix(vec3(1.),vec3(.59,.65,.78),moonShadow*eclipseGround.w);
- float fog=1.-exp(-max(0.,d-14.)*(.00348+rainAmount*.0045+snowAmount*.003));if(abs(k-4.)<.5)fog*=.46;if(k>9.5)fog*=.80;
+ float fog=1.-exp(-max(0.,d-14.)*(.00348+rainAmount*.0045+snowAmount*.003));if(abs(k-4.)<.5)fog*=.46;if(k>9.5)fog*=.80;if(abs(k-12.)<.5)fog*=1.-.75*weatherBeacon.x*weatherBeacon.y;
  vec3 haze=mix(vec3(.063,.088,.19),mix(vec3(.73,.83,.93),vec3(1.,.64,.54),twilight),groundLight);
  haze=mix(haze,mix(vec3(.10,.13,.19),vec3(.61,.66,.71),groundLight),max(rainAmount,snowAmount)*.75);color=mix(color,haze,fog*.96);
  gl_FragColor=vec4(color,1.);}`});
@@ -542,8 +543,14 @@ function makePrecipitation(isSnow){
  const obj=isSnow?new THREE.Points(geom,material):new THREE.LineSegments(geom,material);obj.frustumCulled=false;obj.renderOrder=20;precipitation.add(obj);return obj
 }
 const rainParticles=makePrecipitation(false),snowParticles=makePrecipitation(true);
+function weatherBeaconAt(now,weather,tornado){
+ const strength=tornado?1:smoothSeason(.08,.25,max(weather.rain,weather.snow));
+ const cycle=((now%1200)+1200)%1200/1200;
+ const flash=smoothSeason(0,.10,cycle)*(1-smoothSeason(.43,.56,cycle));
+ return {strength,flash};
+}
 function updateWeather(now,time){
- season=seasonAt(now);activeTornado=tornadoAt(now,weatherMode);weather=weatherAt(now,weatherMode,max(celestial.solar,celestial.lunar));uniforms.rainAmount.value=weather.rain;uniforms.snowAmount.value=weather.snow;uniforms.snowCover.value=season.snowCover;updateSeasonScenery(now,time);
+ season=seasonAt(now);activeTornado=tornadoAt(now,weatherMode);weather=weatherAt(now,weatherMode,max(celestial.solar,celestial.lunar));uniforms.rainAmount.value=weather.rain;uniforms.snowAmount.value=weather.snow;uniforms.snowCover.value=season.snowCover;const warning=weatherBeaconAt(now,weather,activeTornado);uniforms.weatherBeacon.value.set(warning.strength,warning.flash);updateSeasonScenery(now,time);
  uniforms.daylight.value=celestial.light*(1-.27*weather.rain-.13*weather.snow);uniforms.eclipseClearDaylight.value*=1-.27*weather.rain-.13*weather.snow;
  precipitation.visible=max(weather.rain,weather.snow,season.falling)>.005||!!activeTornado;
  rainParticles.visible=weather.rain>.005;snowParticles.visible=weather.snow>.005;
@@ -614,6 +621,7 @@ function building(x,z,w,l,h,style,hero=false){
   facade(x+sin(ang)*v*.5,h*.5,z+cos(ang)*v*.5,u,h,ang,tower?base:tint(base,1.12),3,round(u/3.5),fl+1)
  }
  slab(x,h,z,w,l,base);if(tower)box(x,h+1.7,z,w*.55,3.4,l*.55,base);
+ if(tower&&style===1){box(x,h+4,z,w*.38,5,l*.38,g);rod([x,h+6,z],[x,h+16,z],.25,.08,0x642e4c);box(x,h+16,z,.42,.35,.42,0xff445a,12)}
  const nc=cityNeon(x,z);for(let side of [-1,1]){box(x,h+.45,z+side*(l*.5+.23),w+.55,.29,.22,nc,8);box(x+side*(w*.5+.23),h+.45,z,.22,.29,l+.55,nc,8)}
  B=old;
  box(x,h*.5,z,w,h,l,base);
@@ -621,7 +629,7 @@ function building(x,z,w,l,h,style,hero=false){
  if(style!==1||tower)box(x,h+1.2,z,w*.56,tower?3.5:2,l*.56,tint(base,.85));
  if(tower&&style===1){
   box(x,h+4,z,w*.38,5,l*.38,g);rod([x,h+6,z],[x,h+16,z],.25,.08,0x642e4c);
-  box(x,h+16,z,.42,.35,.42,0xff445a,8)
+  box(x,h+16,z,.42,.35,.42,0xff445a,12)
  }
  for(let j=0;j<4;j++){
   let a=j*PI/2,X=sin(a),Z=cos(a),ww=j%2?l:w,d=(j%2?w:l)/2+.029;
@@ -3738,7 +3746,7 @@ function updatePeers(dt){
  }
 }
 function mpStatus(){const el=by('mpStatus');if(el)el.textContent=mpError||(mpBusy?'Connecting… the server may need up to 90 seconds to wake up.':mp?'Room '+mp.room+' · '+(remotePlayers.size+1)+'/8 players':'Create a room or enter a six-digit room code.');for(const b of panel.querySelectorAll('[data-do="mpCreate"],[data-do="mpJoin"]'))b.disabled=mpBusy;}
-function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=56&room='+mp.room}
+function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=57&room='+mp.room}
 function mpRoomInput(value){return String(value||'').replace(/\D/g,'').slice(0,6)}
 async function mpJoin(create){
  if(mpBusy||mp)return;mpCode=mpRoomInput(by('roomCode')?by('roomCode').value:mpCode);
@@ -3944,7 +3952,7 @@ function menuAction(a){
  if(a==='weather'){weatherMode=weatherChoices[(weatherChoices.indexOf(weatherMode)+1)%weatherChoices.length];save.weather=weatherMode;persist();show('pause');return}
  if(a==='sound'){toggleSound();show('pause')}
  if(a==='full'){try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{show('');inform('Fullscreen unavailable in this browser')})}catch{show('');inform('Fullscreen unavailable in this browser')}}
- if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=56':'https://nocturnalkens80s-arcade.onrender.com/');return}
+ if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=57':'https://nocturnalkens80s-arcade.onrender.com/');return}
  if(a.startsWith('route')){setWay(sites[Number(a.slice(5))]);show('')}
  if(a.startsWith('mantaColor')){const c=[0x168e9d,...colors][Number(a.slice(10))];if(mode==='garage'&&hoverRiding&&mantaGarage()&&!heat&&save.cash>=250&&c!==undefined&&c!==sanitizeMantaPaint(save.mantaPaint)){save.mantaPaint=c;repaintMantaModel(hover.model,c);spend(-250);show('');inform('Aero Manta repainted · $250')}return}
  if(a==='repair'){if(repairVehicle(driving))show('garage');return}
