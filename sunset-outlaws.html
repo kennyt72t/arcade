@@ -927,7 +927,7 @@ function shell(type,far=false){
     },suv?trim:body,suv?0:6)
    }
   }
-  const edge=ax-arch;
+  const edge=ax-arch,doorStart=B.t.length;
   panel(far?5:14,u=>mix(-edge,edge,u),()=>bottom);
   const band=(a,b,y0,y1,out,c,k=0)=>surface(far?4:14,2,(u,v)=>sideAt(mix(a,b,u),mix(y0,y1,v),out),c,k);
   band(-edge,edge,bottom,bottom+(suv?.165:.066),.009,suv?trim:enamel(.58));
@@ -955,6 +955,7 @@ function shell(type,far=false){
     pod(side*(flank(-.55,.454)+.039),.454,-.55,.018,.059,.063,0xeab653,0,10,6)
    }
   }
+  if(!far)B.doorRanges.push([doorStart,B.t.length,side]);
  }
  // The nose and rear share the same compound curve as the body.
  for(let sign of [-1,1]){
@@ -1083,7 +1084,9 @@ function shell(type,far=false){
   if(suv)surface(20,1,(u,v)=>{
    let p=sideGlass(s,u,0);p[1]-=.114*v;return p
   },body);
+  const windowStart=B.t.length;
   surface(far?8:22,far?4:9,(u,v)=>sideGlass(s,u,v),body);
+  if(!far)B.doorRanges.push([windowStart,B.t.length,s]);
   // Rounded roof rail filler between the side and upper roof panel.
   if(!far){
    surface(12,4,(u,v)=>{
@@ -1098,6 +1101,7 @@ function shell(type,far=false){
     return sideGlass(s,f,t,off)
    },c,k)
   }
+  const paneStart=B.t.length;
   if(!far)pane(.024,outer+.013,.027,.958,.006,rubber,0,.012,-.018);
   if(far)pane(.045,outer,.047,.917,.012,glass,5);
   else{
@@ -1107,6 +1111,7 @@ function shell(type,far=false){
      [[.043,.467,.009,.063],[.507,outer,.063,-.029]];
    for(let [a,b,da,db] of parts)pane(a,b,.068,.912,.014,glass,5,da,db);
    pane(.032,outer,.043,.062,.018,coupe?trim:chrome,0);
+   B.doorRanges.push([paneStart,B.t.length,s]);
    const socket=sideGlass(s,.118,.185,.01),z=socket[2],y=socket[1],x=w+.038;
    beam(socket,[s*x,y+.019,z-.015],.034,black,7);
    surface(14,8,(u,v)=>{
@@ -1207,7 +1212,7 @@ const bodyTemplates=new Map();
 function paintedBody(type,color,far=false){
  const key=type+(far?5:0);
  if(!bodyTemplates.has(key)){
-  B=new Batch();B.regions=[];shell(type,far);
+  B=new Batch();B.regions=[];B.doorRanges=[];shell(type,far);
   const base=B.mesh(null).geometry, pos=base.attributes.position;
   for(let i=0;i<pos.count;i++){
    let x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
@@ -1220,9 +1225,9 @@ function paintedBody(type,color,far=false){
    pos.setXYZ(i,x,y,z);
   }
   pos.needsUpdate=true;base.computeVertexNormals();base.computeBoundingSphere();
-  bodyTemplates.set(key,{base,regions:B.regions})
+  bodyTemplates.set(key,{base,regions:B.regions,doorRanges:B.doorRanges})
  }
- const {base,regions}=bodyTemplates.get(key),g=new THREE.BufferGeometry();
+ const {base,regions,doorRanges}=bodyTemplates.get(key),g=new THREE.BufferGeometry();g.userData.doorRanges=doorRanges;
  for(let name in base.attributes)g.setAttribute(name,base.attributes[name]);
  g.setIndex(base.index);g.boundingSphere=base.boundingSphere;
  if(regions.length){
@@ -1267,8 +1272,10 @@ function splitDoorGeometry(geometry,type,side){
  const attrs=Object.entries(geometry.attributes),offsets={};let stride=0;
  for(const [name,a] of attrs){offsets[name]=stride;stride+=a.itemSize}
  const at=offsets.position;
- const planes=[v=>side*v[at]-(w*.49),v=>v[at+1]-.30,v=>top-.08-v[at+1],
-  v=>v[at+2]-front-max(0,v[at+1]-h)*.7,v=>rear-v[at+2]];
+ const rearSlope=(type===0||type===3)?-.43:type===2?.18:0;
+ const planes=[v=>side*v[at]-(w*.49),v=>v[at+1]-.30,
+  v=>v[at+2]-front-max(0,v[at+1]-h)*.90,v=>rear+rearSlope*clamp((v[at+1]-h)/(top-h),0,1)-v[at+2]];
+ const ranges=geometry.userData.doorRanges||[];
  const inside=[],outside=[],idx=geometry.index;
  function vertex(i){let v=[];for(const [,a] of attrs)for(let j=0;j<a.itemSize;j++)v.push(a.array[i*a.itemSize+j]);return v}
  function emit(poly,out){for(let i=1;i<poly.length-1;i++)out.push(...poly[0],...poly[i],...poly[i+1])}
@@ -1282,7 +1289,11 @@ function splitDoorGeometry(geometry,type,side){
   return [yes,no]
  }
  for(let i=0;i<(idx?idx.count:geometry.attributes.position.count);i+=3){
-  let poly=[vertex(idx?idx.getX(i):i),vertex(idx?idx.getX(i+1):i+1),vertex(idx?idx.getX(i+2):i+2)];
+  const ids=[idx?idx.getX(i):i,idx?idx.getX(i+1):i+1,idx?idx.getX(i+2):i+2];
+  let poly=ids.map(vertex);
+  // Only known side body and side-window surfaces are movable. Roof, windshield,
+  // rear glass, mirrors, hood, wheel arches, and deck always remain fixed.
+  if(ranges.length&&!ranges.some(([lo,hi,s])=>s===side&&ids.every(id=>id>=lo&&id<hi))){emit(poly,outside);continue}
   for(const plane of planes){const [yes,no]=partition(poly,plane);emit(no,outside);poly=yes;if(poly.length<3)break}
   emit(poly,inside)
  }
@@ -1543,9 +1554,9 @@ function vehicleDoorSpot(v,enter){
  const w=shapes[v.type][0],preferred=enter?(((feet.x-v.x)*cos(v.a)+(feet.z-v.z)*sin(v.a))<0?-1:1):-1;
  for(const side of [preferred,-preferred]){
   if(enter&&side!==preferred&&dist(v,feet)<3.5)continue;
-  const spot=doorPoint(v,side*(w+.98),-.32),swing=doorPoint(v,side*(w+1.14),-.77);
+  const spot=doorPoint(v,side*(w+.78),.16),swing=doorPoint(v,side*(w+1.14),-.77);
   if(footBlocked(spot.x,spot.z,.34)||footStaticBlocked(swing.x,swing.z,.24))continue;
-  const localZ=-(feet.x-v.x)*sin(v.a)+(feet.z-v.z)*cos(v.a),align=enter?doorPoint(v,side*(w+.98),localZ):spot;
+  const localZ=-(feet.x-v.x)*sin(v.a)+(feet.z-v.z)*cos(v.a),align=enter?doorPoint(v,side*(w+.78),localZ):spot;
   const clearPath=(a,b)=>{const n=max(1,Math.ceil(dist(a,b)/.16));for(let i=1;i<=n;i++){const t=i/n;if(footBlocked(mix(a.x,b.x,t),mix(a.z,b.z,t),.33))return false}return true};
   if(!enter||(clearPath(feet,align)&&clearPath(align,spot)))return {side,spot,align}
  }
@@ -1585,22 +1596,35 @@ function switchCar(){
 }
 function animateVehicle(dt){
  const a=vehicleAnim;if(!a)return;const v=a.v;
- a.time+=dt;const t=clamp(a.time/1.18,0,1),ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
- const doorOpen=ease((t-.10)/.21)*(1-ease((t-.79)/.21));
- a.door.hinge.rotation.y=a.side*doorOpen*1.13;
- const step=a.enter?ease((t-.30)/.43):1-ease((t-.28)/.44);
- const seat=doorPoint(v,a.side*.42,-.25),approach=a.enter?ease(t/.30):1;
- const first=approach<.5,from=first?a.start:a.align,to=first?a.align:a.spot,f=first?approach*2:(approach-.5)*2;
- const standing={x:mix(from.x,to.x,f),z:mix(from.z,to.z,f)};
- const x=mix(standing.x,seat.x,step),z=mix(standing.z,seat.z,step);
+ a.time+=dt;const t=clamp(a.time/1.72,0,1),u=a.enter?t:1-t;
+ const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)},stage=(lo,hi)=>ease((u-lo)/(hi-lo));
+ const doorOpen=stage(.29,.49)*(1-stage(.83,.99));
+ a.door.hinge.rotation.y=a.side*doorOpen*1.08;
+ // Approach the handle, pull the door, step one foot in, pivot onto the seat,
+ // lift the trailing leg, and shut the door. Exit plays the same poses backward.
+ const approach=a.enter?stage(0,.25):1,first=approach<.50,from=first?a.start:a.align,to=first?a.align:a.spot,f=first?approach*2:(approach-.50)*2;
+ const stand={x:mix(from.x,to.x,f),z:mix(from.z,to.z,f)};
+ const lead=stage(.46,.64),sit=stage(.57,.82),trail=stage(.65,.83),reach=stage(.21,.34)*(1-stage(.50,.66));
+ const seat=doorPoint(v,a.side*.43,-.25),slide=stage(.52,.82);
+ const x=mix(stand.x,seat.x,slide),z=mix(stand.z,seat.z,slide);
+ const face=wrap(v.a-a.side*PI/2),approachHeading=a.enter&&dist(a.start,a.spot)>.12?atan2(to.x-from.x,from.z-to.z):face;
+ const heading=u<.25?wrap(approachHeading+wrap(face-approachHeading)*stage(.14,.25)):wrap(face+wrap(v.a-face)*stage(.50,.78));
  feet.x=x;feet.z=z;
- const face=wrap(v.a-a.side*PI/2),heading=wrap(face+wrap(v.a-face)*step);
- const walking=a.enter&&t<.30&&dist(a.start,a.spot)>.15?2.8:0;
- const bend=sin(step*PI*.5);
- walk(hero,x,z,heading,walking,dt,-.74*bend);
- hero.group.visible=a.enter?t<.73:t>.20;
- hero.group.rotation.x=.30*bend;
- if(t>.25){hero.legs[0].rotation.x=-.95*bend;hero.legs[1].rotation.x=-.78*bend;hero.shins[0].rotation.x=-1.1*bend;hero.shins[1].rotation.x=-.96*bend;hero.arms[a.side>0?0:1].rotation.x=1.10*(1-step)*doorOpen+.4*bend;hero.forearms[a.side>0?0:1].rotation.x=.5*doorOpen}
+ const seatDrop=v.type===2?.34:.43,rootDrop=.075*lead+seatDrop*sit-.075*sit;
+ const walking=a.enter&&u<.25?min(6,dist(a.start,a.spot)/.43):0;
+ walk(hero,x,z,heading,walking,dt,-rootDrop);
+ hero.group.visible=u<.86;
+ hero.group.rotation.x=-.13*lead-.28*sit;
+ if(u>=.25){
+  const firstLeg=a.side>0?0:1,secondLeg=1-firstLeg;
+  hero.legs[firstLeg].rotation.x=.96*lead+.46*sit;
+  hero.shins[firstLeg].rotation.x=-.67*lead-.68*sit;
+  hero.legs[secondLeg].rotation.x=.48*trail+.94*sit;
+  hero.shins[secondLeg].rotation.x=-.42*trail-.94*sit;
+  const hand=a.side>0?0:1;
+  hero.arms[hand].rotation.x=1.22*reach+.38*lead+.22*sit;hero.forearms[hand].rotation.x=.32*reach+.58*sit;
+  hero.arms[1-hand].rotation.x=.32*lead+.35*sit;hero.forearms[1-hand].rotation.x=.15*lead+.7*sit;
+ }
  if(t>=1)finishVehicleAnimation()
 }
 function nearestCar(){
@@ -2112,7 +2136,7 @@ function cameraUpdate(dt,input){
   for(const b of rects){const x1=(b.x-b.w-.25-target.x)/(dx||.00001),x2=(b.x+b.w+.25-target.x)/(dx||.00001),z1=(b.z-b.l-.25-target.z)/(dz||.00001),z2=(b.z+b.l+.25-target.z)/(dz||.00001),enter=max(min(x1,x2),min(z1,z2));
    if(enter>0&&enter<clip&&enter<=min(max(x1,x2),max(z1,z2)))clip=enter
   }
-  const blend=clamp(a.time/.24,0,1);camera.position.set(mix(a.cameraStart.x,target.x+dx*clip*.98,blend),mix(a.cameraStart.y,base+2.9,blend),mix(a.cameraStart.z,target.z+dz*clip*.98,blend));
+  const blend=clamp(a.time/.35,0,1);camera.position.set(mix(a.cameraStart.x,target.x+dx*clip*.98,blend),mix(a.cameraStart.y,base+2.9,blend),mix(a.cameraStart.z,target.z+dz*clip*.98,blend));
   camera.lookAt(target.x,base+.9,target.z);camera.updateMatrixWorld();return
  }
  let p=focus(),speed=driving?abs(p.v):feet.v;
