@@ -208,7 +208,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
   <button id="audioBtn" class="icon" aria-label="Toggle sound" title="Toggle sound (V)"><svg><use href="#speaker"/></svg></button>
   <button id="pauseBtn" class="icon" aria-label="Pause and controls" title="Pause and controls (Esc)"><svg><use href="#pause"/></svg></button>
  </div>
- <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><small>v1.41</small></div>
+ <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><small>v1.42</small></div>
  <div id="gameInfo" hidden></div>
  <div id="target" hidden><div><b><svg><use href="#flag"/></svg></b></div><span></span><i></i></div>
  <div id="nearby" hidden></div>
@@ -301,8 +301,14 @@ const sh=new THREE.WebGLRenderTarget(shSize,shSize,{minFilter:THREE.NearestFilte
 sh.depthTexture=new THREE.DepthTexture(shSize,shSize,THREE.UnsignedIntType);
 const sunCam=new THREE.OrthographicCamera(-56,56,56,-56,1,320);
 const shMat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,colorWrite:false});
-const uniforms={clock:{value:0},shadeMap:{value:sh.depthTexture},shadowPV:{value:new THREE.Matrix4()},grain:{value:noise},signs:{value:atlas},sunDirection:{value:new V(-1,0,0)},moonDirection:{value:new V(1,0,0)},daylight:{value:0.5},twilight:{value:1},moonPhase:{value:.5},solarEclipse:{value:0},lunarEclipse:{value:0}};
+const uniforms={clock:{value:0},shadeMap:{value:sh.depthTexture},shadowPV:{value:new THREE.Matrix4()},grain:{value:noise},signs:{value:atlas},sunDirection:{value:new V(-1,0,0)},moonDirection:{value:new V(1,0,0)},daylight:{value:0.5},twilight:{value:1},moonPhase:{value:.5},solarEclipse:{value:0},lunarEclipse:{value:0},rainAmount:{value:0},snowAmount:{value:0}};
 const DAY_MS=600000,MOON_DAYS=8;
+let weatherMode='auto',weather={rain:0,snow:0,name:'Clear'};const weatherChoices=['auto','rain','snow','clear'],weatherLabels={auto:'Auto',rain:'Rain',snow:'Snow',clear:'Clear'};
+function weatherAt(ms,mode='auto',eclipse=0){
+ if(mode==='rain')return {rain:1,snow:0,name:'Rain'};if(mode==='snow')return {rain:0,snow:1,name:'Snow'};if(mode==='clear')return {rain:0,snow:0,name:'Clear'};
+ const t=((ms%DAY_MS)+DAY_MS)%DAY_MS/1000, ramp=(start,end)=>{const q=clamp(min((t-start)/12,(end-t)/12),0,1);return q*q*(3-2*q)*(1-clamp(eclipse*2,0,1))};
+ const rain=ramp(180,300),snow=ramp(420,540);return {rain,snow,name:rain>.03?'Rain':snow>.03?'Snow':'Clear'}
+}
 function celestialAt(ms){
  const total=ms/DAY_MS,day=total-floor(total),cycle=((total%MOON_DAYS)+MOON_DAYS)%MOON_DAYS;
  const phase=(cycle<4.5?.5+cycle/9:(cycle-4.5)/7)%1,angle=(day-.25)*TAU,dir=a=>new V(-cos(a),sin(a)*.955,-sin(a)*.297).normalize();
@@ -318,7 +324,7 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(1300,22,12),new THREE.ShaderMa
  uniforms,side:THREE.BackSide,depthWrite:false,
  vertexShader:`varying vec3 dir;
  void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec3 dir;uniform sampler2D grain; uniform float clock,daylight,twilight,moonPhase,solarEclipse,lunarEclipse;uniform vec3 sunDirection,moonDirection;
+ fragmentShader:`varying vec3 dir;uniform sampler2D grain; uniform float clock,daylight,twilight,moonPhase,solarEclipse,lunarEclipse,rainAmount,snowAmount;uniform vec3 sunDirection,moonDirection;
  float cloud(vec2 u){return texture2D(grain,u*.00195).x*.51+texture2D(grain,u*.004).x*.25+texture2D(grain,u*.008).x*.15+texture2D(grain,u*.016).x*.09;}
  float rndStar(vec2 n){return fract(sin(dot(n,vec2(127.1,311.7)))*43758.5453);}
  void main(){
@@ -348,6 +354,7 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(1300,22,12),new THREE.ShaderMa
  vec3 moonCol=mix(vec3(.055,.065,.11),vec3(.92,.93,.84)*textureMoon,illum);
  moonCol=mix(moonCol,vec3(.55,.13,.045)*textureMoon,lunarEclipse*.94);moonCol=mix(moonCol,vec3(.008,.01,.022),solarEclipse);col=mix(col,moonCol,disk*moonVis*mix(1.-daylight*.46,1.,smoothstep(0.,.1,solarEclipse)));col+=vec3(.65,.57,.42)*solarEclipse*exp(-abs(sd-.047)*100.)*.28;
  col+=vec3(.06,.08,.15)*exp(-md*25.)*moonVis*(1.-daylight)*(.5-.5*cos(ph));
+ float overcast=max(rainAmount,snowAmount);vec3 storm=mix(vec3(.09,.115,.18),mix(vec3(.43,.48,.55),vec3(.71,.75,.80),snowAmount),daylight);storm+=vec3((cl-.5)*.13);col=mix(col,storm,overcast*.88);
  gl_FragColor=vec4(col,1.);}`}));
 sky.renderOrder=10;scene.add(sky);
 const mat=new THREE.ShaderMaterial({
@@ -360,7 +367,7 @@ const mat=new THREE.ShaderMaterial({
  c=tint; k=kind; vuv=uv;sv=shadowPV*w;gl_Position=projectionMatrix*viewMatrix*w;}`,
  fragmentShader:`
  varying vec3 p,n,c;varying float k;varying vec2 vuv;varying vec4 sv;
- uniform sampler2D shadeMap; uniform sampler2D grain; uniform sampler2D signs;uniform float clock,daylight,twilight;uniform vec3 sunDirection,moonDirection;
+ uniform sampler2D shadeMap; uniform sampler2D grain; uniform sampler2D signs;uniform float clock,daylight,twilight,rainAmount,snowAmount;uniform vec3 sunDirection,moonDirection;
  float shadow(vec3 sc){
  if(max(abs(sc.x),abs(sc.y))>.997)return 1.;
  vec2 uv=sc.xy*.5+.5;float ref=sc.z*.5+.5-.00052;
@@ -415,18 +422,21 @@ const mat=new THREE.ShaderMaterial({
  base+=vec3(.48,.33,.24)*(glint+.25*fres+.38*smoothstep(.18,.68,r.y));
  base+=vec3(.36,.225,.18)*pow(max(0.,1.-abs(r.y-.27)*5.),3.);
  }else if(k>6.5&&k<7.5){base+=vec3((texture2D(grain,p.xz*.124).x-.5)*.098);}
+ float up=smoothstep(.42,.93,norm.y);
+ if(k>.5&&k<2.5){float patches=texture2D(grain,p.xz*.067).r;float puddle=smoothstep(.48,.69,patches)*rainAmount*up;base=mix(base,base*.63,puddle);base=mix(base,vec3(.72,.79,.86),snowAmount*up*mix(.38,.86,smoothstep(.35,.63,patches))*(k<1.5?.70:1.));}
+ if(abs(k-4.)>.5&&k<7.5&&p.y>3.)base=mix(base,vec3(.79,.83,.88),snowAmount*up*.72);
  vec3 amb=mix(vec3(.22,.25,.38),vec3(.62,.66,.75),daylight)+vec3(.10,.08,.09)*norm.y;
  vec3 direct=mix(vec3(.69,.72,.83),vec3(.91,.53,.24),twilight)*daylight;
  vec3 color=base*(amb+direct*light*lit)+vec3(.027,.026,.053)*(1.-light*lit);
  if(k<.5||abs(k-3.)<.5)color*=.85+.15*smoothstep(.0,3.,p.y);
  if(abs(k-3.)<.5)color=mix(color,base,mix(.18,.32,daylight));
- if(abs(k-1.)<.5)color+=reflection*vec3(1.,.5,.22)*(.26+lit*.74)*daylight;
+ if(abs(k-1.)<.5){color+=reflection*vec3(1.,.5,.22)*(.26+lit*.74)*daylight;float sheen=pow(1.-abs(dot(ray,norm)),2.5);color+=rainAmount*up*sheen*vec3(.13,.19,.25)*(.35+.65*daylight);}
  if(abs(k-4.)<.5)color=base*mix(vec3(.22,.28,.44),vec3(1.),daylight);if(k>7.5)color=base;
  if(abs(k-9.)<.5)color=texture2D(signs,vuv).rgb;
  if(abs(k-6.)<.5) color+=vec3(.11,.015,.005)*base;
- float fog=1.-exp(-max(0.,d-14.)*.00348);if(abs(k-4.)<.5)fog*=.46;if(k>9.5)fog*=.80;
+ float fog=1.-exp(-max(0.,d-14.)*(.00348+rainAmount*.0045+snowAmount*.003));if(abs(k-4.)<.5)fog*=.46;if(k>9.5)fog*=.80;
  vec3 haze=mix(vec3(.063,.088,.19),mix(vec3(.73,.83,.93),vec3(1.,.64,.54),twilight),daylight);
- color=mix(color,haze,fog*.96);
+ haze=mix(haze,mix(vec3(.10,.13,.19),vec3(.61,.66,.71),daylight),max(rainAmount,snowAmount)*.75);color=mix(color,haze,fog*.96);
  gl_FragColor=vec4(color,1.);}`});
 const colCache=new Map();
 function rgb(c){
@@ -485,18 +495,44 @@ const plane=new THREE.PlaneGeometry(1,1);
 function blob(parent,w,h,x=0,z=0){
  let m=new THREE.Mesh(plane,aoMat);m.rotation.x=-PI/2;m.scale.set(w,h,1);m.position.set(x,.047,z);parent.add(m);return m
 }
+// Camera-centred world-space precipitation, GPU animated with a bounded particle count.
+const precipitation=new THREE.Group();scene.add(precipitation);precipitation.visible=false;
+function makePrecipitation(isSnow){
+ const count=isSnow?1500:1750,stride=isSnow?1:2,coords=new Float32Array(count*stride*3),tips=new Float32Array(count*stride);
+ const hash=n=>{const v=Math.sin(n*127.1+37.7)*43758.5453;return v-Math.floor(v)};
+ for(let i=0;i<count;i++)for(let j=0;j<stride;j++){const n=i*stride+j;coords[n*3]=hash(i*3+1);coords[n*3+1]=hash(i*3+2);coords[n*3+2]=hash(i*3+3);tips[n]=j}
+ const geom=new THREE.BufferGeometry();geom.setAttribute('position',new THREE.BufferAttribute(coords,3));geom.setAttribute('tip',new THREE.BufferAttribute(tips,1));
+ const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{weatherTime:{value:0},intensity:{value:0}},vertexShader:`
+ attribute float tip;uniform float weatherTime,intensity;varying float vAlpha;
+ void main(){
+ vec3 span=vec3(42.,30.,42.);float speed=${isSnow?'1.8':'22.'}+position.z*${isSnow?'1.7':'7.'};
+ vec3 drift=vec3(${isSnow?'1.15':'5.5'},-speed,${isSnow?'.65':'1.8'});vec3 p=mod(position*span+drift*weatherTime-cameraPosition+span*.5,span)-span*.5+cameraPosition;
+ ${isSnow?'p.x+=sin(weatherTime*1.7+position.y*60.)*.35;p.z+=cos(weatherTime*1.1+position.x*58.)*.28;':'p-=normalize(drift)*tip*(.55+position.x*.45);'}
+ vec4 mv=viewMatrix*vec4(p,1.);float depth=-mv.z;vAlpha=intensity*smoothstep(.5,2.,depth)*(1.-smoothstep(16.,31.,depth));gl_Position=projectionMatrix*mv;
+ ${isSnow?'gl_PointSize=clamp((34.+position.x*35.)/max(depth,1.),1.4,6.);':''}
+ }`,fragmentShader:`varying float vAlpha;void main(){${isSnow?'float edge=1.-smoothstep(.22,.5,length(gl_PointCoord-.5));gl_FragColor=vec4(.98,.99,1.,vAlpha*edge*.88);':'gl_FragColor=vec4(.72,.84,.98,vAlpha*.55);'}}`});
+ const obj=isSnow?new THREE.Points(geom,material):new THREE.LineSegments(geom,material);obj.frustumCulled=false;obj.renderOrder=20;precipitation.add(obj);return obj
+}
+const rainParticles=makePrecipitation(false),snowParticles=makePrecipitation(true);
+function updateWeather(now,time){
+ weather=weatherAt(now,weatherMode,max(celestial.solar,celestial.lunar));uniforms.rainAmount.value=weather.rain;uniforms.snowAmount.value=weather.snow;
+ uniforms.daylight.value=celestial.light*(1-.27*weather.rain-.13*weather.snow);
+ precipitation.visible=max(weather.rain,weather.snow)>.005;
+ rainParticles.visible=weather.rain>.005;snowParticles.visible=weather.snow>.005;
+ for(const [obj,intensity] of [[rainParticles,weather.rain],[snowParticles,weather.snow]]){obj.material.uniforms.weatherTime.value=time;obj.material.uniforms.intensity.value=intensity;obj.geometry.setDrawRange(0,(slow||reduced?Math.floor(obj.geometry.attributes.position.count*.55):obj.geometry.attributes.position.count)&(obj===rainParticles?~1:~0))}
+}
 let lastShadow={x:999,z:999},shadowTime=0;
 function renderWorld(pos,time){
- uniforms.clock.value=time;const now=Date.now();updateCelestial(now);
+ uniforms.clock.value=time;const now=Date.now();updateCelestial(now);updateWeather(now,time);
  sky.position.copy(camera.position);
  if(celestial.light>.15&&(dist(lastShadow,pos)>14||now-shadowTime>6000)){shadowTime=now;
   lastShadow={x:pos.x,z:pos.z};
-  sky.visible=dynamic.visible=shadows.visible=false;
+  sky.visible=dynamic.visible=shadows.visible=precipitation.visible=false;
   scene.overrideMaterial=shMat;
   const s=celestial.sun.clone();s.y=max(.32,s.y);s.normalize().multiplyScalar(140);sunCam.position.set(pos.x+s.x,s.y,pos.z+s.z);sunCam.lookAt(pos.x,0,pos.z);
   renderer.setRenderTarget(sh);renderer.render(scene,sunCam);renderer.setRenderTarget(null);
   uniforms.shadowPV.value.multiplyMatrices(sunCam.projectionMatrix,sunCam.matrixWorldInverse);
-  scene.overrideMaterial=null; sky.visible=dynamic.visible=shadows.visible=true
+  scene.overrideMaterial=null; sky.visible=dynamic.visible=shadows.visible=true;precipitation.visible=max(weather.rain,weather.snow)>.005
  }
  // The default framebuffer retains hardware multisample antialiasing even while moving.
  renderer.render(scene,camera)
@@ -1665,6 +1701,7 @@ function walk(p,x,z,a,speed,dt,lift=0){
 <script>'use strict';
 let save={cash:12500,claimed:[],jobs:[0,0,0],tuned:false,paint:colors[0],mute:false};
 try{Object.assign(save,JSON.parse(localStorage.getItem('sunset.outlaws.v1')||'{}'))}catch{}
+weatherMode=weatherChoices.includes(save.weather)?save.weather:'auto';
 function persist(){try{localStorage.setItem('sunset.outlaws.v1',JSON.stringify(save))}catch{}}
 function spend(n){save.cash=max(0,save.cash+n);by('cash').textContent=save.cash.toLocaleString('en-US');persist()}
 const dollars=n=>'$'+n.toLocaleString('en-US');
@@ -1831,7 +1868,7 @@ function finishVehicleAnimation(abort=false){
 function rideNearby(){if(feet.fall||feet.roof)return null;let a=dist(feet,{x:ferris.boardX,z:ferris.boardZ}),b=min(dist(feet,{x:coaster.boardX,z:coaster.boardZ}),dist(feet,{x:109,z:-100.5}));return b<9&&b<a?'coaster':a<9?'ferris':null}
 function toggleFerrisRide(forcedKind){
  if(ferrisRide){if(ferrisRide.kind==='ferris'&&feet.y>4.5){beginFerrisFall();return}let r=ferrisRide.kind==='coaster'?coaster:ferris;ferrisRide=null;hero.group.visible=true;mpLocalRate=1;feet.x=r.boardX;feet.z=r.boardZ;feet.v=feet.y=feet.vy=0;feet.fall=null;feet.roof=false;feet.land=0;walk(hero,feet.x,feet.z,feet.a,0,0);refreshKeys();inform('Back on Sol Pier');return}
- if(driving||vehicleAnim||mode||feet.fall||feet.y>.2)return;
+ if(driving||vehicleAnim||mode||feet.fall||feet.splat>0||feet.y>.2)return;
  let kind=forcedKind||rideNearby();if(!kind)return;
  let used=new Set([...remotePlayers.values()].filter(p=>p.target.ride===kind).map(p=>p.target.seat)),index=0;
  if(kind==='coaster'){index=[0,1,2,3].find(i=>!used.has(i));if(index===undefined){inform('Coaster is full');return}if(!mp){coaster.distance=0;positionCoaster()}}
@@ -1946,7 +1983,7 @@ function syncHover(){const site=sites.find(s=>s.hover);site.x=mp?hoverPad.x:hove
   const site=sites.find(s=>s.hover);site.x=mp?hoverPad.x:hover.x;site.z=mp?hoverPad.z:hover.z;
  }
  function hoverNearby(){
-  if(hoverRiding||hoverMount||driving||ferrisRide||feet.fall)return false;
+  if(hoverRiding||hoverMount||driving||ferrisRide||feet.fall||feet.splat>0)return false;
   if(mp&&multiplayerPadFree()&&nearHoverPadPickup()&&abs(ground(feet.x,feet.z)+feet.y-hoverPad.alt)<1.6)return true;
   return hover.model.visible&&(!mp||!localBikeAtPad())&&dist(feet,hover)<5.5&&abs(hover.alt-ground(feet.x,feet.z)-feet.y)<1.6;
  }
@@ -2062,7 +2099,7 @@ function updateHover(dt,input){
  walk(hero,feet.x,feet.z,feet.a,0,0,feet.y);hoverPose(hero);hero.group.quaternion.copy(hover.model.quaternion);hero.group.visible=!hover.first;
 }
  function switchCar(){
- if(mode||vehicleAnim||hoverMount||feet.fall)return;
+ if(mode||vehicleAnim||hoverMount||feet.fall||feet.splat>0)return;
  if(hoverRiding||hoverNearby()){mountHover();return}
  if(!driving&&feet.y>.2)return;
  if(ferrisRide||(!driving&&rideNearby())){toggleFerrisRide();return}
@@ -2178,7 +2215,7 @@ function unstickFoot(p){
 function safePosition(){
  hoverMount=null;
  if(ferrisRide){if(ferrisRide.kind==='ferris'){ferrisRide=null;mpLocalRate=1;hero.group.visible=true;feet.x=ferris.boardX;feet.z=ferris.boardZ}else toggleFerrisRide()}
- feet.fall=null;feet.roof=false;feet.land=feet.y=feet.vy=0;
+ feet.fall=null;feet.roof=false;feet.splat=0;feet.land=feet.y=feet.vy=0;
  if(hoverRiding){hoverRiding=false;hover.first=false;hover.v=hover.bank=hover.pitch=0;hover.turbo=false;hover.x=132;hover.z=-115;hover.a=PI/2;hover.alt=.48;syncHover();hero.group.visible=true}
  if(vehicleAnim)finishVehicleAnimation(true);
  let p=focus(),spot=projectRoad(p);
@@ -2295,6 +2332,18 @@ function particle(x,y,z,color,life,size,dx=0,dy=1,dz=0){
  const m=combatParticles[particleId++%combatParticles.length];m.visible=true;m.position.set(x,y,z);
  Object.assign(m,{age:0,life,size,dx,dy,dz});m.material.color.setHex(color);m.material.opacity=1;m.scale.setScalar(size*.5)
 }
+// Flat impact splashes are temporary arcade decals, not physical body damage.
+const splatCanvas=document.createElement('canvas');splatCanvas.width=splatCanvas.height=128;
+const splatCtx=splatCanvas.getContext('2d');splatCtx.fillStyle='rgba(105,14,29,.88)';
+for(let i=0;i<17;i++){const a=i*2.39996,dist=10+(i%6)*7;const x=64+cos(a)*dist,z=64+sin(a)*dist;splatCtx.beginPath();splatCtx.ellipse(x,z,5+(i%4)*2,2+(i%3)*2,a,0,TAU);splatCtx.fill()}
+splatCtx.beginPath();splatCtx.ellipse(64,64,22,19,.3,0,TAU);splatCtx.fill();
+const splatTexture=new THREE.CanvasTexture(splatCanvas);
+const splatPool=Array.from({length:12},()=>{const m=new THREE.Mesh(plane,new THREE.MeshBasicMaterial({map:splatTexture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));m.rotation.x=-PI/2;m.visible=false;dynamic.add(m);return m});let splatId=0;
+function spawnSplat(x,y,z,hit=18){
+ const m=splatPool[splatId++%splatPool.length];m.visible=true;m.position.set(x,y+.045,z);m.scale.set(2.2,2.2,1);m.rotation.z=splatId*1.97;m.material.opacity=.86;m.age=0;
+ for(let i=0;i<12;i++){const a=i*TAU/12,vel=1.5+min(4,hit*.13);particle(x,y+.13,z,i%3?0xb82d40:0x6c1027,.30+(i%3)*.12,.18+(i%4)*.075,cos(a)*vel,.15+(i%3)*.45,sin(a)*vel)}
+}
+function updateSplatDecals(dt){for(const m of splatPool)if(m.visible){m.age+=dt;m.material.opacity=.86*clamp((8-m.age)/2,0,1);if(m.age>=8)m.visible=false}}
 function boom(x,z,radius=9,exclude=null){
  const y=ground(x,z)+.65;beep(48,.44,'sawtooth');shake=.25;
  for(let i=0;i<30;i++){
@@ -2524,6 +2573,16 @@ function fallingPose(p,vy,time,land=0){
   for(let i=0;i<2;i++){const side=i?1:-1;p.arms[i].rotation.set(-.9+.30*flail*side,0,side*(.90+.23*drop));p.forearms[i].rotation.x=-.42;p.legs[i].rotation.set(.20+side*.18*flail,0,side*.13);p.shins[i].rotation.x=-.42-.22*side*flail}
  }
 }
+function splatPose(p,remaining){
+ const t=clamp(remaining/.70,0,1),flat=t*t*(3-2*t);
+ p.group.rotation.order='YXZ';p.group.rotation.x=PI*.5*flat;p.group.rotation.z=0;p.group.position.y+=.21*flat;
+ if(p.torsoPivot)p.torsoPivot.rotation.set(0,0,0);
+ for(let i=0;i<2;i++){const side=i?1:-1;p.arms[i].rotation.set(0,0,side*1.3*flat);p.forearms[i].rotation.set(.08,0,side*.12*flat);p.legs[i].rotation.set(0,0,side*.25*flat);p.shins[i].rotation.set(-.05,0,0)}
+}
+function hardFallLanding(p,hit){
+ if(hit<12){p.land=clamp(hit/22,.25,1);return}
+ p.splat=1.9;p.land=0;spawnSplat(p.x,ground(p.x,p.z)+p.y,p.z,hit);beep(68,.16,'triangle');inform('Hard landing!',1.4)
+}
 function fallStep(p,dt,input){
  const f=p.fall;
  const worldY=ground(p.x,p.z)+p.y;
@@ -2534,9 +2593,10 @@ function fallStep(p,dt,input){
  p.x=clamp(p.x+f.vx*dt,WEST-8,149);p.z=clamp(p.z+f.vz*dt,-488,488);
  p.vy=max(-48,p.vy-17*dt);const base=ground(p.x,p.z),support=roofHeight(p.x,p.z,worldY+.05),nextY=worldY+p.vy*dt;p.y=nextY-base;
  if(nextY>support||p.vy>0)return false;
- const hit=-p.vy;if(support>base+1){p.y=support-base;p.vy=p.v=0;p.fall=null;p.roof=true;p.land=clamp(hit/22,.25,1);shake=max(shake,min(.35,hit*.014));return true}
+ const hit=-p.vy;if(support>base+1){p.y=support-base;p.vy=p.v=0;p.fall=null;p.roof=true;hardFallLanding(p,hit);shake=max(shake,min(.35,hit*.014));return true}
  // The ocean is not a walkable surface. Recover at the pier after a splash.
- if(p.x>71&&!onPier(p.x,p.z)){
+ const waterImpact=p.x>71&&!onPier(p.x,p.z);
+ if(waterImpact){
   p.x=ferris.boardX;p.z=ferris.boardZ;inform('Splash! Back on Sol Pier',2.5)
  }else if(footBlocked(p.x,p.z)){
   let spot=null;
@@ -2546,13 +2606,14 @@ function fallStep(p,dt,input){
   }
   p.x=spot?.x??ferris.boardX;p.z=spot?.z??ferris.boardZ;
  }
- p.y=p.vy=p.v=0;p.fall=null;p.roof=false;p.land=clamp(hit/22,.25,1);shake=max(shake,min(.35,hit*.014));return true
+ p.y=p.vy=p.v=0;p.fall=null;p.roof=false;if(waterImpact){p.splat=0;p.land=.35}else hardFallLanding(p,hit);shake=max(shake,min(.35,hit*.014));return true
 }
 function onFoot(dt,input){
  let p=feet;camA+=input.look*dt*2.65;
+ if(p.splat>0){p.splat=max(0,p.splat-dt);p.v=p.vy=0;walk(hero,p.x,p.z,p.a,0,0,p.y);splatPose(hero,p.splat);if(heldWeaponMesh)heldWeaponMesh.visible=false;return}
  if(p.fall){
   fallStep(p,dt,input);walk(hero,p.x,p.z,p.a,0,0,p.y);
-  fallingPose(hero,p.vy,p.fall?.time||0,p.land||0);updateHeldWeapon();return
+  if(p.splat>0)splatPose(hero,p.splat);else fallingPose(hero,p.vy,p.fall?.time||0,p.land||0);if(p.splat>0&&heldWeaponMesh)heldWeaponMesh.visible=false;else updateHeldWeapon();return
  }
  if(p.land>0)p.land=max(0,p.land-dt*2.8);
  let u=input.turn,v=input.gas-input.brake,t=hypot(u,v);
@@ -2564,7 +2625,7 @@ function onFoot(dt,input){
   const base=ground(p.x,p.z),support=roofHeight(p.x,p.z,worldY+.10);
   if(support<worldY-.3&&p.vy<=0){p.roof=false;p.fall={vx:sin(p.a)*p.v,vz:-cos(p.a)*p.v,time:0};p.y=worldY-base;fallStep(p,dt,input)}
   else{p.vy=max(-48,p.vy-17*dt);p.y=max(support,worldY+p.vy*dt)-base;if(p.y<=support-base+.001)p.vy=0}
-  walk(hero,p.x,p.z,p.a,p.v,dt,p.y);if(p.fall||p.vy<-.5)fallingPose(hero,p.vy,p.fall?.time||clock);else if(p.land>0)fallingPose(hero,0,0,p.land);updateHeldWeapon();return
+  walk(hero,p.x,p.z,p.a,p.v,dt,p.y);if(p.splat>0)splatPose(hero,p.splat);else if(p.fall||p.vy<-.5)fallingPose(hero,p.vy,p.fall?.time||clock);else if(p.land>0)fallingPose(hero,0,0,p.land);updateHeldWeapon();return
  }
  unstickFoot(p);moveFoot(p,sin(p.a)*p.v*dt,-cos(p.a)*p.v*dt);
  const airborne=p.y>0||p.vy>0;p.vy-=17*dt;p.y=max(0,p.y+p.vy*dt);
@@ -2757,7 +2818,7 @@ function events(dt){
  if(clock>noticeUntil)by('message').classList.remove('show');
 }
 function interact(){
- if(vehicleAnim||hoverMount||mode||feet.fall)return;
+ if(vehicleAnim||hoverMount||mode||feet.fall||feet.splat>0)return;
  if(hoverRiding||hoverNearby()){mountHover();return}
  if(feet.roof)return;
  if(ferrisRide){toggleFerrisRide();return}if(!driving&&rideNearby()){toggleFerrisRide();return}if(!near)return;
@@ -2897,7 +2958,7 @@ function hud(){
  for(let i=0;i<5;i++)starBox.children[i].classList.toggle('on',heat>i);
  const text=district(p.x,p.z);if(by('street').lastChild.textContent!==text)by('street').lastChild.textContent=text;
  const onlineLabel=mp?'Online · '+mp.room:'Multiplayer';if(by('onlineQuick').lastElementChild.textContent!==onlineLabel)by('onlineQuick').lastElementChild.textContent=onlineLabel;
- let details=['<b>'+gameClockLabel()+'</b>'];if(hoverRiding)details.push('<b>AERO MANTA · '+round(abs(hover.v)*2.237)+' MPH · '+round(max(0,hover.alt-ground(hover.x,hover.z))*3.28084)+' FT'+(hover.turbo?' · TURBO 3×':'')+'</b>');if(mp)details.push('<b>ONLINE · '+mp.room+' · '+(remotePlayers.size+1)+'/8</b>'+(mpError?' · Reconnecting':''));if(ferrisRide)details.push('<b>'+(ferrisRide.kind==='coaster'?'ROLLER COASTER':'FERRIS WHEEL')+' · '+(ferrisRide.kind==='coaster'?coaster.rate:ferris.rate).toFixed(1)+'× SPEED</b>'+(padMode?'RT speed · Y exit':'W speed · F exit'));if(driving?.damage>0)details.push('Vehicle damage: '+round(driving.damage)+'%');
+ let details=['<b>'+gameClockLabel()+' · '+weather.name+'</b>'];if(hoverRiding)details.push('<b>AERO MANTA · '+round(abs(hover.v)*2.237)+' MPH · '+round(max(0,hover.alt-ground(hover.x,hover.z))*3.28084)+' FT'+(hover.turbo?' · TURBO 3×':'')+'</b>');if(mp)details.push('<b>ONLINE · '+mp.room+' · '+(remotePlayers.size+1)+'/8</b>'+(mpError?' · Reconnecting':''));if(ferrisRide)details.push('<b>'+(ferrisRide.kind==='coaster'?'ROLLER COASTER':'FERRIS WHEEL')+' · '+(ferrisRide.kind==='coaster'?coaster.rate:ferris.rate).toFixed(1)+'× SPEED</b>'+(padMode?'RT speed · Y exit':'W speed · F exit'));if(driving?.damage>0)details.push('Vehicle damage: '+round(driving.damage)+'%');
  if(driving?.burning)details.push('<b>BURNOUT</b>'+(padMode?'Steer with LS · Release LT to launch':touchDevice?'Steer · Release Brake to launch':'Steer with A / D · Release S to launch'));
  else if(driving?.sliding)details.push('<b>DRIFT</b>');
  if(job){
@@ -3144,7 +3205,7 @@ function platePad(pressed,tap,axis,dt){
 const menu=by('menu'),panel=by('panel'),button=(t,act,primary=false,disabled=false)=>'<button data-do="'+act+'" class="'+(primary?'primary':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
 const actions=(...a)=>'<div class="actions">'+a.join('')+'</div>';
 let selection=0;
-function mpSnapshot(){const p=focus();return {name:save.playerName||'Player',x:p.x,z:p.z,y:ground(p.x,p.z)+(driving?0:feet.y),a:p.a,v:p.v,car:!!driving,type:driving?.type||0,color:driving?.color||save.paint,gender:save.gender,outfit:save.outfit||0,ride:hoverRiding||hoverMount?'hover':ferrisRide?.kind||'',seat:ferrisRide?.index||0,rate:mpLocalRate,pitch:hoverRiding?hover.pitch:0,bank:hoverRiding?hover.bank:0,turbo:hoverRiding&&hover.turbo,mounting:!!hoverMount,mountBlend:hoverMount?.blend||0,bikeX:hover.x,bikeZ:hover.z,bikeY:hover.alt,bikeA:hover.a,falling:!driving&&!hoverRiding&&!ferrisRide&&(!!feet.fall||feet.y>.08&&feet.vy<-.5),vy:feet.vy||0,land:feet.land||0}}
+function mpSnapshot(){const p=focus();return {name:save.playerName||'Player',x:p.x,z:p.z,y:ground(p.x,p.z)+(driving?0:feet.y),a:p.a,v:p.v,car:!!driving,type:driving?.type||0,color:driving?.color||save.paint,gender:save.gender,outfit:save.outfit||0,ride:hoverRiding||hoverMount?'hover':ferrisRide?.kind||'',seat:ferrisRide?.index||0,rate:mpLocalRate,pitch:hoverRiding?hover.pitch:0,bank:hoverRiding?hover.bank:0,turbo:hoverRiding&&hover.turbo,mounting:!!hoverMount,mountBlend:hoverMount?.blend||0,bikeX:hover.x,bikeZ:hover.z,bikeY:hover.alt,bikeA:hover.a,falling:!driving&&!hoverRiding&&!ferrisRide&&(!!feet.fall||feet.y>.08&&feet.vy<-.5),vy:feet.vy||0,land:feet.land||0,splat:feet.splat||0}}
 async function mpRequest(path,data){const res=await fetch(MP_API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(path==='/join'?60000:10000)});let json=await res.json();if(!res.ok)throw Object.assign(new Error(json.error||'Connection failed'),{status:res.status});return json}
 function removePeer(q){if(q.bike)dynamic.remove(q.bike);if(q.model)dynamic.remove(q.model);q.label?.remove()}
 function clearPeers(){for(const q of remotePlayers.values())removePeer(q);remotePlayers.clear();mpRides=null;if(mpPadModel){dynamic.remove(mpPadModel);mpPadModel=null}updateMpHoverPad()}
@@ -3166,7 +3227,7 @@ function updatePeers(dt){
   const t=q.target,ride=t.ride&&t.ride!=='hover'?ridePose(t.ride,t.seat):null,p=ride||t,k=dist(q,p)>25?1:min(1,dt*13);
   q.x=mix(q.x,p.x,k);q.z=mix(q.z,p.z,k);q.y=mix(q.y,p.y,k);q.a+=wrap(p.a-q.a)*k;
   const visible=dist(q,focus())<145;q.model.visible=visible;if(q.bike){q.bike.visible=visible;q.bike.position.set(t.mounting?t.bikeX:q.x,t.mounting?t.bikeY:q.y-.28,t.mounting?t.bikeZ:q.z);q.bike.rotation.order='YXZ';q.bike.rotation.set(mix(q.bike.rotation.x,t.pitch||0,k),-(t.mounting?t.bikeA:q.a),mix(q.bike.rotation.z,t.bank||0,k));spinHoverRotors(q.bike,dt,!!t.turbo)}
-  if(q.avatar){walk(q.avatar,q.x,q.z,q.a,ride||q.bike&&!t.mounting?0:abs(t.v),dt,q.y-ground(q.x,q.z));if(q.bike){if(t.mounting){blendHoverPose(q.avatar,t.mountBlend||0)}else{hoverPose(q.avatar);q.avatar.group.quaternion.copy(q.bike.quaternion)}}if(!ride&&!q.bike&&(t.falling||t.land>0))fallingPose(q.avatar,t.vy||0,clock,t.land||0);if(ride){seated(q.avatar);if(ride.quaternion){coasterSeated(q.avatar);q.avatar.group.position.set(ride.x,ride.y,ride.z);q.avatar.group.quaternion.copy(ride.quaternion)}}}
+  if(q.avatar){walk(q.avatar,q.x,q.z,q.a,ride||q.bike&&!t.mounting?0:abs(t.v),dt,q.y-ground(q.x,q.z));if(q.bike){if(t.mounting){blendHoverPose(q.avatar,t.mountBlend||0)}else{hoverPose(q.avatar);q.avatar.group.quaternion.copy(q.bike.quaternion)}}if(!ride&&!q.bike&&t.splat>0){splatPose(q.avatar,t.splat);if(!q.splatActive)spawnSplat(t.x,t.y,t.z,18);q.splatActive=true}else{q.splatActive=false;if(!ride&&!q.bike&&(t.falling||t.land>0))fallingPose(q.avatar,t.vy||0,clock,t.land||0)}if(ride){seated(q.avatar);if(ride.quaternion){coasterSeated(q.avatar);q.avatar.group.position.set(ride.x,ride.y,ride.z);q.avatar.group.quaternion.copy(ride.quaternion)}}}
   else{q.model.position.set(q.x,q.y+.01,q.z);q.model.rotation.y=-q.a;q.spin-=t.v*dt/shapes[t.type][4];for(const w of q.model.children)if(w.name==='wheel')w.rotation.x=q.spin}
   const v=new V(q.x,q.y+(t.car?2.1:2.2),q.z).project(camera);
   const onscreen=visible&&v.z<1&&abs(v.x)<1&&abs(v.y)<1;q.label.hidden=!onscreen||!!mode;
@@ -3223,7 +3284,7 @@ function show(view){
  html='<h2>Nocturnal’s Arcade</h2><h1>Paused</h1><p id="playerDisplay"></p><p>'+save.claimed.length+'/20 cash stashes &nbsp; · &nbsp; '+save.jobs.reduce((a,b)=>a+b,0)+' jobs completed</p>'+
  actions(button('Resume','resume',true),button('Back to main screen','mainScreen'),button('Back to Arcade','arcade'),button('Multiplayer','multiplayer'),button('City map','map'),button('Recover car','reset'),button('Ride Vomit Comet','rideCoaster',false,!!job||!!heat||!!ferrisRide||hoverRiding),button('Ride Aero Manta','rideHover',false,!!job||!!heat||!!ferrisRide||hoverRiding))+
  '<div class="guide">'+mapping.map((r,i)=>r.map(t=>i?'<span>'+t+'</span>':'<b>'+t+'</b>').join('')).join('')+'</div>'+
- actions(button('Edit character','character'),button('Edit plate','plate'),button(save.mute?'Sound on':'Mute','sound'),button('Fullscreen','full'),(location.protocol==='file:'?'':'<a class="download" href="vice-outlaws.html" download="Vice-Outlaws.html">Save offline copy</a>'),job?button('Cancel job','cancel'):'');
+ actions(button('Edit character','character'),button('Edit plate','plate'),button('Weather: '+weatherLabels[weatherMode],'weather'),button(save.mute?'Sound on':'Mute','sound'),button('Fullscreen','full'),(location.protocol==='file:'?'':'<a class="download" href="vice-outlaws.html" download="Vice-Outlaws.html">Save offline copy</a>'),job?button('Cancel job','cancel'):'');
  }else if(mode==='map'){
   html='<h2>Sunset Bay</h2><h1>City map</h1><div class="mapGrid"><canvas id="bigmap" width="1100" height="1100" aria-label="City map, click to set a waypoint"></canvas><div><p>'+(job?'Finish or cancel your job to change the route.':'Select a job or garage, or tap the map to mark a destination.')+'</p><div class="list">'+sites.map((s,i)=>'<button data-do="route'+i+'" '+(job?'disabled':'')+'><span style="color:'+s.color+'">'+svg(s.icon)+'</span>'+s.name+'<small>'+(s.prize?dollars(s.prize)+' · ':'')+round(dist(focus(),s))+' m</small></button>').join('')+'</div><p>Gold $ = cash stashes ('+save.claimed.length+'/20 found) · Blue cars = parked vehicles · White car = last vehicle · Red/blue P = police · Outward arrows = distant markers; numbers group nearby bearings · Bright ring = current destination</p>'+
  actions(button('Resume','resume',true),job?button('Cancel job','cancel'):waypoint?button('Clear route','clear'):'')+'</div></div>'
@@ -3278,15 +3339,15 @@ function launchHoverAtPad(quick){
   const active=mp;mpPadRequest=active;updateMpHoverPad();
   try{
    await mpRequest('/launchHover',{room:active.room,token:active.token});
-   if(mp!==active||hoverRiding||hoverMount||job||heat||ferrisRide||vehicleAnim||feet.fall||(!quick&&(driving||!nearHoverPadPickup())))return;
+   if(mp!==active||hoverRiding||hoverMount||job||heat||ferrisRide||vehicleAnim||feet.fall||feet.splat>0||(!quick&&(driving||!nearHoverPadPickup())))return;
    active.padFree=false;launchHoverAtPad(quick);
   }catch(e){if(mp===active)inform(e.message||'Landing pad unavailable',3)}
   finally{if(mpPadRequest===active)mpPadRequest=null;updateMpHoverPad()}
  }
- function quickHover(){if(hoverRiding){inform('Aero Manta · LS down climb · LS up descend · A/X alternate · B turbo',4);return}if(job||heat||ferrisRide||vehicleAnim||hoverMount||feet.fall){inform('Finish your job, lose police, or exit the ride first',3);return}menuAction('rideHover')}
+ function quickHover(){if(hoverRiding){inform('Aero Manta · LS down climb · LS up descend · A/X alternate · B turbo',4);return}if(job||heat||ferrisRide||vehicleAnim||hoverMount||feet.fall||feet.splat>0){inform('Finish your job, lose police, or exit the ride first',3);return}menuAction('rideHover')}
 function menuAction(a){
- if(a==='rideHover'){if(job||heat||ferrisRide||vehicleAnim||hoverRiding||hoverMount||feet.fall)return;if(mp){requestHoverLaunch(true);return}launchHoverAtPad(true);return}
- if(a==='rideCoaster'){if(job||heat||ferrisRide||vehicleAnim||hoverMount||feet.fall)return;show('');if(driving){lastCar=driving;driving.v=driving.drift=driving.steer=0;resetTires(driving);syncCar(driving,0);driving=null}feet.x=coaster.boardX;feet.z=coaster.boardZ;feet.y=feet.v=feet.vy=0;hero.group.visible=true;walk(hero,feet.x,feet.z,feet.a,0,0);toggleFerrisRide('coaster');return}
+ if(a==='rideHover'){if(job||heat||ferrisRide||vehicleAnim||hoverRiding||hoverMount||feet.fall||feet.splat>0)return;if(mp){requestHoverLaunch(true);return}launchHoverAtPad(true);return}
+ if(a==='rideCoaster'){if(job||heat||ferrisRide||vehicleAnim||hoverMount||feet.fall||feet.splat>0)return;show('');if(driving){lastCar=driving;driving.v=driving.drift=driving.steer=0;resetTires(driving);syncCar(driving,0);driving=null}feet.x=coaster.boardX;feet.z=coaster.boardZ;feet.y=feet.v=feet.vy=0;hero.group.visible=true;walk(hero,feet.x,feet.z,feet.a,0,0);toggleFerrisRide('coaster');return}
  if(a==='multiplayer'){show('multiplayer');return}
  if(a==='mpBack'){show('pause');return}
  if(a==='mpCreate'||a==='mpJoin'){mpJoin(a==='mpCreate');return}
@@ -3309,9 +3370,10 @@ function menuAction(a){
  if(a==='cancel'){cancelJob('Job cancelled');show('')}
  if(a==='start')startJob(near);
  if(a==='clear'){setWay(null);show('')}
+ if(a==='weather'){weatherMode=weatherChoices[(weatherChoices.indexOf(weatherMode)+1)%weatherChoices.length];save.weather=weatherMode;persist();show('pause');return}
  if(a==='sound'){toggleSound();show('pause')}
  if(a==='full'){try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{show('');inform('Fullscreen unavailable in this browser')})}catch{show('');inform('Fullscreen unavailable in this browser')}}
- if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=41':'https://nocturnalkens80s-arcade.onrender.com/');return}
+ if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=42':'https://nocturnalkens80s-arcade.onrender.com/');return}
  if(a.startsWith('route')){setWay(sites[Number(a.slice(5))]);show('')}
  if(a==='repair'){if(repairVehicle(driving))show('garage');return}
  if(a==='tune'&&!save.tuned&&save.cash>=5000){save.tuned=true;spend(-5000);show('garage');beep(586,.16)}
@@ -3343,7 +3405,7 @@ function action(k){
  if(k==='KeyO'){show('multiplayer');return}if(k==='KeyJ'){if(!feet.fall)quickHover();return}
  if(hoverRiding){if(k==='KeyF')hoverDismount();else if(k==='KeyC'){hover.first=!hover.first;hover.viewPitch=hover.first?0:.256;hero.group.visible=!hover.first;camA=hover.a;refreshKeys()}else if(k==='KeyR')safePosition();return}
  if(ferrisRide){if(k==='KeyF')toggleFerrisRide();else if(k==='KeyC'){if(ferrisRide.kind==='ferris')toggleFerrisView();else toggleCoasterView()}return}
- if(feet.fall)return;
+ if(feet.fall||feet.splat>0)return;
  if(k==='Tab'&&!driving){show('wheel');return}
  if(k==='KeyF')switchCar();
  if(k==='KeyE')interact();
@@ -3484,7 +3546,7 @@ function readInput(dt){
  return {turn,gas,brake,fire:!driving&&(held('KeyG')||trigger(7)>.3),leftTrigger:driving?trigger(6):0,boost:held('ShiftLeft')||held('ShiftRight')||(!preventHeld&&btn(1)),drift:held('Space')||(!preventHeld&&btn(0)),horn:held('KeyH')||btn(12),rear:held('KeyQ')||btn(11),look:axis(2)}
 }
 // Procedural engine, road noise, horn, collision and police sound effects.
-let ac,bus,motor,submotor,horn,horn2,siren,hiss;
+let ac,bus,motor,submotor,horn,horn2,siren,hiss,rainAudio;
 function osc(type,f,gain){
  let o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=gain;
  o.connect(g);g.connect(bus);o.start();return {o,g}
@@ -3498,7 +3560,7 @@ function unlock(){
   let b=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),a=b.getChannelData(0);
   for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
   let noise=ac.createBufferSource(),filter=ac.createBiquadFilter();hiss=ac.createGain();hiss.gain.value=0;
-  filter.type='bandpass';filter.frequency.value=1300;noise.buffer=b;noise.loop=true;noise.connect(filter);filter.connect(hiss);hiss.connect(bus);noise.start()
+  filter.type='bandpass';filter.frequency.value=1300;noise.buffer=b;noise.loop=true;noise.connect(filter);filter.connect(hiss);hiss.connect(bus);rainAudio=ac.createGain();rainAudio.gain.value=0;const rainFilter=ac.createBiquadFilter();rainFilter.type='lowpass';rainFilter.frequency.value=4200;noise.connect(rainFilter);rainFilter.connect(rainAudio);rainAudio.connect(bus);noise.start()
  }catch{}
 }
 function beep(f,t,type='sine'){
@@ -3515,7 +3577,7 @@ function sounds(input){
  vol(motor,driving?.095+.14*input.gas:0);vol(submotor,driving?.035+.059*input.gas:0);
  vol(horn,driving&&input.horn?.16:0);vol(horn2,driving&&input.horn?.22:0);
  vol(siren,heat?.083:0);siren.o.frequency.setTargetAtTime(709+sin(clock*7.1)*255,t,.03);
- hiss.gain.setTargetAtTime((slip?.29:0)+speed*.0013+(boosting?.14:0),t,.047)
+ hiss.gain.setTargetAtTime((slip?.29:0)+speed*.0013+(boosting?.14:0),t,.047);if(rainAudio)rainAudio.gain.setTargetAtTime(weather.rain*.055,t,.22)
 }
 function soundIcon(){by('audioBtn').innerHTML=svg(save.mute?'off':'speaker');by('audioBtn').setAttribute('aria-pressed',String(!save.mute))}
 function toggleSound(){save.mute=!save.mute;persist();unlock();soundIcon();if(!save.mute)beep(420,.11)}
@@ -3534,7 +3596,7 @@ function frame(now){
    clock+=step;boosting=false;slip=false;smokeStep(step);
    updateFerris(step,input);
    if(hoverMount)animateHoverMount(step);else if(vehicleAnim)animateVehicle(step);else if(driving)drive(step,input);else if(hoverRiding)updateHover(step,input);else if(!ferrisRide)onFoot(step,input);
-   combatStep(step,hoverMount||vehicleAnim||ferrisRide||hoverRiding||feet.fall?neutral():input);updatePolice(step);events(step)
+   combatStep(step,hoverMount||vehicleAnim||ferrisRide||hoverRiding||feet.fall||feet.splat>0?neutral():input);updateSplatDecals(step);updatePolice(step);events(step)
   }
   updateCity(dt);cameraUpdate(dt,input);updatePeers(dt);updateMpHoverPad();
   if((mapTime-=dt)<=0){plot(ctx);mapTime=.04}
