@@ -312,30 +312,50 @@ function seasonAt(ms){const year=SEASON_MS*4,cycle=((ms%year)+year)%year,index=f
 const TORNADO_DURATION_MS=300000;
 let testTornado=null,naturalTornadoRoute=null;
 // A private, event-seeded generator keeps the route stable across frames and clients.
-function makeTornadoPath(seedValue,startPoint=null){
- let state=((seedValue>>>0)^0xa5a5a5a5)>>>0;
+const TORNADO_CLEARANCE=12;
+function tornadoSegmentClear(a,b,bounds,clearance=TORNADO_CLEARANCE){
+ for(const q of bounds){
+  const lx=q.x-q.w-clearance,hx=q.x+q.w+clearance,lz=q.z-q.l-clearance,hz=q.z+q.l+clearance;
+  let lo=0,hi=1,ok=true;
+  for(const [p,d,mn,mx] of [[a.x,b.x-a.x,lx,hx],[a.z,b.z-a.z,lz,hz]]){
+   if(abs(d)<.000001){if(p<mn||p>mx){ok=false;break}}
+   else{let t1=(mn-p)/d,t2=(mx-p)/d;lo=max(lo,min(t1,t2));hi=min(hi,max(t1,t2));if(lo>hi){ok=false;break}}
+  }
+  if(ok)return false
+ }
+ return true
+}
+function makeTornadoPath(seedValue,startPoint=null,bounds=rects){
+ let state=((seedValue>>>0)^0xa5a5a5a5)>>>0;state=Math.imul(state^(state>>>16),0x7feb352d)>>>0;state=Math.imul(state^(state>>>15),0x846ca68b)>>>0;state=(state^(state>>>16))>>>0;
  const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
- const loX=-690,hiX=-15,loZ=-435,hiZ=435;
- const edge=floor(random()*4);
- const first=startPoint?{x:clamp(startPoint.x,loX,hiX),z:clamp(startPoint.z,loZ,hiZ)}:edge===0?{x:loX,z:mix(loZ,hiZ,random())}:edge===1?{x:hiX,z:mix(loZ,hiZ,random())}:edge===2?{x:mix(loX,hiX,random()),z:loZ}:{x:mix(loX,hiX,random()),z:hiZ};
- const points=[first];let heading=atan2(-first.z,-350-first.x)+(random()-.5)*1.6;
- for(let i=0;i<6;i++){
-  const p=points[points.length-1],length=150+random()*105;
-  heading+=(random()-.5)*2.35;
-  let x=p.x+cos(heading)*length,z=p.z+sin(heading)*length;
-  if(x<loX)x=2*loX-x;else if(x>hiX)x=2*hiX-x;
-  if(z<loZ)z=2*loZ-z;else if(z>hiZ)z=2*hiZ-z;
-  x=clamp(x,loX,hiX);z=clamp(z,loZ,hiZ);
-  if(hypot(x-p.x,z-p.z)<48){x=mix(p.x,-350,.48);z=mix(p.z,0,.48);if(hypot(x-p.x,z-p.z)<48)z=clamp(p.z+(p.z<0?1:-1)*150,loZ,hiZ)}
-  heading=atan2(z-p.z,x-p.x);points.push({x,z})
+ const nodes=[];
+ for(let x=-720;x<=0;x+=120)for(let z=-480;z<=480;z+=120)nodes.push({x,z,links:[]});
+ // A cross through the open cattle pasture; no path through any building.
+ const farm={x:-660,z:300};for(const [x,z] of [[-660,240],[-660,300],[-660,360],[-720,300],[-600,300]])nodes.push({x,z,links:[]});
+ for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){
+  const a=nodes[i],b=nodes[j],d=hypot(a.x-b.x,a.z-b.z);
+  if(d>120.01||d<.01||(a.x!==b.x&&a.z!==b.z)||!tornadoSegmentClear(a,b,bounds))continue;
+  a.links.push(b);b.links.push(a)
  }
- const samples=[{...first,distance:0}];let distance=0;
- const spline=(a,b,c,d,t)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
- for(let i=0;i<points.length-1;i++){
-  const a=points[max(0,i-1)],b=points[i],c=points[i+1],d=points[min(points.length-1,i+2)];
-  for(let j=1;j<=20;j++){const t=j/20,x=clamp(spline(a.x,b.x,c.x,d.x,t),loX,hiX),z=clamp(spline(a.z,b.z,c.z,d.z,t),loZ,hiZ),prev=samples[samples.length-1];distance+=hypot(x-prev.x,z-prev.z);samples.push({x,z,distance})}
+ const usable=nodes.filter(n=>n.links.length),edge=usable.filter(n=>n.x===-720||n.x===0||abs(n.z)===480);
+ if(!usable.length)throw Error('No clear tornado route');
+ const farmStart=startPoint?hypot(startPoint.x-farm.x,startPoint.z-farm.z)<75:random()<.25;
+ let p=(startPoint||farmStart)?usable.reduce((a,b)=>hypot(b.x-(farmStart?farm.x:startPoint.x),b.z-(farmStart?farm.z:startPoint.z))<hypot(a.x-(farmStart?farm.x:startPoint.x),a.z-(farmStart?farm.z:startPoint.z))?b:a): (edge.length?edge:usable)[floor(random()*(edge.length||usable.length))];
+ const points=[p],visited=new Set([p]);let distanceWalked=0;
+ while(distanceWalked<1050&&points.length<21){
+  const prev=points[points.length-2];let choices=p.links.filter(n=>n!==prev);if(!choices.length)choices=p.links;
+  const fresh=choices.filter(n=>!visited.has(n));if(fresh.length&&random()<.82)choices=fresh;
+  const next=choices[floor(random()*choices.length)];distanceWalked+=hypot(next.x-p.x,next.z-p.z);points.push(next);visited.add(next);p=next;
  }
- return {samples,distance}
+ const first=points[0],samples=[{x:first.x,z:first.z,distance:0}];let distance=0;
+ const append=(p)=>{const prev=samples[samples.length-1],length=hypot(p.x-prev.x,p.z-prev.z);if(length>.00001){distance+=length;samples.push({x:p.x,z:p.z,distance})}};
+ for(let i=1;i<points.length-1;i++){
+  const a=points[i-1],b=points[i],c=points[i+1],ab=hypot(b.x-a.x,b.z-a.z),bc=hypot(c.x-b.x,c.z-b.z);
+  const pin={x:mix(b.x,a.x,min(8,ab*.20)/ab),z:mix(b.z,a.z,min(8,ab*.20)/ab)},pout={x:mix(b.x,c.x,min(8,bc*.20)/bc),z:mix(b.z,c.z,min(8,bc*.20)/bc)};
+  const arc=[pin];for(let j=1;j<=12;j++){let t=j/12,u=1-t;arc.push({x:u*u*pin.x+2*u*t*b.x+t*t*pout.x,z:u*u*pin.z+2*u*t*b.z+t*t*pout.z})}
+  if(arc.every((v,j)=>j===0||tornadoSegmentClear(arc[j-1],v,bounds))&&tornadoSegmentClear(samples[samples.length-1],pin,bounds))for(const v of arc)append(v);else append(b);
+ }
+ append(points[points.length-1]);return {samples,distance}
 }
 function tornadoPathAt(route,t){
  const target=clamp(t,0,1)*route.distance,s=route.samples;let lo=0,hi=s.length-1;
@@ -881,7 +901,20 @@ function block(x,z){
   box(x+50.35*s,.115,z,.3,.13,101,0xffe1c2);
   box(x,.115,z+50.35*s,101,.13,.3,0xffe1c2);
  }
- if(park){
+ if(x===-660&&z===300){
+  // Preserve the old park's seeded random draws so other city blocks remain unchanged.
+  for(let i=0;i<16*45;i++)rnd();
+  parks.push({x,z});slab(x,.15,z,89,89,0x568342,7);
+  for(let v=-40;v<=40;v+=10){slab(x+v,.153,z,4,86,0x618c45,7)}
+  for(let side of [-1,1]){
+   for(let j=-44;j<=44;j+=8){box(x+j,.69,z+side*44,.21,1.25,.21,0x805233);box(x+side*44,.69,z+j,.21,1.25,.21,0x805233)}
+   for(let h of [.42,.89]){box(x,h,z+side*44,88,.14,.16,0xc29760);if(side<0)box(x-44,h,z,.16,.14,88,0xc29760);else{box(x+44,h,z-26,.16,.14,36,0xc29760);box(x+44,h,z+26,.16,.14,36,0xc29760)}}
+  }
+  for(let p of [-1,1]){box(x+44,1.1,z+p*7,.35,2.1,.35,0x69472d)}
+  box(x+44,2.2,z,.32,.72,14,0x765131);sign('CATTLE FIELD',x+44.17,2.2,z,13.7,.65,PI/2,'#fff3c4','#60452c');
+  // Small shaded feeding trough on the side, outside the storm's open central cross.
+  box(x-29,.43,z+30,8,.54,2.4,0x8a6947);box(x-29,.73,z+30,7.6,.1,2.1,0xbdaa60);
+ }else if(park){
   parks.push({x,z});
   for(let a of [-1,1])for(let b of [-1,1]){
    slab(x+23*a,.146,z+23*b,41,41,0x7f9c50,7);
@@ -1170,15 +1203,24 @@ function landscape(){
 }
 landscape();buildCoaster();const seasonalLeafFall=buildSeasonLeaves();
 function tornadoHeightFor(bounds){return max(210,...bounds.map(b=>(b.flightH||b.h||6)*1.8))}
-const TORNADO_HEIGHT=tornadoHeightFor(rects);
+const TORNADO_HEIGHT=tornadoHeightFor(rects),TORNADO_ROOF_TOP=max(10,...rects.map(b=>b.flightH||b.h||6))+5;
 function makeTornadoFunnel(){
  const N=slow||touchDevice?3000:4400,coord=new Float32Array(N*3);for(let i=0;i<N;i++){const h=n=>{let a=sin(n*127.1+37.7)*43758.5453;return a-floor(a)};coord.set([h(i*3+1),h(i*3+2),h(i*3+3)],i*3)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(coord,3));
- const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0},center:{value:new THREE.Vector3()},viewport:{value:1},strength:{value:1},funnelHeight:{value:TORNADO_HEIGHT}},vertexShader:`uniform float time,viewport,strength,funnelHeight;uniform vec3 center;varying float opacity;varying vec3 shade;void main(){float h=fract(position.y+time*.085);float a=position.x*6.283+time*(2.4-h*1.25)+h*4.;float r=(2.8+h*h*53.)*(.62+position.z*.65);vec3 p=center+vec3(cos(a)*r+sin(h*5.+time*.38)*10.*h,h*funnelHeight,sin(a)*r+cos(h*4.+time*.32)*10.*h);vec4 mv=viewMatrix*vec4(p,1.);float d=-mv.z;opacity=strength*(.24+.23*position.z)*(1.-smoothstep(800.,1300.,d));shade=mix(vec3(.34,.29,.25),vec3(.48,.49,.55),h);gl_Position=projectionMatrix*mv;gl_PointSize=clamp((4.+h*17.)*projectionMatrix[1][1]*viewport/(2.*max(d,1.)),2.5,150.);}`,fragmentShader:`varying float opacity;varying vec3 shade;void main(){float a=opacity*(1.-smoothstep(.06,.5,length(gl_PointCoord-.5)));if(a<.012)discard;gl_FragColor=vec4(shade,a);}`});
+ const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0},center:{value:new THREE.Vector3()},viewport:{value:1},strength:{value:1},funnelHeight:{value:TORNADO_HEIGHT},roofTop:{value:TORNADO_ROOF_TOP}},vertexShader:`uniform float time,viewport,strength,funnelHeight,roofTop;uniform vec3 center;varying float opacity;varying vec3 shade;void main(){float h=fract(position.y+time*.085);float a=position.x*6.283+time*(2.4-h*1.25)+h*4.;float y=h*funnelHeight;float flare=smoothstep(roofTop,roofTop+48.,y);float r=mix(min(5.1,2.8+h*h*53.),2.8+h*h*53.,flare)*(.62+position.z*.65);float sway=mix(.55,10.,flare)*h;vec3 p=center+vec3(cos(a)*r+sin(h*5.+time*.38)*sway,y,sin(a)*r+cos(h*4.+time*.32)*sway);vec4 mv=viewMatrix*vec4(p,1.);float d=-mv.z;opacity=strength*(.24+.23*position.z)*(1.-smoothstep(800.,1300.,d));shade=mix(vec3(.34,.29,.25),vec3(.48,.49,.55),h);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(mix(3.6+h*2.,4.+h*17.,flare)*projectionMatrix[1][1]*viewport/(2.*max(d,1.)),2.5,150.);}`,fragmentShader:`varying float opacity;varying vec3 shade;void main(){float a=opacity*(1.-smoothstep(.06,.5,length(gl_PointCoord-.5)));if(a<.012)discard;gl_FragColor=vec4(shade,a);}`});
  const m=new THREE.Points(g,mat);m.frustumCulled=false;m.renderOrder=18;m.visible=false;precipitation.add(m);return m
 }
 const tornadoFunnel=makeTornadoFunnel();
-function updateTornadoVisual(time){tornadoFunnel.visible=!!activeTornado;if(!activeTornado)return;const u=tornadoFunnel.material.uniforms;u.center.value.set(activeTornado.x,0,activeTornado.z);u.time.value=time;u.viewport.value=renderer.domElement.height;u.strength.value=.65+.35*sin(activeTornado.t*PI)}
+function makeTornadoDebris(){
+ const n=slow||touchDevice?200:340,coords=new Float32Array(n*3);for(let i=0;i<n;i++){const h=v=>{const r=sin(v*91.37+12.5)*43758.5453;return r-floor(r)};coords.set([h(i*3+1),h(i*3+2),h(i*3+3)],i*3)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(coords,3));
+ const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0},center:{value:new V()},viewport:{value:1},strength:{value:1},funnelHeight:{value:TORNADO_HEIGHT},roofTop:{value:TORNADO_ROOF_TOP}},
+ vertexShader:`uniform float time,viewport,strength,funnelHeight,roofTop;uniform vec3 center;varying float angle,alpha,kind;void main(){float h=pow(fract(position.y+time*(.045+position.z*.045)),1.7);float y=h*funnelHeight;float f=smoothstep(roofTop,roofTop+48.,y);float a=position.x*6.283+time*(3.8-h*1.4)+h*5.;float r=mix(3.2+position.z*4.2,8.+45.*h*h,f);vec3 p=center+vec3(cos(a)*r,y+.5,sin(a)*r);vec4 mv=viewMatrix*vec4(p,1.);float d=-mv.z;angle=a*2.4+time*2.;kind=position.z;alpha=strength*(1.-smoothstep(600.,1100.,d));gl_Position=projectionMatrix*mv;gl_PointSize=clamp((.65+position.z*2.4)*projectionMatrix[1][1]*viewport/(2.*max(d,1.)),2.5,45.);}`,
+ fragmentShader:`varying float angle,alpha,kind;void main(){vec2 p=gl_PointCoord-.5;p=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*p;float shape=kind<.48?max(abs(p.x)*2.,abs(p.y)*3.8):abs(p.x)*1.6+abs(p.y)*2.2;if(shape>.88||alpha<.02)discard;vec3 wood=vec3(.47,.25,.11),metal=vec3(.70,.75,.81),paper=vec3(.91,.82,.56);vec3 c=kind<.36?wood:kind<.76?metal:paper;gl_FragColor=vec4(c*(.65+.35*(p.x+.5)),alpha);}`});
+ const o=new THREE.Points(g,m);o.frustumCulled=false;o.renderOrder=22;o.visible=false;precipitation.add(o);return o
+}
+const tornadoDebris=makeTornadoDebris();
+function updateTornadoVisual(time){for(const o of [tornadoFunnel,tornadoDebris]){o.visible=!!activeTornado;if(!activeTornado)continue;const u=o.material.uniforms;u.center.value.set(activeTornado.x,0,activeTornado.z);u.time.value=time;u.viewport.value=renderer.domElement.height;u.strength.value=.65+.35*sin(activeTornado.t*PI)}}
 
 // The wheel and gondolas sweep this volume on each revolution. Thin height slices
 // keep the curved silhouette while preventing rotating cabins from hitting a stopped bike.
@@ -1236,6 +1278,61 @@ function pod(x,y,z,rx,ry,rz,c,k=6,n=12,m=6){
   let a=TAU*u,b=(v-.5)*3.137;
   return [x+rx*cos(a)*cos(b),y+ry*sin(b),z+rz*sin(a)*cos(b)]
  },c,k)
+}
+function buildCattle(){
+ const old=B,herd=[];
+ for(let i=0;i<12;i++){
+  const brown=i>=6,hide=brown?(i%2?0x97613e:0x77482f):0xf1eee6,patch=brown?0xa26c45:0x24232b,hoof=0x392b2a,group=new THREE.Group();
+  B=new Batch();pod(0,1.12,0,.48,.49,1.03,hide,0,12,7);
+  pod(0,1.30,-.74,.38,.37,.51,hide,0,10,6);
+  if(!brown){for(const side of [-1,1]){pod(side*.435,1.14,-.28,.074,.28,.33,patch,0,8,6);pod(side*.385,1.29,.50,.09,.25,.28,patch,0,8,6)}pod(.10,1.56,-.16,.25,.045,.34,patch,0,8,5)}
+  pod(0,.70,.40,.29,.15,.39,brown?0xc68872:0xe9afad,0,8,5);
+  B.mesh(group);
+  const head=new THREE.Group();head.position.set(0,1.40,-.88);B=new Batch();
+  pod(0,0,-.29,.34,.32,.44,hide,0,10,6);
+  pod(0,-.15,-.59,.30,.19,.23,brown?0xc38c75:0xeaa7a4,0,10,6);
+  for(let side of [-1,1]){
+   pod(side*.33,.12,-.19,.23,.09,.135,patch,0,8,5);
+   pod(side*.285,.055,-.47,.055,.066,.052,0x17131a,0,7,5);
+   rod([side*.18,.23,-.16],[side*.27,.42,-.12],.065,.012,0xe4d7b2,6);
+   pod(side*.105,-.15,-.78,.038,.027,.023,0x443336,0,6,4);
+  }B.mesh(head);group.add(head);
+  const legs=[];for(const z of [-.65,.65])for(const side of [-1,1]){const leg=new THREE.Group();leg.position.set(side*.30,.90,z);B=new Batch();rod([0,0,0],[0,-.75,.035],.105,.070,hide,7);box(0,-.81,.035,.17,.14,.21,hoof);B.mesh(leg);group.add(leg);legs.push(leg)}
+  B=new Batch();rod([0,1.28,.95],[0,.69,1.27],.055,.042,hide,6);pod(0,.65,1.27,.08,.12,.09,patch,0,7,5);B.mesh(group);
+  const x=-690+(i%4)*20,z=277+floor(i/4)*23,phase=i*1.73;
+  group.position.set(x,.15,z);group.rotation.y=phase;dynamic.add(group);herd.push({group,head,legs,x,z,homeX:x,homeZ:z,phase,storm:null,stormEvent:null});
+ }
+ B=old;return herd
+}
+let lastCowMoo=-Infinity;
+function cowMoo(c){
+ const now=performance.now();if(now-lastCowMoo<470||!ac||!bus||save.mute)return;
+ const distance=dist(c,focus());if(distance>165)return;lastCowMoo=now;
+ try{const t=ac.currentTime,duration=1.65,osc=ac.createOscillator(),vibrato=ac.createOscillator(),vibGain=ac.createGain(),f1=ac.createBiquadFilter(),f2=ac.createBiquadFilter(),g=ac.createGain();
+  osc.type='sawtooth';osc.frequency.setValueAtTime(99,t);osc.frequency.linearRampToValueAtTime(119,t+.26);osc.frequency.exponentialRampToValueAtTime(67,t+duration);vibrato.frequency.value=5.1;vibGain.gain.value=3.;vibrato.connect(vibGain);vibGain.connect(osc.frequency);
+  f1.type='lowpass';f1.frequency.setValueAtTime(770,t);f1.frequency.linearRampToValueAtTime(460,t+duration);f1.Q.value=2.4;f2.type='peaking';f2.frequency.value=340;f2.Q.value=2.3;f2.gain.value=9;
+  const volume=.28*(1-distance/185);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(volume,t+.13);g.gain.setValueAtTime(volume*.76,t+.75);g.gain.exponentialRampToValueAtTime(.0001,t+duration);
+  osc.connect(f1);f1.connect(f2);f2.connect(g);g.connect(bus);osc.start(t);vibrato.start(t);osc.stop(t+duration+.02);vibrato.stop(t+duration+.02);osc.onended=()=>{osc.disconnect();vibrato.disconnect();vibGain.disconnect();f1.disconnect();f2.disconnect();g.disconnect()}
+ }catch{}
+}
+function updateCattle(dt,event){
+ const p=focus();
+ for(const cow of cows){
+  const g=cow.group;
+  if(event&&!cow.storm&&cow.stormEvent!==event.id&&hypot(cow.x-event.x,cow.z-event.z)<31){
+   cow.stormEvent=event.id;cow.storm={t:0,x:cow.x,z:cow.z,peak:24+10*sin(cow.phase)**2,a:atan2(cow.z-event.z,cow.x-event.x),centerX:event.x,centerZ:event.z};cowMoo(cow)
+  }
+  if(cow.storm){const l=cow.storm;l.t+=dt;const q=clamp(l.t/6,0,1),rise=sin(q*PI),a=l.a+q*TAU*2.3,r=5.7+2.3*sin(q*PI);const orbitX=l.centerX+cos(a)*r,orbitZ=l.centerZ+sin(a)*r;
+   const take=smoothSeason(0,.23,q),land=smoothSeason(.72,1,q);cow.x=mix(mix(l.x,orbitX,take),cow.homeX,land);cow.z=mix(mix(l.z,orbitZ,take),cow.homeZ,land);
+   g.position.set(cow.x,.15+l.peak*rise,cow.z);g.rotation.set(sin(a)*1.4*rise,a,cos(a)*1.5*rise);cow.legs.forEach((leg,i)=>leg.rotation.x=sin(a+i)*.65);cow.head.rotation.x=.25*sin(a);
+   if(q>=1){cow.storm=null;cow.x=cow.homeX;cow.z=cow.homeZ;g.rotation.set(0,cow.phase,0)}
+  }else{
+   const t=clock*.10+cow.phase,targetX=cow.homeX+8*sin(t),targetZ=cow.homeZ+7*cos(t*.9+cow.phase);
+   const dx=targetX-cow.x,dz=targetZ-cow.z,move=min(hypot(dx,dz),dt*.65),d=max(.0001,hypot(dx,dz));cow.x+=dx/d*move;cow.z+=dz/d*move;
+   const a=atan2(-dx,-dz);g.rotation.set(0,g.rotation.y+wrap(a-g.rotation.y)*min(1,dt*1.8),0);g.position.set(cow.x,.15,cow.z);cow.head.rotation.x=.28+.28*sin(clock*.7+cow.phase);cow.legs.forEach((leg,i)=>leg.rotation.x=sin(clock*3+cow.phase+(i%2===floor(i/2)?0:PI))*.13);
+  }
+  g.visible=dist(cow,p)<(cow.storm?380:220)
+ }
 }
 // Width, shoulder height, roof height, wheelbase / 2, tire radius,
 // windshield base, roof leading edge, roof trailing edge, rear glass base.
@@ -1881,6 +1978,7 @@ const sites=[
  {x:84,z:-74,name:'Sol Pier Carnival Games',icon:'flag',color:'#ff53ca',carnival:true}
 ];
 const cars=[],walkers=[],loot=[],police=[],officers=[];
+const cows=buildCattle();
 const remotePlayers=new Map(),MP_API='https://nocturnal-sunset-outlaws-multiplayer.onrender.com';
 let mp=null,mpBusy=false,mpSyncing=false,mpError='',mpRides=null,mpLocalRate=1,mpCode=new URLSearchParams(location.search||'').get('room')?.replace(/\D/g,'').slice(0,6)||'';
 
@@ -3031,6 +3129,7 @@ function stormStep(dt,now=Date.now()){
   if(!m.stormTree)continue;const l=m.stormTree;l.t+=dt;const q=clamp(l.t/3.8,0,1);m.position.set(l.x+l.dir*6*q,l.y+sin(q*PI)*9,l.z+4*q);m.rotation.set(sin(q*PI)*1.2,l.angle+q*TAU,l.dir*q*PI*.49);
   if(now>=l.end&&!event){m.position.set(l.x,l.y,l.z);m.rotation.set(0,l.angle,0);m.stormTree=null;if(m.treePole&&!poles.includes(m.treePole))poles.push(m.treePole)}
  }
+ updateCattle(dt,event);
 }
 function updateCity(dt){
  followPlate();
@@ -3540,7 +3639,7 @@ function plot(c,large=false){
  c.restore();
  c.textAlign='center';c.textBaseline='middle';
  if(large){
-  for(let [a,b,name] of [[-360,-411,'NORTH HILLS'],[-590,53,'WESTSIDE'],[-245,-68,'DOWNTOWN'],[-300,299,'PALM HEIGHTS'],[-560,423,'HARBOR POINT']]){
+  for(let [a,b,name] of [[-360,-411,'NORTH HILLS'],[-590,53,'WESTSIDE'],[-245,-68,'DOWNTOWN'],[-300,299,'PALM HEIGHTS'],[-560,423,'HARBOR POINT'],[-660,300,'CATTLE FIELD']]){
    c.font='bold 25px Barlow, sans-serif';c.fillStyle='#18102e';c.fillText(name,x(a)+2,y(b)+2);c.fillStyle='#fff4df';c.fillText(name,x(a),y(b))
   }
   c.fillStyle='#affaf3';c.font='bold 39px Brush, cursive';c.fillText('Sunset Bay',x(112),y(166))
@@ -3808,7 +3907,7 @@ function updatePeers(dt){
  }
 }
 function mpStatus(){const el=by('mpStatus');if(el)el.textContent=mpError||(mpBusy?'Connecting… the server may need up to 90 seconds to wake up.':mp?'Room '+mp.room+' · '+(remotePlayers.size+1)+'/8 players':'Create a room or enter a six-digit room code.');for(const b of panel.querySelectorAll('[data-do="mpCreate"],[data-do="mpJoin"]'))b.disabled=mpBusy;}
-function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=61&room='+mp.room}
+function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=62&room='+mp.room}
 function mpRoomInput(value){return String(value||'').replace(/\D/g,'').slice(0,6)}
 async function mpJoin(create){
  if(mpBusy||mp)return;mpCode=mpRoomInput(by('roomCode')?by('roomCode').value:mpCode);
@@ -4013,12 +4112,12 @@ function menuAction(a){
  if(a==='clear'){setWay(null);show('')}
  if(a==='testTornado'){
   const now=Date.now();if(testTornado&&now<testTornado.end){for(const m of trees)if(m.stormTree&&m.stormEvent===testTornado.id)m.stormTree.end=now+18000;testTornado=null;show('');inform('Test tornado stopped',3);return}
-  const p=focus(),dir=p.z<=0?1:-1,x=clamp(round(p.x/120)*120,WEST,0),z=clamp(p.z-dir*35,-420,420);testTornado={id:'test-'+now,start:now,end:now+TORNADO_DURATION_MS,route:makeTornadoPath(now,{x,z})};show('');inform('5-minute test tornado started',4);return
+  const p=focus(),dir=p.z<=0?1:-1,x=clamp(p.x,WEST,0),z=clamp(p.z-dir*35,-420,420);testTornado={id:'test-'+now,start:now,end:now+TORNADO_DURATION_MS,route:makeTornadoPath(now,{x,z})};show('');inform('5-minute test tornado started',4);return
  }
  if(a==='weather'){weatherMode=weatherChoices[(weatherChoices.indexOf(weatherMode)+1)%weatherChoices.length];save.weather=weatherMode;persist();show('pause');return}
  if(a==='sound'){toggleSound();show('pause')}
  if(a==='full'){try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{show('');inform('Fullscreen unavailable in this browser')})}catch{show('');inform('Fullscreen unavailable in this browser')}}
- if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=61':'https://nocturnalkens80s-arcade.onrender.com/');return}
+ if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=62':'https://nocturnalkens80s-arcade.onrender.com/');return}
  if(a.startsWith('route')){setWay(sites[Number(a.slice(5))]);show('')}
  if(a.startsWith('mantaColor')){const c=[0x168e9d,...colors][Number(a.slice(10))];if(mode==='garage'&&hoverRiding&&mantaGarage()&&!heat&&save.cash>=250&&c!==undefined&&c!==sanitizeMantaPaint(save.mantaPaint)){save.mantaPaint=c;repaintMantaModel(hover.model,c);spend(-250);show('');inform('Aero Manta repainted · $250')}return}
  if(a==='repair'){if(repairVehicle(driving))show('garage');return}
