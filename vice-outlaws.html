@@ -1435,7 +1435,7 @@ function cowRideStep(dt,input){
   const t=clamp(r.time/.92,0,1),cross=ease((t-.30)/.48),rise=ease(t/.32),settle=ease((t-.78)/.22);
   x=mix(r.from.x,c.x,cross);z=mix(r.from.z,c.z,cross);y=mix(r.from.y,cowSeatHeight(c)+.40,rise);y=mix(y,cowSeatHeight(c),settle);
   a=r.from.a+wrap(a-r.from.a)*ease(t);blend=ease((t-.22)/.57);
-  if(t===1){r.stage='ride';r.time=0;inform('Ride cow · '+(padMode?'LS steer · RT speed 1–10× · Y dismount':'move to steer · F dismount'),3);refreshKeys()}
+  if(t===1){r.stage='ride';r.time=0;inform('Ride cow · '+(padMode?'LS steer · RT speed 1–10× · LB reverse · Y dismount':'move to steer · F dismount'),3);refreshKeys()}
  }else if(r.stage==='jump'){
   const j=r.jump,t=clamp(r.time/1.05,0,1),lift=sin(t*PI)*2.65;
   c.x=mix(j.x0,j.x,t);c.z=mix(j.z0,j.z,t);g.position.set(c.x,ground(c.x,c.z)+.007+lift,c.z);g.rotation.set(-.22*cos(t*PI)*sin(t*PI),-j.a,0);cowLegPose(c,0,0,sin(t*PI));c.head.rotation.x=-.12*sin(t*PI);x=c.x;z=c.z;y=cowSeatHeight(c);a=j.a;
@@ -1446,19 +1446,19 @@ function cowRideStep(dt,input){
   y=mix(cowSeatHeight(c)+.18*sin(t*PI),ground(r.spot.x,r.spot.z),ease((t-.57)/.43));blend=1-ease(t/.7);
   if(t===1){cowRide=null;c.petUntil=clock+1;p.v=p.vy=0;refreshKeys();inform('Dismounted',1)}
  }else{
-  const u=input.turn||0,v=(input.gas||0)-(input.brake||0),m=min(1,hypot(u,v)),desired=camA+atan2(u,v);
-  if(m>.08){a=wrap(a+wrap(desired-a)*min(1,dt*5));}
+  const u=input.turn||0,v=(input.gas||0)-(input.brake||0),m=min(1,hypot(u,v)),desired=camA+atan2(u,v),reverse=!!input.cowReverse;
+  if(reverse){a=wrap(a+u*dt*2.65)}else if(m>.08){a=wrap(a+wrap(desired-a)*min(1,dt*5));}
   // Analog RT adjusts the mounted cow's target speed; B/Shift remain a fallback trot.
-  const throttle=clamp(input.cowThrottle||0,0,1),targetSpeed=m*max(2.8*(1+9*throttle),input.boost?5.5:2.8);
+  const throttle=clamp(input.cowThrottle||0,0,1),targetSpeed=(reverse?-1:m)*max(2.8*(1+9*throttle),input.boost?5.5:2.8);
   r.speed=mix(r.speed,targetSpeed,1-Math.exp(-dt*6));
   const nx=c.x+sin(a)*r.speed*dt,nz=c.z-cos(a)*r.speed*dt;
   if(cowRideCanMove(c,nx,nz,-a)){c.x=nx;c.z=nz;g.rotation.y=-a}else r.speed=0;
   r.gait+=dt*r.speed*3.5;g.position.set(c.x,ground(c.x,c.z)+.007,c.z);
-  c.head.rotation.x=(r.patUntil||0)>clock?-.05+.12*sin(clock*8):.04+.06*sin(r.gait);cowLegPose(c,r.gait,min(.43,r.speed*.13));
-  a=-g.rotation.y;x=c.x;z=c.z;y=cowSeatHeight(c)+.035*sin(r.gait*2)*min(1,r.speed);
+  c.head.rotation.x=(r.patUntil||0)>clock?-.05+.12*sin(clock*8):.04+.06*sin(r.gait);cowLegPose(c,r.gait,min(.43,abs(r.speed)*.13));
+  a=-g.rotation.y;x=c.x;z=c.z;y=cowSeatHeight(c)+.035*sin(r.gait*2)*min(1,abs(r.speed));
  }
- p.x=x;p.z=z;p.a=a;p.y=y-ground(x,z);p.v=cowRide&&r.stage==='ride'?r.speed:0;p.vy=0;
- walk(hero,x,z,a,0,0,p.y);cowRiderPose(hero,blend,r.speed);
+ p.x=x;p.z=z;p.a=a;p.y=y-ground(x,z);p.v=cowRide&&r.stage==='ride'?abs(r.speed):0;p.vy=0;
+ walk(hero,x,z,a,0,0,p.y);cowRiderPose(hero,blend,abs(r.speed));
  if(r.stage==='ride'&&(r.patUntil||0)>clock){const k=clamp(min((r.patUntil-clock)*8,(1.2-r.patUntil+clock)*8),0,1);hero.arms[0].rotation.x=mix(.86,.46+.16*sin(clock*15),k);hero.forearms[0].rotation.x=mix(.40,.18,k)}
  if(heldWeaponMesh)heldWeaponMesh.visible=!cowRide;
  if(!cowRide){unstickFoot(p);walk(hero,p.x,p.z,p.a,0,0)}
@@ -3716,7 +3716,7 @@ by('ticks').innerHTML=tickPath.join('');
 let carLabel='',lastSpeed=-1,initialHints=true;
 function refreshKeys(){
  updateAutoRideButton();updateExtraButtons();
- let items=cowRide?(padMode?[['LS','Steer cow'],['RT','Run 1–10×'],['B','Trot faster'],['RB','Pet / moo'],['Y','Dismount'],['RS','Look']]:[['W A S D','Steer cow'],['Shift','Trot faster'],['E','Pet / moo'],['F','Dismount'],['Drag','Look']]):hoverRiding?(padMode?[['RT / LT','Throttle / brake'],['A / X','Climb / descend'],['B','Hold turbo 3×'],['LS ← / →','Steer'],['LS ↓ / ↑','Climb / descend'],['RS','360° look'],['L1','View'],['D-pad ↑','Auto ride'],['D-pad ← / →','Lock / fire'],['Y','Exit when landed']]:[['W / S','Throttle / brake'],['Space / Shift','Climb / descend'],['B','Hold turbo 3×'],['A / D','Steer'],['Drag','360° look'],['C','View'],['U','Auto ride'],['T / G','Lock / fire'],['F','Exit when landed']]):ferrisRide?(padMode?[['Y','Exit ride'],['RT','Speed 1–30×'],['RS','Look']]:[['F','Exit ride'],['W','Speed 30×'],['Drag','Look']]):driving?(padMode?[['RT','Gas'],['LT','Brake / drift'],['X','Camera'],['B','Boost'],['Y','Exit car'],['View','Map']]:[['W A S D','Drive'],['Space','Handbrake'],['Shift','Boost'],['F','Exit car'],['M','Map']]):(padMode?[['LS','Move'],['RS','Look'],['A','Jump'],['B','Sprint'],['Y','Enter']]:[['W A S D','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['F','Enter car']]);
+ let items=cowRide?(padMode?[['LS','Steer cow'],['RT','Run 1–10×'],['LB','Hold to reverse'],['B','Trot faster'],['RB','Pet / moo'],['Y','Dismount'],['RS','Look']]:[['W A S D','Steer cow'],['Shift','Trot faster'],['E','Pet / moo'],['F','Dismount'],['Drag','Look']]):hoverRiding?(padMode?[['RT / LT','Throttle / brake'],['A / X','Climb / descend'],['B','Hold turbo 3×'],['LS ← / →','Steer'],['LS ↓ / ↑','Climb / descend'],['RS','360° look'],['L1','View'],['D-pad ↑','Auto ride'],['D-pad ← / →','Lock / fire'],['Y','Exit when landed']]:[['W / S','Throttle / brake'],['Space / Shift','Climb / descend'],['B','Hold turbo 3×'],['A / D','Steer'],['Drag','360° look'],['C','View'],['U','Auto ride'],['T / G','Lock / fire'],['F','Exit when landed']]):ferrisRide?(padMode?[['Y','Exit ride'],['RT','Speed 1–30×'],['RS','Look']]:[['F','Exit ride'],['W','Speed 30×'],['Drag','Look']]):driving?(padMode?[['RT','Gas'],['LT','Brake / drift'],['X','Camera'],['B','Boost'],['Y','Exit car'],['View','Map']]:[['W A S D','Drive'],['Space','Handbrake'],['Shift','Boost'],['F','Exit car'],['M','Map']]):(padMode?[['LS','Move'],['RS','Look'],['A','Jump'],['B','Sprint'],['Y','Enter']]:[['W A S D','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['F','Enter car']]);
  if(cowRide?.cow.mustache)items.push(padMode?['A','Jump fence']:['Space','Jump fence']);
  if(!driving&&!ferrisRide)items.push(padMode?['L3','Flip off']:['Z','Flip off']);if(hoverRiding){items.push(padMode?['R1','Blue smoke']:['K','Blue smoke']);items.push(padMode?['LB','Garage repaint when landed']:['E','Garage repaint when landed'])}
  if(ferrisRide)items.push(padMode?[ferrisRide.kind==='ferris'?'L1':'R1','Toggle view']:['C','Toggle view']);
@@ -4095,7 +4095,7 @@ function updatePeers(dt){
  }
 }
 function mpStatus(){const el=by('mpStatus');if(el)el.textContent=mpError||(mpBusy?'Connecting… the server may need up to 90 seconds to wake up.':mp?'Room '+mp.room+' · '+(remotePlayers.size+1)+'/8 players':'Create a room or enter a six-digit room code.');for(const b of panel.querySelectorAll('[data-do="mpCreate"],[data-do="mpJoin"]'))b.disabled=mpBusy;}
-function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=66&room='+mp.room}
+function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=67&room='+mp.room}
 function mpRoomInput(value){return String(value||'').replace(/\D/g,'').slice(0,6)}
 async function mpJoin(create){
  if(mpBusy||mp)return;mpCode=mpRoomInput(by('roomCode')?by('roomCode').value:mpCode);
@@ -4306,7 +4306,7 @@ function menuAction(a){
  if(a==='weather'){weatherMode=weatherChoices[(weatherChoices.indexOf(weatherMode)+1)%weatherChoices.length];save.weather=weatherMode;persist();show('pause');return}
  if(a==='sound'){toggleSound();show('pause')}
  if(a==='full'){try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{show('');inform('Fullscreen unavailable in this browser')})}catch{show('');inform('Fullscreen unavailable in this browser')}}
- if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=66':'https://nocturnalkens80s-arcade.onrender.com/');return}
+ if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=67':'https://nocturnalkens80s-arcade.onrender.com/');return}
  if(a.startsWith('route')){setWay(sites[Number(a.slice(5))]);show('')}
  if(a.startsWith('mantaColor')){const c=[0x168e9d,...colors][Number(a.slice(10))];if(mode==='garage'&&hoverRiding&&mantaGarage()&&!heat&&save.cash>=250&&c!==undefined&&c!==sanitizeMantaPaint(save.mantaPaint)){save.mantaPaint=c;repaintMantaModel(hover.model,c);spend(-250);show('');inform('Aero Manta repainted · $250')}return}
  if(a==='repair'){if(repairVehicle(driving))show('garage');return}
@@ -4384,7 +4384,7 @@ for(let b of by('pad').children){
 }
 // Standard browser Gamepad layout. Pick the active controller, even if a second one is idle.
 let activePad=-1,prevButtons=[],navDir=0,navWait=0,menuLock=false,preventHeld=false,mapCursor=null;
-const neutral=()=>({turn:0,gas:0,brake:0,cowThrottle:0,boost:false,drift:false,horn:false,rear:false,look:0});
+const neutral=()=>({turn:0,gas:0,brake:0,cowThrottle:0,cowReverse:false,boost:false,drift:false,horn:false,rear:false,look:0});
 function controllerMenuHint(){
  const hint=by('padGuide');
  if(!hint)return;
@@ -4464,7 +4464,7 @@ function readInput(dt){
  }else if(gp&&!mode){
   if(tap(3))action('KeyF');
   else if(tap(2)&&!hoverRiding&&ferrisRide?.kind!=='ferris')action('KeyC');
-  else if(tap(4))action(hoverRiding?(mantaGarage()?'KeyE':'KeyC'):ferrisRide?.kind==='ferris'?'KeyC':driving?'KeyE':'Tab');
+  else if(tap(4)&&!cowRide)action(hoverRiding?(mantaGarage()?'KeyE':'KeyC'):ferrisRide?.kind==='ferris'?'KeyC':driving?'KeyE':'Tab');
   else if(tap(5)&&ferrisRide?.kind==='coaster')toggleCoasterView();
   else if(tap(5)&&hoverRiding)action('KeyK');else if(tap(5)&&!driving)action('KeyE');else if(tap(10)&&!driving&&!ferrisRide)action('KeyZ');
   else if(tap(12)&&hoverRiding)action('KeyU');else if(tap(14))action(hoverRiding?'KeyT':'KeyO');else if(tap(15)&&!hoverRiding)action('KeyJ');else if(tap(13))action('KeyR');
@@ -4480,7 +4480,7 @@ function readInput(dt){
  const gas=max(+(held('KeyW')||held('ArrowUp')),driving?trigger(7):-axis(1),driving?0:-joystick[1]);
  const brake=max(+(held('KeyS')||held('ArrowDown')),driving?trigger(6):axis(1),driving?0:joystick[1]);
  if(!moved&&(gas||brake||turn)){moved=true;lastInput=clock}
- return {turn,gas,brake,cowThrottle:cowRide?btn(7):0,fire:!driving&&(held('KeyG')||trigger(7)>.3),leftTrigger:driving?trigger(6):0,boost:held('ShiftLeft')||held('ShiftRight')||(!preventHeld&&btn(1)),drift:held('Space')||(!preventHeld&&btn(0)),horn:held('KeyH')||btn(12),rear:held('KeyQ')||btn(11),look:axis(2)}
+ return {turn,gas,brake,cowThrottle:cowRide?btn(7):0,cowReverse:!!cowRide&&btn(4)>.5,fire:!driving&&(held('KeyG')||trigger(7)>.3),leftTrigger:driving?trigger(6):0,boost:held('ShiftLeft')||held('ShiftRight')||(!preventHeld&&btn(1)),drift:held('Space')||(!preventHeld&&btn(0)),horn:held('KeyH')||btn(12),rear:held('KeyQ')||btn(11),look:axis(2)}
 }
 // Procedural engine, road noise, horn, collision and police sound effects.
 let ac,bus,motor,submotor,horn,horn2,siren,hiss,rainAudio;
