@@ -2153,6 +2153,7 @@ function closeVehicleDoor(d){
 }
 function syncCar(v,dt){
  let m=v.model;
+ if(v.stolenPolice&&v.red&&v.blue){const flashing=!!v.policeLights&&!v.wreck;v.red.visible=flashing&&sin(clock*15)>0;v.blue.visible=flashing&&!v.red.visible}
  if(v.burning)v.tireSpin=((v.tireSpin||0)-dt*(47+v.burning*26))%TAU;
  m.position.set(v.x,ground(v.x,v.z)+.01,v.z);m.rotation.y=-v.a;
  v.spin-=v.v*dt/shapes[v.type][4];
@@ -3575,7 +3576,7 @@ function stealCruiser(v){
  ejectOfficer(v);
  const slot=police.indexOf(v);
  if(slot!==-1){const replacement=patrol();replacement.respawnAt=clock+7;police[slot]=replacement;cars.push(v)}
- v.occupiedPolice=false;v.stolenPolice=true;v.ai=false;v.red.visible=v.blue.visible=true;
+ v.occupiedPolice=false;v.stolenPolice=true;v.ai=false;v.policeLights=false;v.policeSiren=false;v.red.visible=v.blue.visible=false;
  resetTires(v);v.v=v.steer=0;syncCar(v,0);
  wanted(2,true);inform('Police car stolen • Officer ejected',3);
 }
@@ -3904,6 +3905,7 @@ let carLabel='',lastSpeed=-1,initialHints=true;
 function refreshKeys(){
  updateAutoRideButton();updateExtraButtons();
  let items=cowRide?(padMode?[['LS','Steer cow'],['RT','Run 1–10×'],['LB','Hold reverse'],['B','Trot faster'],['RB','Pet / moo'],['Y','Dismount'],['RS','Look']]:[['W A S D','Steer cow'],['L','Hold reverse'],['Shift','Trot faster'],['E','Pet / moo'],['F','Dismount'],['Drag','Look']]):hoverRiding?(padMode?[['RT / LT','Throttle / brake'],['A / X','Climb / descend'],['B','Hold turbo 3×'],['LS ← / →','Steer'],['LS ↓ / ↑','Climb / descend'],['RS','360° look'],['L1','View'],['D-pad ↑','Auto ride'],['D-pad ← / →','Lock / fire'],['Y','Exit when landed']]:[['W / S','Throttle / brake'],['Space / Shift','Climb / descend'],['B','Hold turbo 3×'],['A / D','Steer'],['Drag','360° look'],['C','View'],['U','Auto ride'],['T / G','Lock / fire'],['F','Exit when landed']]):ferrisRide?(padMode?[['Y','Exit ride'],['RT','Speed 1–30×'],['RS','Look']]:[['F','Exit ride'],['W','Speed 30×'],['Drag','Look']]):driving?(padMode?[['RT','Gas'],['LT','Brake / drift'],['X','Camera'],['B','Boost'],['Y','Exit car'],['View','Map']]:[['W A S D','Drive'],['Space','Handbrake'],['Shift','Boost'],['F','Exit car'],['M','Map']]):(padMode?[['LS','Move'],['RS','Look'],['A','Jump'],['B','Sprint'],['Y','Enter']]:[['W A S D','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['F','Enter car']]);
+ if(driving?.stolenPolice&&padMode)items.push(['D-pad ← / →','Police lights / siren']);
  if(cowRide?.cow.mustache)items.push(padMode?['A','Jump fence']:['Space','Jump fence']);
  if(!driving&&!ferrisRide)items.push(padMode?['L3','Flip off']:['Z','Flip off']);if(hoverRiding){items.push(padMode?['R1','Blue smoke']:['K','Blue smoke']);items.push(padMode?['LB','Garage repaint when landed']:['E','Garage repaint when landed'])}
  if(ferrisRide)items.push(padMode?[ferrisRide.kind==='ferris'?'L1':'R1','Toggle view']:['C','Toggle view']);
@@ -4355,7 +4357,7 @@ function show(view){
     '<div id="plateKeys" hidden>'+[...plateKeys].map(letter=>button(letter,'type'+letter)).join('')+'</div>'+
     actions('<button class="primary" id="plateSave" data-do="plateSave">Drive</button>',button(startingCharacter?'Back':save.plate?'Cancel':'Skip','plateCancel'));
  }else if(mode==='pause'){
- const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Pier ride speed','W','RT (analog, 1–30×)'],['Ferris wheel view','C','L1'],['Coaster view','C','R1'],['Multiplayer (not flying)','O','D-pad left'],['Flying machine (not flying)','J','D-pad right'],['Manta vehicle lock / cycle','T','D-pad left'],['Manta opponent auto-lock (online)','T twice','D-pad left twice'],['Flip off (foot / Manta)','Z','L3'],['Manta blue smoke','K','R1'],['Manta homing missiles (hold)','G','D-pad right'],['Manta throttle / brake','W / S','RT / LT'],['Hoverbike climb / descend','Space / Shift','A / X or LS down / up'],['Hoverbike view','C','L1'],['Auto Ride Manta','U','D-pad up (flying)'],['Hoverbike 360° look','Drag mouse','Right stick'],['Hoverbike turbo (hold)','B','B'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Call vehicle (pause)','Select option','Y'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
+ const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Pier ride speed','W','RT (analog, 1–30×)'],['Ferris wheel view','C','L1'],['Coaster view','C','R1'],['Multiplayer (outside police car / Manta)','O','D-pad left'],['Flying machine (outside police car / Manta)','J','D-pad right'],['Police lights / siren (police car)','—','D-pad left / right'],['Manta vehicle lock / cycle','T','D-pad left'],['Manta opponent auto-lock (online)','T twice','D-pad left twice'],['Flip off (foot / Manta)','Z','L3'],['Manta blue smoke','K','R1'],['Manta homing missiles (hold)','G','D-pad right'],['Manta throttle / brake','W / S','RT / LT'],['Hoverbike climb / descend','Space / Shift','A / X or LS down / up'],['Hoverbike view','C','L1'],['Auto Ride Manta','U','D-pad up (flying)'],['Hoverbike 360° look','Drag mouse','Right stick'],['Hoverbike turbo (hold)','B','B'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Call vehicle (pause)','Select option','Y'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
  html='<div class="pause-header"><h2>Nocturnal’s Arcade</h2><h1>Paused</h1><div id="padGuide" hidden></div><p id="playerDisplay"></p><p>'+save.claimed.length+'/20 cash stashes &nbsp; · &nbsp; '+save.jobs.reduce((a,b)=>a+b,0)+' jobs completed</p><div class="pause-toolbar">'+(pauseActionsOpen?'':button('Resume','resume',true))+button(pauseActionsOpen?'Hide menu actions':'Show menu actions','pauseActions')+'</div></div><div class="pause-columns">'+(pauseActionsOpen?'<section class="pause-rail pause-left" aria-label="Game actions">'+gameActionButtons()+'</section>':'')+
  '<section class="pause-controls" aria-label="Controls guide" tabindex="0"><div class="guide">'+mapping.map((r,i)=>r.map(t=>i?'<span>'+t+'</span>':'<b>'+t+'</b>').join('')).join('')+'</div></section>'+
  (pauseActionsOpen?'<section class="pause-rail pause-right" aria-label="Settings and tests">'+settingsActionButtons()+'</section>':'')+'</div>';
@@ -4683,7 +4685,7 @@ function readInput(dt){
   else if(tap(4)&&!cowRide)action(hoverRiding?(mantaGarage()?'KeyE':'KeyC'):ferrisRide?.kind==='ferris'?'KeyC':driving?'KeyE':'Tab');
   else if(tap(5)&&ferrisRide?.kind==='coaster')toggleCoasterView();
   else if(tap(5)&&hoverRiding)action('KeyK');else if(tap(5)&&!driving)action('KeyE');else if(tap(10)&&!driving&&!ferrisRide)action('KeyZ');
-  else if(tap(12)&&hoverRiding)action('KeyU');else if(tap(14))action(hoverRiding?'KeyT':'KeyO');else if(tap(15)&&!hoverRiding)action('KeyJ');else if(tap(13))action('KeyR');
+  else if(tap(12)&&hoverRiding)action('KeyU');else if(tap(14)&&driving?.stolenPolice){driving.policeLights=!driving.policeLights;inform('Police lights '+(driving.policeLights?'on':'off'))}else if(tap(15)&&driving?.stolenPolice){driving.policeSiren=!driving.policeSiren;inform('Police siren '+(driving.policeSiren?'on':'off'))}else if(tap(14))action(hoverRiding?'KeyT':'KeyO');else if(tap(15)&&!hoverRiding)action('KeyJ');else if(tap(13))action('KeyR');
   else if(tap(0)&&!preventHeld)action('Space');
   if(!hoverRiding&&!(ferrisRide?.kind==='ferris'&&ferrisRide.firstPerson)&&axis(3)){pitch=clamp(pitch+axis(3)*dt,-.118,.52);orbitTime=1.5}
  }
@@ -4729,7 +4731,7 @@ function sounds(input){
  motor.o.frequency.setTargetAtTime(rpm*2,t,.048);submotor.o.frequency.setTargetAtTime(rpm,t,.04);
  vol(motor,driving?.095+.14*input.gas:0);vol(submotor,driving?.035+.059*input.gas:0);
  vol(horn,driving&&input.horn?.16:0);vol(horn2,driving&&input.horn?.22:0);
- vol(siren,heat?.083:0);siren.o.frequency.setTargetAtTime(709+sin(clock*7.1)*255,t,.03);
+ vol(siren,(heat||(driving?.stolenPolice&&driving.policeSiren&&!driving.wreck))?.083:0);siren.o.frequency.setTargetAtTime(709+sin(clock*7.1)*255,t,.03);
  hiss.gain.setTargetAtTime((slip?.29:0)+speed*.0013+(boosting?.14:0),t,.047);if(rainAudio)rainAudio.gain.setTargetAtTime(weather.rain*.055,t,.22)
 }
 function soundIcon(){by('audioBtn').innerHTML=svg(save.mute?'off':'speaker');by('audioBtn').setAttribute('aria-pressed',String(!save.mute))}
