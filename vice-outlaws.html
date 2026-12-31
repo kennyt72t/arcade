@@ -14,8 +14,8 @@ button:focus-visible{outline:3px solid var(--cyan);outline-offset:4px}
 button:hover{filter:brightness(1.21)}
 [hidden]{display:none!important}
 #view,.vignette,#hud,#impact,#overlay,#load{position:fixed;inset:0;width:100%;height:100%}
-#view{cursor:grab}#view:active{cursor:grabbing}
-body.startup{background:linear-gradient(165deg,#2f2356,#bb3963)}
+#view{cursor:grab;transition:opacity .32s ease-out}#view:active{cursor:grabbing}@media(prefers-reduced-motion:reduce){#view{transition:none}}
+body.startup{background:#1f1630}
 body.startup #view,body.startup .vignette,body.startup #hud,body.startup .logo{opacity:0}
 body.startup #overlay{background:linear-gradient(165deg,#2f2356,#bb3963)!important;backdrop-filter:none}
 .defs{position:fixed;width:0;height:0}
@@ -113,6 +113,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
 @media (pointer:coarse) and (max-width:530px){#nearby{bottom:34%}#dash{right:4px;width:90px;font-size:9px}#radar{left:8px;width:91px;height:91px}#street{font-size:13px}}
 @media(max-width:700px) and (max-height:520px){#gameInfo{max-width:38vw;overflow:hidden}#dash{right:14px;bottom:137px}}
 #padGuide{font:600 14px/1.45 Arial,sans-serif;text-align:center;color:var(--cyan);position:sticky;bottom:0;background:#201932;border-radius:6px;padding:8px;margin-top:12px}
+#menu.pause #padGuide{position:static;margin:0 0 14px}
 #panel .download.sel,#panel button.sel{outline:3px solid var(--cyan);outline-offset:2px}
 .controller #touch{display:none}
 @media(pointer:coarse){.controller #keys{display:flex}.controller #radar,.controller #dash{bottom:25px}}
@@ -287,13 +288,18 @@ let graphicsMode='auto',scale=slow?.86:touchDevice?1:1.28,reduced=false,post=nul
 function graphicsLevel(){if(slow||graphicsMode==='low')return 0;const requested=graphicsMode==='auto'?(touchDevice?1:2):graphicsChoices.indexOf(graphicsMode)-1;return reduced?min(1,requested):requested}
 function qualityFloor(){return slow||graphicsMode==='low'?.70:.82}
 function qualityCeiling(){return slow?1:graphicsMode==='low'?.95:graphicsMode==='medium'||(graphicsMode==='auto'&&touchDevice)?1.2:graphicsMode==='ultra'?1.75:1.5}
+let resizePending=false,renderW=0,renderH=0,renderRatio=0;
 function resize(){
+ resizePending=false;
  let w=max(1,innerWidth),h=max(1,innerHeight);camera.aspect=w/h;camera.updateProjectionMatrix();
  let budget=slow||graphicsMode==='low'?1650000:graphicsMode==='medium'||touchDevice?2650000:graphicsMode==='ultra'?5400000:4200000;
- renderer.setPixelRatio(min(scale,Math.max(1,devicePixelRatio),sqrt(budget/(w*h))));
- renderer.setSize(w,h,false);if(post)resizePost();
+ const ratio=min(scale,Math.max(1,devicePixelRatio),sqrt(budget/(w*h)));
+ // Do not clear the drawing buffer for an unchanged viewport or a clamped scale.
+ if(w===renderW&&h===renderH&&ratio===renderRatio)return;
+ renderW=w;renderH=h;renderRatio=ratio;
+ renderer.setDrawingBufferSize(w,h,ratio);if(post)resizePost();
 }
-resize();addEventListener('resize',resize);
+resize();addEventListener('resize',()=>{resizePending=true});
 const noisePixels=new Uint8Array(512*512*4);
 for(let i=0;i<noisePixels.length;i++)noisePixels[i]=rnd(0,256);
 const noise=new THREE.DataTexture(noisePixels,512,512,THREE.RGBAFormat);
@@ -4232,7 +4238,7 @@ function updatePeers(dt){
  }
 }
 function mpStatus(){const el=by('mpStatus');if(el)el.textContent=mpError||(mpBusy?'Connecting… the server may need up to 90 seconds to wake up.':mp?'Room '+mp.room+' · '+(remotePlayers.size+1)+'/8 players':'Create a room or enter a six-digit room code.');for(const b of panel.querySelectorAll('[data-do="mpCreate"],[data-do="mpJoin"]'))b.disabled=mpBusy;}
-function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=72&room='+mp.room}
+function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=73&room='+mp.room}
 function mpRoomInput(value){return String(value||'').replace(/\D/g,'').slice(0,6)}
 async function mpJoin(create){
  if(mpBusy||mp)return;mpCode=mpRoomInput(by('roomCode')?by('roomCode').value:mpCode);
@@ -4283,7 +4289,7 @@ function show(view){
     actions('<button class="primary" id="plateSave" data-do="plateSave">Drive</button>',button(startingCharacter?'Back':save.plate?'Cancel':'Skip','plateCancel'));
  }else if(mode==='pause'){
  const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Pier ride speed','W','RT (analog, 1–30×)'],['Ferris wheel view','C','L1'],['Coaster view','C','R1'],['Multiplayer (not flying)','O','D-pad left'],['Flying machine (not flying)','J','D-pad right'],['Manta vehicle lock / cycle','T','D-pad left'],['Manta opponent auto-lock (online)','T twice','D-pad left twice'],['Flip off (foot / Manta)','Z','L3'],['Manta blue smoke','K','R1'],['Manta homing missiles (hold)','G','D-pad right'],['Manta throttle / brake','W / S','LS up / down'],['Manta paint','[ / ]','LT / RT'],['Hoverbike climb / descend','Space / Shift','A / X'],['Hoverbike view','C','L1'],['Auto Ride Manta','U','D-pad up (flying)'],['Hoverbike 360° look','Drag mouse','Right stick'],['Hoverbike turbo (hold)','B','B'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Call vehicle (pause)','Select option','Y'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
- html='<h2>Nocturnal’s Arcade</h2><h1>Paused</h1><p id="playerDisplay"></p><p>'+save.claimed.length+'/20 cash stashes &nbsp; · &nbsp; '+save.jobs.reduce((a,b)=>a+b,0)+' jobs completed</p>'+
+ html='<h2>Nocturnal’s Arcade</h2><h1>Paused</h1><div id="padGuide" hidden></div><p id="playerDisplay"></p><p>'+save.claimed.length+'/20 cash stashes &nbsp; · &nbsp; '+save.jobs.reduce((a,b)=>a+b,0)+' jobs completed</p>'+
  actions(button('Resume','resume',true),button('Back to main screen','mainScreen'),button('Back to Arcade','arcade'),button('Multiplayer','multiplayer'),button('City map','map'),button('Call Car · Y','callCar',false,vehicleCallBlocked()),button('Call Aero Manta · Y','callHover',false,vehicleCallBlocked()),button(hoverAuto?'Stop Auto Ride Manta':'Auto Ride Manta','autoManta',false,!hoverRiding&&vehicleCallBlocked()),button('Recover car','reset'),button('Ride Vomit Comet','rideCoaster',false,!!job||!!heat||!!ferrisRide||hoverRiding))+
  '<div class="guide">'+mapping.map((r,i)=>r.map(t=>i?'<span>'+t+'</span>':'<b>'+t+'</b>').join('')).join('')+'</div>'+
  actions(button('Edit character','character'),button('Edit plate','plate'),button('Weather: '+weatherLabels[weatherMode],'weather'),button('Graphics: '+graphicsLabels[graphicsMode],'graphics'),button(testTornado&&Date.now()<testTornado.end?'Stop Test Tornado':'Test Tornado · 5 min','testTornado'),button(activeEclipseTest(Date.now())?.kind==='solar'?'Stop Solar Eclipse':'Test Solar Eclipse · 60s','testSolar'),button(activeEclipseTest(Date.now())?.kind==='lunar'?'Stop Lunar Eclipse':'Test Lunar Eclipse · 60s','testLunar'),button(save.mute?'Sound on':'Mute','sound'),button('Fullscreen','full'),(location.protocol==='file:'?'':'<a class="download" href="vice-outlaws.html" download="Vice-Outlaws.html">Save offline copy</a>'),job?button('Cancel job','cancel'):'');
@@ -4302,7 +4308,7 @@ function show(view){
  }else if(mode==='garage'){
   html='<h2>'+models[driving.type]+' &nbsp; · &nbsp; '+dollars(save.cash)+'</h2><h1>'+near.name+'</h1><p>Vehicle condition: <b>'+Math.round(100-(driving.damage||0))+'%</b></p>'+actions(button('Repair to 100% · $500','repair',true,save.cash<500||!(driving.damage>0||driving.wreck)))+'<p>Respray for $250</p><div class="swatches">'+colors.map((col,i)=>'<button data-do="color'+i+'" aria-label="'+['Crimson','Amber','Turquoise','Cobalt','Pearl','Purple','Graphite','Pink'][i]+'" style="background:#'+col.toString(16).padStart(6,'0')+'" '+(save.cash<250||driving.color===col?'disabled':'')+'></button>').join('')+'</div><p>'+(save.tuned?'Engine upgrade installed on all cars.':'Upgrade all cars for 18% more acceleration and 12% higher top speed.')+'</p>'+actions(save.tuned?'':button('Tune engine · $5,000','tune',false,save.cash<5000),button('Back to city','resume',true))
  }
- panel.innerHTML=html+'<div id="padGuide" hidden></div>';if(mode==='multiplayer'){mpStatus();const field=by('roomCode');if(field){field.oninput=()=>{mpCode=mpRoomInput(field.value);field.value=mpCode;mpError='';mpStatus()};field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();mpJoin(false)}}}const invite=by('mpInviteLink');if(invite)invite.onclick=()=>invite.select()}controllerMenuHint();
+ panel.innerHTML=html+(mode==='pause'?'':'<div id="padGuide" hidden></div>');if(mode==='multiplayer'){mpStatus();const field=by('roomCode');if(field){field.oninput=()=>{mpCode=mpRoomInput(field.value);field.value=mpCode;mpError='';mpStatus()};field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();mpJoin(false)}}}const invite=by('mpInviteLink');if(invite)invite.onclick=()=>invite.select()}controllerMenuHint();
  if(mode==='map'){
   let map=by('bigmap');plot(map.getContext('2d'),true);
   map.onclick=e=>{
@@ -4440,11 +4446,11 @@ function menuAction(a){
   const p=focus(),dir=p.z<=0?1:-1,x=clamp(p.x,WEST,0),z=clamp(p.z-dir*35,-420,420);show('');toggleTestTornado({x,z});return
  }
  if(a==='testSolar'||a==='testLunar'){show('');toggleTestEclipse(a==='testSolar'?'solar':'lunar');return}
- if(a==='graphics'){graphicsMode=graphicsChoices[(graphicsChoices.indexOf(graphicsMode)+1)%graphicsChoices.length];save.graphics=graphicsMode;scale=min(qualityCeiling(),graphicsMode==='low'?.85:graphicsMode==='ultra'?1.45:1.20);resize();persist();show('pause');return}
+ if(a==='graphics'){graphicsMode=graphicsChoices[(graphicsChoices.indexOf(graphicsMode)+1)%graphicsChoices.length];save.graphics=graphicsMode;scale=min(qualityCeiling(),graphicsMode==='low'?.85:graphicsMode==='ultra'?1.45:1.20);resizePending=true;persist();show('pause');return}
  if(a==='weather'){weatherMode=weatherChoices[(weatherChoices.indexOf(weatherMode)+1)%weatherChoices.length];save.weather=weatherMode;persist();show('pause');return}
  if(a==='sound'){toggleSound();show('pause')}
  if(a==='full'){try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{show('');inform('Fullscreen unavailable in this browser')})}catch{show('');inform('Fullscreen unavailable in this browser')}}
- if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=72':'https://nocturnalkens80s-arcade.onrender.com/');return}
+ if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=73':'https://nocturnalkens80s-arcade.onrender.com/');return}
  if(a.startsWith('route')){setWay(sites[Number(a.slice(5))]);show('')}
  if(a.startsWith('mantaColor')){const c=mantaPalette[Number(a.slice(10))];if(mode==='garage'&&hoverRiding&&mantaGarage()&&!heat&&save.cash>=250&&c!==undefined&&c!==sanitizeMantaPaint(save.mantaPaint)){save.mantaPaint=c;repaintMantaModel(hover.model,c);spend(-250);show('');inform('Aero Manta repainted · $250')}return}
  if(a==='repair'){if(repairVehicle(driving))show('garage');return}
@@ -4678,8 +4684,8 @@ function frame(now){
   }
   applyFlipPose(hero,flipTimer);updateCity(dt);stormStep(dt);cameraUpdate(dt,input);updatePeers(dt);updateMpHoverPad();
   if((mapTime-=dt)<=0){plot(ctx);mapTime=.04}
-  updateMantaTrail(performance.now());hud();renderWorld(focus(),clock);
-  if(startupFrames<2&&++startupFrames===2)document.body.classList.remove('startup');
+  // Canvas resizing clears its framebuffer. Decide render quality before drawing,
+  // never after a completed frame has been submitted for display.
   if(frameCount++>8&&delta<1){
    avg+=.065*(delta-avg);
    if(frameCount%45===0){
@@ -4687,9 +4693,12 @@ function frame(now){
     if(avg>(slow?.054:.042))scale=max(qualityFloor(),scale-.08);
     else if(avg<.026)scale=min(qualityCeiling(),scale+.04);
     scale=min(scale,qualityCeiling());
-    if(old!==scale)resize()
+    if(old!==scale)resizePending=true
    }
   }
+  if(resizePending)resize();
+  updateMantaTrail(performance.now());hud();renderWorld(focus(),clock);
+  if(startupFrames<3&&++startupFrames===3)document.body.classList.remove('startup');
  }
  if(mode==='carnivalPlay')carnivalUpdate(now);
  if(mode)for(const q of remotePlayers.values())q.label.hidden=true;
