@@ -211,7 +211,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
   <button id="audioBtn" class="icon" aria-label="Toggle sound" title="Toggle sound (V)"><svg><use href="#speaker"/></svg></button>
   <button id="pauseBtn" class="icon" aria-label="Pause and controls" title="Pause and controls (Esc)"><svg><use href="#pause"/></svg></button>
  </div>
- <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><button id="autoMantaQuick" title="Call and board the Aero Manta for a scenic automatic flight — U or D-pad up while flying" aria-pressed="false"><svg><use href="#hover"/></svg><span>Auto Ride Manta</span></button><button id="flipQuick" title="Flip off — Z or left stick click"><span aria-hidden="true">🖕</span><span>Flip off</span></button><button id="smokeQuick" title="Blue smoke — K or R1 while flying" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M3 19h8a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h10M13 19h5a3 3 0 0 0 0-6h-3" stroke="currentColor" stroke-width="2" fill="none"/></svg><span>Blue smoke: Off</span></button><button id="cowRideQuick" title="Ride or dismount cow — Y / F" hidden><span aria-hidden="true">🐄</span><span>Ride cow</span></button><button id="cowJumpQuick" title="Jump over fence — A / Space" hidden><span aria-hidden="true">↗</span><span>Jump fence</span></button><button id="cowReverseQuick" title="Hold to back up — LB / L" aria-pressed="false" hidden><span aria-hidden="true">↶</span><span>Hold reverse</span></button><button id="tornadoQuick" title="Start a tornado immediately in the cattle field" aria-pressed="false"><span aria-hidden="true">🌪️</span><span>Tornado Now</span></button><small>v1.68</small></div>
+ <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><button id="autoMantaQuick" title="Call and board the Aero Manta for a scenic automatic flight — U or D-pad up while flying" aria-pressed="false"><svg><use href="#hover"/></svg><span>Auto Ride Manta</span></button><button id="flipQuick" title="Flip off — Z or left stick click"><span aria-hidden="true">🖕</span><span>Flip off</span></button><button id="smokeQuick" title="Blue smoke — K or R1 while flying" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M3 19h8a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h10M13 19h5a3 3 0 0 0 0-6h-3" stroke="currentColor" stroke-width="2" fill="none"/></svg><span>Blue smoke: Off</span></button><button id="cowRideQuick" title="Ride or dismount cow — Y / F" hidden><span aria-hidden="true">🐄</span><span>Ride cow</span></button><button id="cowJumpQuick" title="Jump over fence — A / Space" hidden><span aria-hidden="true">↗</span><span>Jump fence</span></button><button id="cowReverseQuick" title="Hold to back up — LB / L" aria-pressed="false" hidden><span aria-hidden="true">↶</span><span>Hold reverse</span></button><button id="tornadoQuick" title="Start a tornado immediately in the cattle field" aria-pressed="false"><span aria-hidden="true">🌪️</span><span>Tornado Now</span></button><small>v1.69</small></div>
  <div id="gameInfo" hidden></div><aside id="mpScoreboard" hidden aria-label="Multiplayer scoreboard"></aside>
  <div id="mantaLock" hidden><span></span></div><div id="target" hidden><div><b><svg><use href="#flag"/></svg></b></div><span></span><i></i></div>
  <div id="nearby" hidden></div>
@@ -282,14 +282,16 @@ catch(e){by('load').textContent='Enable WebGL in your browser to play Vice Outla
 const gl=renderer.getContext(), dbg=gl.getExtension('WEBGL_debug_renderer_info');let slow=dbg && /SwiftShader|llvmpipe|software|lavapipe/i.test(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL));
 // Use one antialiased render path in motion and at rest. Adjust resolution gradually
 // according to measured performance instead of dropping to a tiny moving framebuffer.
-let scale=slow?.86:touchDevice?1:1.28,reduced=false;
-function qualityFloor(){return slow?.70:.82}
-function qualityCeiling(){return slow?1:touchDevice?1.2:1.5}
+const graphicsChoices=['auto','low','medium','high','ultra'],graphicsLabels={auto:'Auto',low:'Low',medium:'Medium',high:'High',ultra:'Ultra'};
+let graphicsMode='auto',scale=slow?.86:touchDevice?1:1.28,reduced=false,post=null,postUnavailable=false;
+function graphicsLevel(){if(slow||graphicsMode==='low')return 0;const requested=graphicsMode==='auto'?(touchDevice?1:2):graphicsChoices.indexOf(graphicsMode)-1;return reduced?min(1,requested):requested}
+function qualityFloor(){return slow||graphicsMode==='low'?.70:.82}
+function qualityCeiling(){return slow?1:graphicsMode==='low'?.95:graphicsMode==='medium'||(graphicsMode==='auto'&&touchDevice)?1.2:graphicsMode==='ultra'?1.75:1.5}
 function resize(){
  let w=max(1,innerWidth),h=max(1,innerHeight);camera.aspect=w/h;camera.updateProjectionMatrix();
- let budget=slow?1650000:touchDevice?2650000:4200000;
+ let budget=slow||graphicsMode==='low'?1650000:graphicsMode==='medium'||touchDevice?2650000:graphicsMode==='ultra'?5400000:4200000;
  renderer.setPixelRatio(min(scale,Math.max(1,devicePixelRatio),sqrt(budget/(w*h))));
- renderer.setSize(w,h,false);
+ renderer.setSize(w,h,false);if(post)resizePost();
 }
 resize();addEventListener('resize',resize);
 const noisePixels=new Uint8Array(512*512*4);
@@ -304,7 +306,7 @@ const sh=new THREE.WebGLRenderTarget(shSize,shSize,{minFilter:THREE.NearestFilte
 sh.depthTexture=new THREE.DepthTexture(shSize,shSize,THREE.UnsignedIntType);
 const sunCam=new THREE.OrthographicCamera(-56,56,56,-56,1,320);
 const shMat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,colorWrite:false});
-const uniforms={clock:{value:0},shadeMap:{value:sh.depthTexture},shadowPV:{value:new THREE.Matrix4()},grain:{value:noise},signs:{value:atlas},sunDirection:{value:new V(-1,0,0)},moonDirection:{value:new V(1,0,0)},daylight:{value:0.5},twilight:{value:1},moonPhase:{value:.5},solarEclipse:{value:0},lunarEclipse:{value:0},rainAmount:{value:0},snowAmount:{value:0},snowCover:{value:0},eclipseGround:{value:new THREE.Vector4(0,0,230,0)},eclipseClearDaylight:{value:1},weatherBeacon:{value:new THREE.Vector2(0,0)}};
+const uniforms={graphicsDetail:{value:1},shadowTexel:{value:1/shSize},clock:{value:0},shadeMap:{value:sh.depthTexture},shadowPV:{value:new THREE.Matrix4()},grain:{value:noise},signs:{value:atlas},sunDirection:{value:new V(-1,0,0)},moonDirection:{value:new V(1,0,0)},daylight:{value:0.5},twilight:{value:1},moonPhase:{value:.5},solarEclipse:{value:0},lunarEclipse:{value:0},rainAmount:{value:0},snowAmount:{value:0},snowCover:{value:0},eclipseGround:{value:new THREE.Vector4(0,0,230,0)},eclipseClearDaylight:{value:1},weatherBeacon:{value:new THREE.Vector2(0,0)}};
 const DAY_MS=600000,MOON_DAYS=8,ECLIPSE_HALF_MS=DAY_MS*.05,ECLIPSE_WARN_MS=300000;
 const SEASON_MS=DAY_MS,SEASON_NAMES=['Spring','Summer','Autumn','Winter'];
 const smoothSeason=(a,b,x)=>{const q=clamp((x-a)/(b-a),0,1);return q*q*(3-2*q)};
@@ -409,7 +411,7 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(1300,22,12),new THREE.ShaderMa
  uniforms,side:THREE.BackSide,depthWrite:false,
  vertexShader:`varying vec3 dir;
  void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.999999;}`,
- fragmentShader:`varying vec3 dir;uniform sampler2D grain; uniform float clock,daylight,twilight,moonPhase,solarEclipse,lunarEclipse,rainAmount,snowAmount;uniform vec3 sunDirection,moonDirection;
+ fragmentShader:`varying vec3 dir;uniform sampler2D grain; uniform float clock,daylight,twilight,moonPhase,solarEclipse,lunarEclipse,rainAmount,snowAmount,graphicsDetail;uniform vec3 sunDirection,moonDirection;
  float cloud(vec2 u){return texture2D(grain,u*.00195).x*.51+texture2D(grain,u*.004).x*.25+texture2D(grain,u*.008).x*.15+texture2D(grain,u*.016).x*.09;}
  vec3 distantSea(vec3 ray,vec3 sun,float light,float twilight,float storm){
  float sunBand=pow(max(dot(normalize(ray.xz+vec2(.00001)),normalize(sun.xz+vec2(.00001))),0.),18.);
@@ -420,16 +422,17 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(1300,22,12),new THREE.ShaderMa
  float rndStar(vec2 n){return fract(sin(dot(n,vec2(127.1,311.7)))*43758.5453);}
  void main(){
  vec3 d=normalize(dir);float horizonY=-sqrt(max(0.,2.*(cameraPosition.y+.37)/6371000.));float aboveHorizon=smoothstep(horizonY-.002,horizonY+.001,d.y);float h=max(d.y-horizonY,0.);float sd=distance(d,sunDirection);float md=distance(d,moonDirection);
- vec3 day=mix(vec3(.72,.88,.96),vec3(.22,.55,.87),smoothstep(-.04,.36,h));day=mix(day,vec3(.075,.27,.66),smoothstep(.38,.95,h));
+ vec3 day=mix(vec3(.78,.90,.99),vec3(.16,.49,.88),smoothstep(-.04,.36,h));day=mix(day,vec3(.055,.19,.53),smoothstep(.38,.95,h));
  vec3 night=mix(vec3(.085,.105,.23),vec3(.012,.021,.077),smoothstep(-.04,.72,h));
  vec3 col=mix(night,day,daylight);
- vec3 dusk=mix(vec3(1.,.33,.13),vec3(.37,.23,.58),smoothstep(.025,.55,h));
+ vec3 dusk=mix(vec3(1.,.40,.16),vec3(.27,.19,.53),smoothstep(.025,.55,h));
  float goldenHorizon=exp(-h*11.)*exp(-sd*1.25);dusk=mix(dusk,vec3(1.,.72,.27),goldenHorizon*.86);
  col=mix(col,dusk,twilight*(.50+.48*exp(-sd*1.8)));
  vec2 uv=d.xz*vec2(4.,12.)/(h+.045)+vec2(clock*.025,4.2);
  float cl=cloud(uv);float band=smoothstep(.51,.68,cl)*smoothstep(.01,.16,h)*(1.-smoothstep(.32,.82,h));
  vec3 clouds=mix(vec3(.08,.11,.22),vec3(.86,.91,.99),daylight);clouds=mix(clouds,vec3(.98,.47,.46),twilight*.8);
- col=mix(col,clouds,band*.65);
+ if(graphicsDetail>=1.){float rim=cl-cloud(uv+sunDirection.xz*13.);clouds+=vec3(.38,.20,.07)*smoothstep(.01,.14,rim)*(.35+.65*twilight);clouds*=.82+.18*smoothstep(.42,.65,cl);}
+ col=mix(col,clouds,band*.72);
  vec2 sp=vec2(atan(d.z,d.x)*105.,asin(clamp(d.y,-1.,1.))*105.);vec2 cell=floor(sp),local=fract(sp)-.5;
  float stars=step(.986,rndStar(cell))*(1.-smoothstep(.035,.16,length(local)))*smoothstep(.015,.15,h)*(1.-daylight)*(1.-band);
  col+=stars*vec3(.80,.86,1.);
@@ -462,7 +465,7 @@ const mat=new THREE.ShaderMaterial({
  c=tint; k=kind; vuv=uv;sv=shadowPV*w;gl_Position=projectionMatrix*viewMatrix*w;}`,
  fragmentShader:`
  varying vec3 p,n,c;varying float k;varying vec2 vuv;varying vec4 sv;
- uniform sampler2D shadeMap; uniform sampler2D grain; uniform sampler2D signs;uniform float clock,daylight,twilight,rainAmount,snowAmount,snowCover,eclipseClearDaylight;uniform vec3 sunDirection,moonDirection;uniform vec4 eclipseGround;uniform vec2 weatherBeacon;
+ uniform sampler2D shadeMap; uniform sampler2D grain; uniform sampler2D signs;uniform float clock,daylight,twilight,rainAmount,snowAmount,snowCover,eclipseClearDaylight,graphicsDetail,shadowTexel;uniform vec3 sunDirection,moonDirection;uniform vec4 eclipseGround;uniform vec2 weatherBeacon;
  vec3 distantSea(vec3 ray,vec3 sun,float light,float twilight,float storm){
  float sunBand=pow(max(dot(normalize(ray.xz+vec2(.00001)),normalize(sun.xz+vec2(.00001))),0.),18.);
  vec3 calm=mix(vec3(.035,.055,.13),vec3(.43,.57,.73),light);
@@ -475,8 +478,11 @@ const mat=new THREE.ShaderMaterial({
  #ifdef LIGHTWEIGHT
  return step(ref,texture2D(shadeMap,uv).r);
  #else
- vec2 off=vec2(.00031,0.);
- return .25*(step(ref,texture2D(shadeMap,uv+off.xy).r)+step(ref,texture2D(shadeMap,uv-off.xy).r)+step(ref,texture2D(shadeMap,uv+off.yx).r)+step(ref,texture2D(shadeMap,uv-off.yx).r));
+ vec2 off=vec2(shadowTexel*.85,0.);
+ float crossTap=step(ref,texture2D(shadeMap,uv+off.xy).r)+step(ref,texture2D(shadeMap,uv-off.xy).r)+step(ref,texture2D(shadeMap,uv+off.yx).r)+step(ref,texture2D(shadeMap,uv-off.yx).r);
+ if(graphicsDetail<2.)return crossTap*.25;
+ vec2 diag=vec2(shadowTexel*.85);float corner=step(ref,texture2D(shadeMap,uv+diag).r)+step(ref,texture2D(shadeMap,uv-diag).r)+step(ref,texture2D(shadeMap,uv+vec2(diag.x,-diag.y)).r)+step(ref,texture2D(shadeMap,uv+vec2(-diag.x,diag.y)).r);
+ return (crossTap+corner+step(ref,texture2D(shadeMap,uv).r))/9.;
  #endif
  }
  void main(){
@@ -500,6 +506,7 @@ const mat=new THREE.ShaderMaterial({
  float a=texture2D(grain,q*.206).r;float b=texture2D(grain,q*.02).g;
  float t=texture2D(grain,q*vec2(.005,.0006)).b;
  base+=vec3((a-.5)*.142+(b-.5)*.076+(t-.5)*.035);
+ if(graphicsDetail>=1.){float grit=texture2D(grain,q*1.2).g;float patch=texture2D(grain,q*.011).r;base+=vec3((grit-.5)*.065+(patch-.5)*.042)*(1.-smoothstep(18.,95.,d));}
  vec2 tile=abs(mod(q+60.,120.)-60.);
  float track=abs(mod(min(tile.x,tile.y),4.5)-2.25);
  base-=.031*(1.-smoothstep(.12,.52,abs(track-.73)))*smoothstep(8.,19.,max(tile.x,tile.y));
@@ -522,24 +529,26 @@ const mat=new THREE.ShaderMaterial({
  base=mix(water,vec3(.81,.61,.48),clamp(sparkle*(rip+.30)*.66,0.,.65));
  base+=vec3(.035,.085,.10)*smoothstep(.64,.92,rip); 
  }else if(k>4.5&&k<5.5){
- vec3 r=reflect(ray,norm);
- base=mix(base,vec3(1.,.5,.32),.35*smoothstep(.08,.85,r.y)+fres*.2);
- base+=vec3(.14,.12,.14)*step(.45,r.y);
+ vec3 r=reflect(ray,norm);vec3 glassSky=mix(vec3(.09,.17,.29),vec3(.41,.65,.92),groundLight);glassSky=mix(glassSky,vec3(.94,.42,.24),twilight*.55);
+ base=mix(base,glassSky,.28*smoothstep(.05,.82,r.y)+fres*.24);base+=vec3(.20,.21,.24)*pow(max(dot(r,sun),0.),45.)*groundLight;
+ base+=vec3(.085,.10,.14)*smoothstep(.38,.52,r.y);
  }else if(k>5.5&&k<6.5){
  vec3 r=reflect(ray,norm);
  float glint=pow(max(dot(r,sun),0.),28.);
- base+=vec3(.48,.33,.24)*(glint+.25*fres+.38*smoothstep(.18,.68,r.y));
- base+=vec3(.36,.225,.18)*pow(max(0.,1.-abs(r.y-.27)*5.),3.);
+ vec3 coat=mix(vec3(.16,.22,.36),vec3(.62,.77,.98),groundLight);coat=mix(coat,vec3(1.,.54,.27),twilight*.66);
+ base+=coat*(glint*.61+.22*fres+.29*smoothstep(.18,.68,r.y));
+ base+=coat*.23*pow(max(0.,1.-abs(r.y-.27)*5.),3.);
+ if(graphicsDetail>=1.){float clearcoat=pow(max(dot(r,sun),0.),78.);base+=mix(vec3(.38,.55,.82),vec3(1.,.88,.69),groundLight)*clearcoat*.55;}
  }else if(k>6.5&&k<7.5){base+=vec3((texture2D(grain,p.xz*.124).x-.5)*.098);}
  float up=smoothstep(.42,.93,norm.y);float cover=max(snowAmount,snowCover);
  if(k>.5&&k<2.5){float patches=texture2D(grain,p.xz*.067).r;float puddle=smoothstep(.48,.69,patches)*rainAmount*up;base=mix(base,base*.63,puddle);base=mix(base,vec3(.72,.79,.86),cover*up*mix(.38,.86,smoothstep(.35,.63,patches))*(k<1.5?.70:1.));}
  if(abs(k-4.)>.5&&k<7.5&&p.y>3.)base=mix(base,vec3(.79,.83,.88),cover*up*.72);if(k>6.5&&k<7.5&&p.y<3.)base=mix(base,vec3(.78,.85,.9),cover*up*.78);
- vec3 amb=mix(vec3(.22,.25,.38),vec3(.62,.66,.75),groundLight)+vec3(.10,.08,.09)*norm.y;
- vec3 direct=mix(vec3(.69,.72,.83),vec3(.91,.53,.24),twilight)*groundLight;
+ vec3 amb=mix(vec3(.19,.23,.37),vec3(.59,.66,.77),groundLight)+vec3(.10,.08,.09)*norm.y;
+ vec3 direct=mix(vec3(.73,.75,.83),vec3(1.,.60,.28),twilight)*groundLight;
  vec3 color=base*(amb+direct*light*lit)+vec3(.027,.026,.053)*(1.-light*lit);
  if(k<.5||abs(k-3.)<.5)color*=.85+.15*smoothstep(.0,3.,p.y);
  if(abs(k-3.)<.5)color=mix(color,base,mix(.18,.32,groundLight));
- if(abs(k-1.)<.5){color+=reflection*vec3(1.,.5,.22)*(.26+lit*.74)*groundLight;float sheen=pow(1.-abs(dot(ray,norm)),2.5);color+=rainAmount*up*sheen*vec3(.13,.19,.25)*(.35+.65*groundLight);}
+ if(abs(k-1.)<.5){color+=reflection*vec3(1.,.5,.22)*(.26+lit*.74)*groundLight;float sheen=pow(1.-abs(dot(ray,norm)),2.5);color+=rainAmount*up*sheen*vec3(.13,.19,.25)*(.35+.65*groundLight);if(graphicsDetail>=1.){vec3 reflectedSky=mix(vec3(.14,.19,.34),vec3(.55,.69,.88),groundLight);reflectedSky=mix(reflectedSky,vec3(.95,.40,.22),twilight*.56);float wetPatch=smoothstep(.40,.67,texture2D(grain,p.xz*.067).r);color=mix(color,reflectedSky,rainAmount*up*wetPatch*sheen*.48);color+=reflection*rainAmount*vec3(.27,.20,.14); }}
  if(abs(k-4.)<.5)color=base*mix(vec3(.22,.28,.44),vec3(1.),groundLight);if(k>7.5)color=base;
  if(abs(k-9.)<.5)color=texture2D(signs,vuv).rgb;
  if(abs(k-10.)<.5){float snowy=snowCover*smoothstep(37.,76.,p.y)*smoothstep(.18,.85,norm.y)*.68;color=mix(base,vec3(.69,.78,.88),snowy);color*=mix(vec3(.38,.43,.62),vec3(.83,.86,.96),groundLight)*( .78+.22*light);}
@@ -551,6 +560,8 @@ const mat=new THREE.ShaderMaterial({
  vec3 haze=mix(vec3(.063,.088,.19),mix(vec3(.73,.83,.93),vec3(1.,.64,.54),twilight),groundLight);
  haze=mix(haze,mix(vec3(.10,.13,.19),vec3(.61,.66,.71),groundLight),max(rainAmount,snowAmount)*.75);color=mix(color,haze,fog*.96);
  if(abs(k-4.)<.5)color=mix(color,distantSea(ray,sunDirection,groundLight,twilight,max(rainAmount,snowAmount)),smoothstep(650.,1150.,d));
+ // Restrained film contrast with protected midtones and shadows.
+ float luma=dot(color,vec3(.2126,.7152,.0722));color=mix(vec3(luma),color,1.075);color=max(color,vec3(0.));color=color*(1.06-.06*clamp(color,0.,1.));
  gl_FragColor=vec4(color,1.);}`});
 const colCache=new Map();
 function rgb(c){
@@ -641,11 +652,57 @@ function updateWeather(now,time){
  rainParticles.visible=weather.rain>.005;snowParticles.visible=weather.snow>.005;
  for(const [obj,intensity] of [[rainParticles,weather.rain],[snowParticles,weather.snow]]){obj.material.uniforms.weatherTime.value=time;obj.material.uniforms.intensity.value=intensity;obj.geometry.setDrawRange(0,(slow||reduced?Math.floor(obj.geometry.attributes.position.count*.55):obj.geometry.attributes.position.count)&(obj===rainParticles?~1:~0))}
 }
+
+/* Optional desktop post-processing. The game remains directly rendered on low/medium,
+   WebGL1, software GPUs, or sustained low frame rates. */
+function createPost(){
+ const w=renderer.domElement.width,h=renderer.domElement.height;
+ const sceneTarget=new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:true,stencilBuffer:false});
+ sceneTarget.samples=min(2,renderer.capabilities.maxSamples||0);
+ const settings={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false,stencilBuffer:false};
+ const bloomA=new THREE.WebGLRenderTarget(max(1,floor(w/4)),max(1,floor(h/4)),settings);
+ const bloomB=bloomA.clone();
+ const screen=new THREE.Scene(),screenCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+ const vertexShader=`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
+ const make=(uniforms,fragmentShader)=>new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader,depthTest:false,depthWrite:false,toneMapped:false});
+ const extract=make({source:{value:sceneTarget.texture},pixel:{value:new THREE.Vector2()}},`
+ varying vec2 vUv;uniform sampler2D source;uniform vec2 pixel;
+ vec3 bright(vec2 at){vec3 c=texture2D(source,at).rgb;float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b));float chroma=smoothstep(.08,.50,hi-lo);float mask=smoothstep(.68,1.,hi)*mix(.30,1.,chroma);return c*mask;}
+ void main(){vec3 c=bright(vUv)*.32;c+=(bright(vUv+pixel)+bright(vUv-pixel))*.23;c+=(bright(vUv+pixel*2.)+bright(vUv-pixel*2.))*.11;gl_FragColor=vec4(c,1.);}`);
+ const blur=make({source:{value:bloomA.texture},pixel:{value:new THREE.Vector2()}},`
+ varying vec2 vUv;uniform sampler2D source;uniform vec2 pixel;
+ void main(){vec3 c=texture2D(source,vUv).rgb*.32;c+=(texture2D(source,vUv+pixel).rgb+texture2D(source,vUv-pixel).rgb)*.23;c+=(texture2D(source,vUv+pixel*2.).rgb+texture2D(source,vUv-pixel*2.).rgb)*.11;gl_FragColor=vec4(c,1.);}`);
+ const composite=make({source:{value:sceneTarget.texture},glow:{value:bloomB.texture},amount:{value:.24}},`
+ varying vec2 vUv;uniform sampler2D source,glow;uniform float amount;
+ void main(){vec3 c=texture2D(source,vUv).rgb,b=texture2D(glow,vUv).rgb;vec3 result=c+b*amount*(1.-c*.72);vec2 delta=vUv-.5;result*=1.-.075*smoothstep(.22,.72,length(delta));gl_FragColor=vec4(clamp(result,0.,1.),1.);}`);
+ const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),extract);quad.frustumCulled=false;screen.add(quad);
+ return {sceneTarget,bloomA,bloomB,screen,screenCam,quad,extract,blur,composite};
+}
+function resizePost(){
+ const w=max(1,renderer.domElement.width),h=max(1,renderer.domElement.height);
+ post.sceneTarget.setSize(w,h);const bw=max(1,floor(w/4)),bh=max(1,floor(h/4));
+ post.bloomA.setSize(bw,bh);post.bloomB.setSize(bw,bh);
+ post.extract.uniforms.pixel.value.set(1.6/bw,0);post.blur.uniforms.pixel.value.set(0,1.6/bh);
+}
+function disposePost(){if(!post)return;for(const target of [post.sceneTarget,post.bloomA,post.bloomB])target.dispose();for(const material of [post.extract,post.blur,post.composite])material.dispose();post.quad.geometry.dispose();post=null}
+function renderCinematic(){
+ const level=graphicsLevel();
+ if(level<2||!renderer.capabilities.isWebGL2||postUnavailable){if(post&&(graphicsMode==='low'||graphicsMode==='medium'))disposePost();return false}
+ try{
+  if(!post){post=createPost();resizePost()}
+  const p=post;
+  renderer.setRenderTarget(p.sceneTarget);renderer.render(scene,camera);
+  p.quad.material=p.extract;renderer.setRenderTarget(p.bloomA);renderer.render(p.screen,p.screenCam);
+  p.quad.material=p.blur;renderer.setRenderTarget(p.bloomB);renderer.render(p.screen,p.screenCam);
+  p.composite.uniforms.amount.value=(level===3?.36:.25)*(1.-uniforms.daylight.value*.54);
+  p.quad.material=p.composite;renderer.setRenderTarget(null);renderer.render(p.screen,p.screenCam);return true;
+ }catch(error){console.warn('Cinematic rendering unavailable; using direct rendering.',error);renderer.setRenderTarget(null);disposePost();postUnavailable=true;return false}
+}
 let lastShadow={x:999,z:999},shadowTime=0;
 function renderWorld(pos,time){
- uniforms.clock.value=time;const now=Date.now();updateCelestial(now);updateWeather(now,time);
+ uniforms.clock.value=time;uniforms.graphicsDetail.value=graphicsLevel();const now=Date.now();updateCelestial(now);updateWeather(now,time);
  sky.position.copy(camera.position);
- if(uniforms.eclipseClearDaylight.value>.15&&(dist(lastShadow,pos)>14||now-shadowTime>6000)){shadowTime=now;
+ if(uniforms.eclipseClearDaylight.value>.15&&(dist(lastShadow,pos)>(graphicsLevel()>=2?11:14)||now-shadowTime>(graphicsLevel()>=2?3500:6000))){shadowTime=now;
   lastShadow={x:pos.x,z:pos.z};
   sky.visible=dynamic.visible=shadows.visible=precipitation.visible=false;
   scene.overrideMaterial=shMat;
@@ -654,8 +711,8 @@ function renderWorld(pos,time){
   uniforms.shadowPV.value.multiplyMatrices(sunCam.projectionMatrix,sunCam.matrixWorldInverse);
   scene.overrideMaterial=null; sky.visible=dynamic.visible=shadows.visible=true;precipitation.visible=max(weather.rain,weather.snow,season.falling)>.005||!!activeTornado
  }
- // The default framebuffer retains hardware multisample antialiasing even while moving.
- renderer.render(scene,camera)
+ // Low and medium retain the fast, antialiased direct path; high/ultra use an optional glow pass.
+ if(!renderCinematic())renderer.render(scene,camera)
 }
 </script>
 <script>'use strict';
@@ -2133,7 +2190,7 @@ function walk(p,x,z,a,speed,dt,lift=0){
 <script>'use strict';
 let save={cash:12500,claimed:[],jobs:[0,0,0],tuned:false,paint:colors[0],mantaPaint:0x168e9d,mute:false};
 try{Object.assign(save,JSON.parse(localStorage.getItem('sunset.outlaws.v1')||'{}'))}catch{}
-weatherMode=weatherChoices.includes(save.weather)?save.weather:'auto';
+weatherMode=weatherChoices.includes(save.weather)?save.weather:'auto';graphicsMode=graphicsChoices.includes(save.graphics)?save.graphics:'auto';scale=min(scale,qualityCeiling());resize();
 function persist(){try{localStorage.setItem('sunset.outlaws.v1',JSON.stringify(save))}catch{}}
 function spend(n){save.cash=max(0,save.cash+n);by('cash').textContent=save.cash.toLocaleString('en-US');persist()}
 const dollars=n=>'$'+n.toLocaleString('en-US');
@@ -4104,7 +4161,7 @@ function updatePeers(dt){
  }
 }
 function mpStatus(){const el=by('mpStatus');if(el)el.textContent=mpError||(mpBusy?'Connecting… the server may need up to 90 seconds to wake up.':mp?'Room '+mp.room+' · '+(remotePlayers.size+1)+'/8 players':'Create a room or enter a six-digit room code.');for(const b of panel.querySelectorAll('[data-do="mpCreate"],[data-do="mpJoin"]'))b.disabled=mpBusy;}
-function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=68&room='+mp.room}
+function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=69&room='+mp.room}
 function mpRoomInput(value){return String(value||'').replace(/\D/g,'').slice(0,6)}
 async function mpJoin(create){
  if(mpBusy||mp)return;mpCode=mpRoomInput(by('roomCode')?by('roomCode').value:mpCode);
@@ -4158,7 +4215,7 @@ function show(view){
  html='<h2>Nocturnal’s Arcade</h2><h1>Paused</h1><p id="playerDisplay"></p><p>'+save.claimed.length+'/20 cash stashes &nbsp; · &nbsp; '+save.jobs.reduce((a,b)=>a+b,0)+' jobs completed</p>'+
  actions(button('Resume','resume',true),button('Back to main screen','mainScreen'),button('Back to Arcade','arcade'),button('Multiplayer','multiplayer'),button('City map','map'),button('Call Car · Y','callCar',false,vehicleCallBlocked()),button('Call Aero Manta · Y','callHover',false,vehicleCallBlocked()),button(hoverAuto?'Stop Auto Ride Manta':'Auto Ride Manta','autoManta',false,!hoverRiding&&vehicleCallBlocked()),button('Recover car','reset'),button('Ride Vomit Comet','rideCoaster',false,!!job||!!heat||!!ferrisRide||hoverRiding))+
  '<div class="guide">'+mapping.map((r,i)=>r.map(t=>i?'<span>'+t+'</span>':'<b>'+t+'</b>').join('')).join('')+'</div>'+
- actions(button('Edit character','character'),button('Edit plate','plate'),button('Weather: '+weatherLabels[weatherMode],'weather'),button(testTornado&&Date.now()<testTornado.end?'Stop Test Tornado':'Test Tornado · 5 min','testTornado'),button(save.mute?'Sound on':'Mute','sound'),button('Fullscreen','full'),(location.protocol==='file:'?'':'<a class="download" href="vice-outlaws.html" download="Vice-Outlaws.html">Save offline copy</a>'),job?button('Cancel job','cancel'):'');
+ actions(button('Edit character','character'),button('Edit plate','plate'),button('Weather: '+weatherLabels[weatherMode],'weather'),button('Graphics: '+graphicsLabels[graphicsMode],'graphics'),button(testTornado&&Date.now()<testTornado.end?'Stop Test Tornado':'Test Tornado · 5 min','testTornado'),button(save.mute?'Sound on':'Mute','sound'),button('Fullscreen','full'),(location.protocol==='file:'?'':'<a class="download" href="vice-outlaws.html" download="Vice-Outlaws.html">Save offline copy</a>'),job?button('Cancel job','cancel'):'');
  }else if(mode==='map'){
   html='<h2>Sunset Bay</h2><h1>City map</h1><div class="mapGrid"><canvas id="bigmap" width="1100" height="1100" aria-label="City map, click to set a waypoint"></canvas><div><p>'+(job?'Finish or cancel your job to change the route.':'Select a job or garage, or tap the map to mark a destination.')+'</p><div class="list">'+sites.map((s,i)=>'<button data-do="route'+i+'" '+(job?'disabled':'')+'><span style="color:'+s.color+'">'+svg(s.icon)+'</span>'+s.name+'<small>'+(s.prize?dollars(s.prize)+' · ':'')+round(dist(focus(),s))+' m</small></button>').join('')+'</div><p>Gold $ = cash stashes ('+save.claimed.length+'/20 found) · Blue cars = parked vehicles · White car = last vehicle · Red/blue P = police · Outward arrows = distant markers; numbers group nearby bearings · Bright ring = current destination</p>'+
  actions(button('Resume','resume',true),job?button('Cancel job','cancel'):waypoint?button('Clear route','clear'):'')+'</div></div>'
@@ -4311,10 +4368,11 @@ function menuAction(a){
  if(a==='testTornado'){
   const p=focus(),dir=p.z<=0?1:-1,x=clamp(p.x,WEST,0),z=clamp(p.z-dir*35,-420,420);show('');toggleTestTornado({x,z});return
  }
+ if(a==='graphics'){graphicsMode=graphicsChoices[(graphicsChoices.indexOf(graphicsMode)+1)%graphicsChoices.length];save.graphics=graphicsMode;scale=min(qualityCeiling(),graphicsMode==='low'?.85:graphicsMode==='ultra'?1.45:1.20);resize();persist();show('pause');return}
  if(a==='weather'){weatherMode=weatherChoices[(weatherChoices.indexOf(weatherMode)+1)%weatherChoices.length];save.weather=weatherMode;persist();show('pause');return}
  if(a==='sound'){toggleSound();show('pause')}
  if(a==='full'){try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{show('');inform('Fullscreen unavailable in this browser')})}catch{show('');inform('Fullscreen unavailable in this browser')}}
- if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=68':'https://nocturnalkens80s-arcade.onrender.com/');return}
+ if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=69':'https://nocturnalkens80s-arcade.onrender.com/');return}
  if(a.startsWith('route')){setWay(sites[Number(a.slice(5))]);show('')}
  if(a.startsWith('mantaColor')){const c=[0x168e9d,...colors][Number(a.slice(10))];if(mode==='garage'&&hoverRiding&&mantaGarage()&&!heat&&save.cash>=250&&c!==undefined&&c!==sanitizeMantaPaint(save.mantaPaint)){save.mantaPaint=c;repaintMantaModel(hover.model,c);spend(-250);show('');inform('Aero Manta repainted · $250')}return}
  if(a==='repair'){if(repairVehicle(driving))show('garage');return}
@@ -4535,7 +4593,7 @@ function frame(now){
  if(!mode&&!slow){lagFrames=delta>.082?lagFrames+1:0;if(lagFrames>=15)slow=true}
  let dt=clamp(delta,0,slow?.24:.12),input=readInput(dt);
  // Only sustained rendering pressure changes distant detail; movement itself never does.
- if(!mode){if(avg>.052)reduced=true;else if(avg<.036)reduced=false}
+ if(!mode){if(graphicsMode==='low'||avg>.052)reduced=true;else if(avg<.036)reduced=false}
  if(!mode){
   cool-=dt;if(cool<=.25)by('impact').style.opacity=0;
   let pieces=max(1,Math.ceil(dt/.016)),step=dt/pieces;
