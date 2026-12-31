@@ -4,23 +4,22 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const html=fs.readFileSync(path.join(__dirname,'..','vice-outlaws.html'),'utf8');
 function extract(a,b){const start=html.indexOf(a),end=html.indexOf(b,start);assert(start>=0&&end>start);return html.slice(start,end)}
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
-test('Manta triggers cycle nine colors once per press, wrap, and preserve ground controls',()=>{
+test('Manta triggers restore analog throttle and brake while stick and A/X restore altitude controls',()=>{
  const gp={index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:16},()=>({value:0,pressed:false}))};
  let saved=0;
  const ctx=vm.createContext({colors:[0xf52028,0xffb01a,0x16c7c3,0x265abd,0xf4ece0,0xa346bc,0x334058,0xec5186],hoverRiding:true,hover:{model:{},first:false},save:{mantaPaint:0x168e9d,cash:500},mode:'',repaintMantaModel:(m,c)=>m.paint=c,persist:()=>saved++,inform:()=>{},navigator:{getGamepads:()=>[gp]},activePad:0,prevButtons:[],padMode:true,abs:Math.abs,clamp,max:Math.max,registrationMode:()=>false,document:{hidden:false},preventHeld:false,held:()=>false,joystick:[0,0],ferrisRide:null,driving:null,cowRide:null,moved:false,clock:0,action:()=>{},navDir:0,navWait:0});
  vm.runInContext(extract('const mantaPalette=','function repaintMantaModel')+extract('const neutral=','function controllerMenuHint')+extract('function readInput(dt){','// Procedural engine'),ctx);
  const read=()=>vm.runInContext('readInput(.016)',ctx);
  const press=(i,value)=>gp.buttons[i]={value,pressed:value>.5};
- press(7,1);assert.equal(read().gas,0);assert.equal(ctx.save.mantaPaint,0xf52028);
- read();assert.equal(saved,1);
- press(7,0);read();press(6,1);assert.equal(read().brake,0);assert.equal(ctx.save.mantaPaint,0x168e9d);
- press(6,0);read();press(6,1);read();assert.equal(ctx.save.mantaPaint,0xec5186);
- press(6,0);read();press(7,1);read();assert.equal(ctx.save.mantaPaint,0x168e9d);
- assert.equal(ctx.save.cash,500);
- press(7,0);gp.axes[1]=-1;assert.equal(read().gas,1);
- gp.axes[1]=1;assert.equal(read().brake,1);assert.equal(read().ascend,0);
- press(0,1);assert.equal(read().ascend,1);press(0,0);press(2,1);assert.equal(read().descend,1);
- ctx.hoverRiding=false;ctx.driving={};gp.axes[1]=0;press(2,0);press(7,1);assert.equal(read().gas,1);assert.equal(ctx.save.mantaPaint,0x168e9d);
+ press(7,1);assert.equal(read().gas,1);assert.equal(ctx.save.mantaPaint,0x168e9d);
+ read();assert.equal(saved,0);
+ press(7,.52);assert(Math.abs(read().gas-.5)<1e-9);
+ press(7,0);read();press(6,1);assert.equal(read().brake,1);assert.equal(ctx.save.mantaPaint,0x168e9d);
+ press(6,0);gp.axes[1]=-1;assert.equal(read().descend,1);assert.equal(read().gas,0);
+ gp.axes[1]=1;assert.equal(read().ascend,1);assert.equal(read().brake,0);
+ gp.axes[1]=0;press(0,1);assert.equal(read().ascend,1);press(0,0);press(2,1);assert.equal(read().descend,1);
+ ctx.hoverRiding=false;ctx.driving={};press(2,0);press(7,1);assert.equal(read().gas,1);
+ assert.equal(saved,0);assert.equal(ctx.save.cash,500);assert.doesNotMatch(html,/cycleMantaPaint/);
 });
 test('solar and lunar tests reach totality, preserve natural clock, stop and expire',()=>{
  let now=123456789;
@@ -37,12 +36,12 @@ test('solar and lunar tests reach totality, preserve natural clock, stop and exp
  run("toggleTestEclipse('solar')");now+=60001;run('updateCelestial(Date.now())');assert.equal(run('testEclipse'),null);assert.equal(run('celestial.day'),run('celestialAt(Date.now()).day'));
  assert.match(html,/Test Solar Eclipse · 60s/);assert.match(html,/Test Lunar Eclipse · 60s/);
 });
-test('mouse vertical drag inverts all camera modes, touch and horizontal drag unchanged',()=>{
+test('mouse vertical drag restored to original direction in all camera modes',()=>{
  const ctx=vm.createContext({view:{setPointerCapture(){}},mode:'',ferrisRide:null,hoverRiding:true,hover:{viewPitch:0,first:true},driving:null,camA:0,pitch:0,orbit:0,orbitTime:0,wrap:x=>x,clamp});
  vm.runInContext(extract('let dragId=null,dragX,dragY;','let stick='),ctx);
  function drag(type){ctx.view.onpointerdown({pointerId:1,clientX:0,clientY:0});ctx.view.onpointermove({pointerId:1,clientX:10,clientY:10,pointerType:type})}
- drag('mouse');assert.equal(ctx.hover.viewPitch,.03);assert.equal(ctx.camA,.07);
+ drag('mouse');assert.equal(ctx.hover.viewPitch,-.03);assert.equal(ctx.camA,.07);
  ctx.hover.viewPitch=0;drag('touch');assert.equal(ctx.hover.viewPitch,-.03);
- ctx.hoverRiding=false;ctx.pitch=0;drag('mouse');assert.equal(ctx.pitch,-.03);
- ctx.ferrisRide={kind:'ferris',firstPerson:true};ctx.pitch=0;drag('mouse');assert.equal(ctx.pitch,.03);
+ ctx.hoverRiding=false;ctx.pitch=0;drag('mouse');assert.equal(ctx.pitch,.03);
+ ctx.ferrisRide={kind:'ferris',firstPerson:true};ctx.pitch=0;drag('mouse');assert.equal(ctx.pitch,-.03);
 });

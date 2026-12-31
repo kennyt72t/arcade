@@ -26,3 +26,13 @@ test('automatic quality adjustments and pending viewport changes are applied bef
  assert.match(html,/#view\{cursor:grab;transition:opacity .32s ease-out\}/);
  assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{#view\{transition:none\}\}/);
 });
+
+test('pause game actions and settings are separate left and right side rails with responsive controls guide',()=>{
+ assert.match(html,/grid-template-areas:"left controls right"/);
+ assert.match(html,/grid-template-areas:"left right" "controls controls"/);
+ const menu=extract('}else if(mode===\'pause\'){','}else if(mode===\'map\'){');
+ const left=menu.slice(menu.indexOf('class="pause-rail pause-left"'),menu.indexOf('class="pause-controls"'));
+ const right=menu.slice(menu.indexOf('class="pause-rail pause-right"'));
+ for(const label of ['Resume','Back to main screen','Back to Arcade','Multiplayer','City map','Call Car','Call Aero Manta','Auto Ride Manta','Recover car','Ride Vomit Comet'])assert(left.includes(label),label);
+ for(const label of ['Edit character','Edit plate','Weather:','Graphics:','Test Tornado','Test Solar Eclipse','Test Lunar Eclipse','Mute','Fullscreen','Save offline copy'])assert(right.includes(label),label);
+});
