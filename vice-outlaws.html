@@ -1388,7 +1388,7 @@ function buildCattle(){
  B=old;return herd
 }
 // Cows support separate pet and ride interactions.
-let cowPet=null,cowRide=null,lastCowMoo=-Infinity;
+let cowPet=null,cowRide=null;
 function cowClearance(c,x,z,cx=c.x,cz=c.z,yaw=c.group.rotation.y){
  const dx=x-cx,dz=z-cz,lx=dx*cos(yaw)-dz*sin(yaw),lz=dx*sin(yaw)+dz*cos(yaw);
  return hypot(lx,lz-clamp(lz,-1.28,.94))-.56;
@@ -1405,7 +1405,7 @@ function nearbyCow(){
 function petCow(c){
  if(!c||c.storm)return;
  if(cowPet&&cowPet.until>clock)return;
- feet.v=0;unlock();cowMoo(c);cowPet={cow:c,until:clock+1.2};c.petUntil=clock+1.8;
+ feet.v=0;unlock();cowMoo(c,'pet');cowPet={cow:c,until:clock+1.2};c.petUntil=clock+1.8;
  inform('Moooo! 🐄',1.5);
 }
 function cowPetPose(p,dt,inputMagnitude){
@@ -1450,7 +1450,7 @@ function toggleCowRide(){
  }
  const c=nearbyCow();if(!c)return;
  cowPet=null;flipTimer=0;cowRide={cow:c,stage:'on',time:0,speed:0,from:{x:feet.x,z:feet.z,y:ground(feet.x,feet.z)+feet.y,a:feet.a},gait:0};
- feet.v=feet.vy=0;hero.group.visible=true;refreshKeys();inform('Mounting cow',1);
+ feet.v=feet.vy=0;hero.group.visible=true;refreshKeys();inform('Mounting cow',1);unlock();c.nextMoo=clock+7+Math.random()*8;cowMoo(c,'ride');
 }
 function farmRadius(x,z){return max(abs(x+660),abs(z-300))}
 function cowRideCanMove(c,x,z,yaw){
@@ -1523,23 +1523,73 @@ function cowRideStep(dt,input){
  if(heldWeaponMesh)heldWeaponMesh.visible=!cowRide;
  if(!cowRide){unstickFoot(p);walk(hero,p.x,p.z,p.a,0,0)}
 }
-function cowMoo(c){
- const now=performance.now();if(now-lastCowMoo<470||!ac||!bus||save.mute)return;
- const distance=dist(c,focus());if(distance>165)return;lastCowMoo=now;
- try{const t=ac.currentTime,duration=1.65,osc=ac.createOscillator(),vibrato=ac.createOscillator(),vibGain=ac.createGain(),f1=ac.createBiquadFilter(),f2=ac.createBiquadFilter(),g=ac.createGain();
-  osc.type='sawtooth';osc.frequency.setValueAtTime(99,t);osc.frequency.linearRampToValueAtTime(119,t+.26);osc.frequency.exponentialRampToValueAtTime(67,t+duration);vibrato.frequency.value=5.1;vibGain.gain.value=3.;vibrato.connect(vibGain);vibGain.connect(osc.frequency);
-  f1.type='lowpass';f1.frequency.setValueAtTime(770,t);f1.frequency.linearRampToValueAtTime(460,t+duration);f1.Q.value=2.4;f2.type='peaking';f2.frequency.value=340;f2.Q.value=2.3;f2.gain.value=9;
-  const volume=.28*(1-distance/185);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(volume,t+.13);g.gain.setValueAtTime(volume*.76,t+.75);g.gain.exponentialRampToValueAtTime(.0001,t+duration);
-  osc.connect(f1);f1.connect(f2);f2.connect(g);g.connect(bus);osc.start(t);vibrato.start(t);osc.stop(t+duration+.02);vibrato.stop(t+duration+.02);osc.onended=()=>{osc.disconnect();vibrato.disconnect();vibGain.disconnect();f1.disconnect();f2.disconnect();g.disconnect()}
- }catch{}
+// Original uploaded MP3 contains two calls separated by silence. Play one call
+// per event, without re-encoding the source, through the existing game audio bus.
+const cowMooClips=[[2.38,3.13],[6.43,2.83]],cowMooVoices=new Map();
+let cowMooBuffer=null,cowMooLoading=null;
+function preloadCowMoo(){
+ if(!ac||cowMooBuffer||cowMooLoading)return cowMooLoading;
+ cowMooLoading=fetch('assets/cow-moo.mp3?v=1').then(r=>{
+  if(!r.ok)throw Error('Cow audio HTTP '+r.status);return r.arrayBuffer();
+ }).then(bytes=>ac.decodeAudioData(bytes)).then(buffer=>{cowMooBuffer=buffer;return buffer})
+ .catch(error=>{console.warn('Cow sound unavailable',error);return null})
+ .finally(()=>{cowMooLoading=null});
+ return cowMooLoading;
+}
+function cowMooVolume(c){
+ const p=focus(),d=hypot(dist(c,p),(c.group?.position.y||0)-(ground(p.x,p.z)+(p.y||0)));
+ return .70*(1-clamp((d-5)/160,0,1))**2;
+}
+function stopCowMoo(c){
+ const voice=cowMooVoices.get(c);if(!voice)return;
+ cowMooVoices.delete(c);
+ try{voice.source.stop()}catch{}
+}
+function cowMoo(c,reason='ambient'){
+ if(!ac||!bus||save.mute||mode||document.hidden||cowMooVolume(c)<=0)return;
+ const priority=reason==='pet'||reason==='tornado'||reason==='ride';
+ if(!cowMooBuffer){
+  const pending=preloadCowMoo(),requested=performance.now();
+  if(priority&&pending)pending.then(buffer=>{if(buffer&&performance.now()-requested<2500)cowMoo(c,reason)});
+  return
+ }
+ if(cowMooVoices.has(c)){if(!priority)return;stopCowMoo(c)}
+ if(cowMooVoices.size>=4){
+  if(!priority)return;
+  const quietest=[...cowMooVoices.keys()].sort((a,b)=>cowMooVolume(a)-cowMooVolume(b))[0];
+  if(reason==='tornado'&&cowMooVolume(quietest)>cowMooVolume(c))return;
+  stopCowMoo(quietest);
+ }
+ try{
+  const source=ac.createBufferSource(),gain=ac.createGain(),[offset,duration]=cowMooClips[c.mooClip??=Math.floor(Math.random()*cowMooClips.length)];
+  c.mooClip=((c.mooClip??0)+1)%cowMooClips.length;
+  source.buffer=cowMooBuffer;gain.gain.value=cowMooVolume(c);
+  source.connect(gain);gain.connect(bus);
+  const voice={source,gain};cowMooVoices.set(c,voice);
+  source.onended=()=>{if(cowMooVoices.get(c)===voice)cowMooVoices.delete(c);source.disconnect();gain.disconnect()};
+  source.start(0,offset,duration);
+ }catch(error){cowMooVoices.delete(c);console.warn('Cow playback failed',error)}
+}
+function updateCowMooAudio(){
+ if(!ac)return;
+ for(const [c,voice] of cowMooVoices)voice.gain.gain.setTargetAtTime(cowMooVolume(c),ac.currentTime,.10);
+}
+function scheduleCowMoo(c){
+ if(!ac||save.mute||mode||document.hidden||c.storm||cowMooVolume(c)<=0)return;
+ if(c.nextMoo==null){c.nextMoo=clock+4+Math.random()*18;return}
+ if(clock<c.nextMoo)return;
+ const mounted=cowRide?.cow===c;
+ c.nextMoo=clock+(mounted?7:16)+Math.random()*(mounted?8:28);
+ if(!c.storm)cowMoo(c,mounted?'riding':'ambient');
 }
 function updateCattle(dt,event){
  const p=focus();
  for(const cow of cows){
   const g=cow.group;
+  scheduleCowMoo(cow);
   if(event&&!cow.storm&&cow.stormEvent!==event.id&&hypot(cow.x-event.x,cow.z-event.z)<31){
    if(cowRide?.cow===cow){const spot=cowDismountSpot(cow);cowRide=null;if(heldWeaponMesh)heldWeaponMesh.visible=true;feet.x=spot?.x??cow.x+2;feet.z=spot?.z??cow.z;feet.y=.85;feet.v=0;feet.vy=3;feet.fall={vx:2,vz:0,time:0};refreshKeys();inform('Tornado knocked you off the cow!',3)}
-   cow.stormEvent=event.id;cow.storm={t:0,x:cow.x,z:cow.z,peak:24+10*sin(cow.phase)**2,a:atan2(cow.z-event.z,cow.x-event.x),centerX:event.x,centerZ:event.z};cowMoo(cow)
+   cow.stormEvent=event.id;cow.storm={t:0,x:cow.x,z:cow.z,peak:24+10*sin(cow.phase)**2,a:atan2(cow.z-event.z,cow.x-event.x),centerX:event.x,centerZ:event.z};cowMoo(cow,'tornado')
   }
   if(cow.storm){const l=cow.storm;l.t+=dt;const q=clamp(l.t/6,0,1),rise=sin(q*PI),a=l.a+q*TAU*2.3,r=5.7+2.3*sin(q*PI);const orbitX=l.centerX+cos(a)*r,orbitZ=l.centerZ+sin(a)*r;
    const take=smoothSeason(0,.23,q),land=smoothSeason(.72,1,q);cow.x=mix(mix(l.x,orbitX,take),cow.homeX,land);cow.z=mix(mix(l.z,orbitZ,take),cow.homeZ,land);
@@ -3663,7 +3713,7 @@ function events(dt){
 function mantaGarage(){if(!hoverRiding||hoverMount||job||hover.alt>ground(hover.x,hover.z)+1.15||abs(hover.v)>3)return null;return sites.find(o=>o.icon==='garage'&&dist(o,hover)<12)||null}
 function openMantaGarage(){const g=mantaGarage();if(!g)return false;if(heat){inform('Lose the police first');return true}stopAutoRide(false);hover.v=0;near=g;show('garage');return true}
 function interact(){
- if(cowRide){if(cowRide.stage==='ride'&&(cowRide.patUntil||0)<clock){unlock();cowMoo(cowRide.cow);cowRide.patUntil=clock+1.2;inform('Moooo! 🐄',1.5)}return}
+ if(cowRide){if(cowRide.stage==='ride'&&(cowRide.patUntil||0)<clock){unlock();cowMoo(cowRide.cow,'pet');cowRide.patUntil=clock+1.2;inform('Moooo! 🐄',1.5)}return}
  if(vehicleAnim||hoverMount||mode||feet.fall||feet.splat>0)return;
  if(hoverRiding||hoverNearby()){mountHover();return}
  if(feet.roof)return;
@@ -4161,7 +4211,7 @@ function updatePeers(dt){
  }
 }
 function mpStatus(){const el=by('mpStatus');if(el)el.textContent=mpError||(mpBusy?'Connecting… the server may need up to 90 seconds to wake up.':mp?'Room '+mp.room+' · '+(remotePlayers.size+1)+'/8 players':'Create a room or enter a six-digit room code.');for(const b of panel.querySelectorAll('[data-do="mpCreate"],[data-do="mpJoin"]'))b.disabled=mpBusy;}
-function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=70&room='+mp.room}
+function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=71&room='+mp.room}
 function mpRoomInput(value){return String(value||'').replace(/\D/g,'').slice(0,6)}
 async function mpJoin(create){
  if(mpBusy||mp)return;mpCode=mpRoomInput(by('roomCode')?by('roomCode').value:mpCode);
@@ -4559,8 +4609,8 @@ function osc(type,f,gain){
 function unlock(){
  if(save.mute)return;
  try{
-  if(ac){if(ac.state==='suspended')ac.resume();return}
-  ac=new (window.AudioContext||window.webkitAudioContext)();bus=ac.createGain();bus.connect(ac.destination);bus.gain.value=.43;
+  if(ac){if(ac.state==='suspended')ac.resume();preloadCowMoo();return}
+  ac=new (window.AudioContext||window.webkitAudioContext)();bus=ac.createGain();bus.connect(ac.destination);bus.gain.value=.43;preloadCowMoo();
   motor=osc('triangle',60,0);submotor=osc('sawtooth',31,0);horn=osc('sawtooth',370,0);horn2=osc('triangle',466,0);siren=osc('sine',641,0);
   let b=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),a=b.getChannelData(0);
   for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
@@ -4576,7 +4626,7 @@ function beep(f,t,type='sine'){
 function sounds(input){
  if(!ac||!motor)return;
  let t=ac.currentTime,vol=(o,x)=>o.g.gain.setTargetAtTime(x,t,.045);
- bus.gain.setTargetAtTime(save.mute||mode||document.hidden?0:.42,t,.06);
+ bus.gain.setTargetAtTime(save.mute||mode||document.hidden?0:.42,t,.06);updateCowMooAudio();
  let speed=driving?abs(driving.v):0,rpm=driving?.burning?158+27*driving.burning+sin(clock*35)*8:37+min(165,speed*2.2+(speed%13)*4+input.gas*17);
  motor.o.frequency.setTargetAtTime(rpm*2,t,.048);submotor.o.frequency.setTargetAtTime(rpm,t,.04);
  vol(motor,driving?.095+.14*input.gas:0);vol(submotor,driving?.035+.059*input.gas:0);
