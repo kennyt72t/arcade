@@ -126,6 +126,11 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
 #menu.pause .pause-controls{grid-area:controls;min-width:0;max-height:calc(94dvh - 175px);min-height:160px;overflow-y:auto;overscroll-behavior:contain;padding:4px 10px 4px 4px;scrollbar-width:thin}
 #menu.pause .pause-controls .guide{margin:0;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,1.1fr)}
 #menu.pause .pause-controls .guide>*{overflow-wrap:anywhere}
+#menu.pause:not(.actions-open){width:min(92vw,900px)}
+#menu.pause:not(.actions-open) .pause-columns{grid-template-columns:minmax(0,1fr);grid-template-areas:"controls"}
+#menu.pause .pause-toolbar{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+#menu.pause .pause-toolbar button{font-size:16px;min-height:38px;padding:6px 15px}
+#menu.pause:not(.actions-open) .pause-controls{max-height:max(100px,calc(94dvh - 245px));min-height:100px;overflow-y:auto}
 @media(max-width:1049px){#menu.pause .pause-columns{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"left right" "controls controls"}#menu.pause .pause-controls{max-height:none;overflow:visible;padding:5px 0 0}#menu.pause .pause-header{padding:0 20px}#menu.pause .pause-rail .actions button,#menu.pause .pause-rail .download{font-size:clamp(14px,2vw,18px)}}
 @media(max-height:570px) and (min-width:1050px){#menu.pause .pause-controls{max-height:none;overflow:visible}}
 #panel .download.sel,#panel button.sel{outline:3px solid var(--cyan);outline-offset:2px}
@@ -245,7 +250,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
   <button id="audioBtn" class="icon" aria-label="Toggle sound" title="Toggle sound (V)"><svg><use href="#speaker"/></svg></button>
   <button id="pauseBtn" class="icon" aria-label="Pause and controls" title="Pause and controls (Esc)"><svg><use href="#pause"/></svg></button>
  </div>
- <div id="testLeftShell"><section id="testLeft" class="test-rail" aria-label="Live game actions"></section><div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><button id="autoMantaQuick" title="Call and board the Aero Manta for a scenic automatic flight — U or D-pad up while flying" aria-pressed="false"><svg><use href="#hover"/></svg><span>Auto Ride Manta</span></button><button id="flipQuick" title="Flip off — Z or left stick click"><span aria-hidden="true">🖕</span><span>Flip off</span></button><button id="smokeQuick" title="Blue smoke — K or R1 while flying" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M3 19h8a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h10M13 19h5a3 3 0 0 0 0-6h-3" stroke="currentColor" stroke-width="2" fill="none"/></svg><span>Blue smoke: Off</span></button><button id="cowRideQuick" title="Ride or dismount cow — Y / F" hidden><span aria-hidden="true">🐄</span><span>Ride cow</span></button><button id="cowJumpQuick" title="Jump over fence — A / Space" hidden><span aria-hidden="true">↗</span><span>Jump fence</span></button><button id="cowReverseQuick" title="Hold to back up — LB / L" aria-pressed="false" hidden><span aria-hidden="true">↶</span><span>Hold reverse</span></button><button id="tornadoQuick" title="Start a tornado immediately in the cattle field" aria-pressed="false"><span aria-hidden="true">🌪️</span><span>Tornado Now</span></button><small>v1.75</small></div></div>
+ <div id="testLeftShell"><section id="testLeft" class="test-rail" aria-label="Live game actions"></section><div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><button id="autoMantaQuick" title="Call and board the Aero Manta for a scenic automatic flight — U or D-pad up while flying" aria-pressed="false"><svg><use href="#hover"/></svg><span>Auto Ride Manta</span></button><button id="flipQuick" title="Flip off — Z or left stick click"><span aria-hidden="true">🖕</span><span>Flip off</span></button><button id="smokeQuick" title="Blue smoke — K or R1 while flying" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M3 19h8a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h10M13 19h5a3 3 0 0 0 0-6h-3" stroke="currentColor" stroke-width="2" fill="none"/></svg><span>Blue smoke: Off</span></button><button id="cowRideQuick" title="Ride or dismount cow — Y / F" hidden><span aria-hidden="true">🐄</span><span>Ride cow</span></button><button id="cowJumpQuick" title="Jump over fence — A / Space" hidden><span aria-hidden="true">↗</span><span>Jump fence</span></button><button id="cowReverseQuick" title="Hold to back up — LB / L" aria-pressed="false" hidden><span aria-hidden="true">↶</span><span>Hold reverse</span></button><button id="tornadoQuick" title="Start a tornado immediately in the cattle field" aria-pressed="false"><span aria-hidden="true">🌪️</span><span>Tornado Now</span></button><small>v1.76</small></div></div>
  <div id="testRightShell"><button id="testToggle" aria-controls="testLeft testRight" aria-expanded="true">Hide test controls</button><section id="testRight" class="test-rail" aria-label="Live settings and tests"></section></div>
  <div id="gameInfo" hidden></div><aside id="mpScoreboard" hidden aria-label="Multiplayer scoreboard"></aside>
  <div id="mantaLock" hidden><span></span></div><div id="target" hidden><div><b><svg><use href="#flag"/></svg></b></div><span></span><i></i></div>
@@ -1329,16 +1334,26 @@ function makeTornadoFunnel(){
  const m=new THREE.Points(g,mat);m.frustumCulled=false;m.renderOrder=18;m.visible=false;precipitation.add(m);return m
 }
 const tornadoFunnel=makeTornadoFunnel();
+// Mostly little scraps, some medium fragments, and occasional large chunks.
+function tornadoDebrisSize(u){
+ return u<.7?.18+u/.7*.92:u<.94?1.1+(u-.7)/.24*2.4:3.5+(u-.94)/.06*3.5;
+}
+function randomizeTornadoDebris(attribute,random=Math.random){
+ for(let i=0;i<attribute.array.length;i++)attribute.array[i]=tornadoDebrisSize(random());
+ attribute.needsUpdate=true;
+}
 function makeTornadoDebris(){
  const n=slow||touchDevice?200:340,coords=new Float32Array(n*3);for(let i=0;i<n;i++){const h=v=>{const r=sin(v*91.37+12.5)*43758.5453;return r-floor(r)};coords.set([h(i*3+1),h(i*3+2),h(i*3+3)],i*3)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(coords,3));
+ const sizes=new THREE.BufferAttribute(new Float32Array(n),1);randomizeTornadoDebris(sizes);g.setAttribute('debrisSize',sizes);
  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0},center:{value:new V()},viewport:{value:1},strength:{value:1},funnelHeight:{value:TORNADO_HEIGHT},roofTop:{value:TORNADO_ROOF_TOP}},
- vertexShader:`uniform float time,viewport,strength,funnelHeight,roofTop;uniform vec3 center;varying float angle,alpha,kind;void main(){float h=pow(fract(position.y+time*(.045+position.z*.045)),1.7);float y=h*funnelHeight;float f=smoothstep(roofTop,roofTop+48.,y);float a=position.x*6.283+time*(3.8-h*1.4)+h*5.;float r=mix(3.2+position.z*4.2,8.+45.*h*h,f);vec3 p=center+vec3(cos(a)*r,y+.5,sin(a)*r);vec4 mv=viewMatrix*vec4(p,1.);float d=-mv.z;angle=a*2.4+time*2.;kind=position.z;alpha=strength*(1.-smoothstep(600.,1100.,d));gl_Position=projectionMatrix*mv;gl_PointSize=clamp((.65+position.z*2.4)*projectionMatrix[1][1]*viewport/(2.*max(d,1.)),2.5,45.);}`,
+ vertexShader:`uniform float time,viewport,strength,funnelHeight,roofTop;uniform vec3 center;attribute float debrisSize;varying float angle,alpha,kind;void main(){float h=pow(fract(position.y+time*(.045+position.z*.045)),1.7);float y=h*funnelHeight;float f=smoothstep(roofTop,roofTop+48.,y);float a=position.x*6.283+time*(3.8-h*1.4)+h*5.;float r=mix(3.2+position.z*4.2,8.+45.*h*h,f);vec3 p=center+vec3(cos(a)*r,y+.5,sin(a)*r);vec4 mv=viewMatrix*vec4(p,1.);float d=-mv.z;angle=a*2.4+time*2.;kind=position.z;alpha=strength*(1.-smoothstep(600.,1100.,d));gl_Position=projectionMatrix*mv;gl_PointSize=clamp(debrisSize*projectionMatrix[1][1]*viewport/(2.*max(d,1.)),1.5,90.);}`,
  fragmentShader:`varying float angle,alpha,kind;void main(){vec2 p=gl_PointCoord-.5;p=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*p;float shape=kind<.48?max(abs(p.x)*2.,abs(p.y)*3.8):abs(p.x)*1.6+abs(p.y)*2.2;if(shape>.88||alpha<.02)discard;vec3 wood=vec3(.47,.25,.11),metal=vec3(.70,.75,.81),paper=vec3(.91,.82,.56);vec3 c=kind<.36?wood:kind<.76?metal:paper;gl_FragColor=vec4(c*(.65+.35*(p.x+.5)),alpha);}`});
  const o=new THREE.Points(g,m);o.frustumCulled=false;o.renderOrder=22;o.visible=false;precipitation.add(o);return o
 }
 const tornadoDebris=makeTornadoDebris();
-function updateTornadoVisual(time){for(const o of [tornadoFunnel,tornadoDebris]){o.visible=!!activeTornado;if(!activeTornado)continue;const u=o.material.uniforms;u.center.value.set(activeTornado.x,0,activeTornado.z);u.time.value=time;u.viewport.value=renderer.domElement.height;u.strength.value=.65+.35*sin(activeTornado.t*PI)}}
+let tornadoDebrisEvent=null;
+function updateTornadoVisual(time){if(activeTornado&&activeTornado.id!==tornadoDebrisEvent){tornadoDebrisEvent=activeTornado.id;randomizeTornadoDebris(tornadoDebris.geometry.getAttribute('debrisSize'))}else if(!activeTornado)tornadoDebrisEvent=null;for(const o of [tornadoFunnel,tornadoDebris]){o.visible=!!activeTornado;if(!activeTornado)continue;const u=o.material.uniforms;u.center.value.set(activeTornado.x,0,activeTornado.z);u.time.value=time;u.viewport.value=renderer.domElement.height;u.strength.value=.65+.35*sin(activeTornado.t*PI)}}
 
 // The wheel and gondolas sweep this volume on each revolution. Thin height slices
 // keep the curved silhouette while preventing rotating cabins from hitting a stopped bike.
@@ -4188,7 +4203,7 @@ function liveTestAction(a){
  menuAction(a);updateTestControls();
 }
 
-let selection=0;
+let selection=0,pauseActionsOpen=false;
 let carnivalRound=null;
 const carnivalNames={balloon:'Balloon Pop',ring:'Ring Toss',light:'Light Dash'},carnivalRate={balloon:25,ring:50,light:35};
 function carnivalStart(kind,now=performance.now()){
@@ -4289,7 +4304,7 @@ function updatePeers(dt){
  }
 }
 function mpStatus(){const el=by('mpStatus');if(el)el.textContent=mpError||(mpBusy?'Connecting… the server may need up to 90 seconds to wake up.':mp?'Room '+mp.room+' · '+(remotePlayers.size+1)+'/8 players':'Create a room or enter a six-digit room code.');for(const b of panel.querySelectorAll('[data-do="mpCreate"],[data-do="mpJoin"]'))b.disabled=mpBusy;}
-function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=75&room='+mp.room}
+function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=76&room='+mp.room}
 function mpRoomInput(value){return String(value||'').replace(/\D/g,'').slice(0,6)}
 async function mpJoin(create){
  if(mpBusy||mp)return;mpCode=mpRoomInput(by('roomCode')?by('roomCode').value:mpCode);
@@ -4309,8 +4324,9 @@ function show(view){
  if((vehicleAnim||hoverMount)&&view)return;
  menuLock=true;navDir=navWait=0;mapCursor=null;preventHeld=true;
  if(mode==='carnivalPlay'&&view!=='carnivalPlay')carnivalRound=null;
+ if(view==='pause'&&mode!=='pause')pauseActionsOpen=false;
  mode=view;document.body.classList.toggle('menu-open',!!mode);Object.keys(keys).forEach(k=>keys[k]=false);joystick=[0,0];by('stick').firstChild.style.transform='';selection=0;
- by('overlay').hidden=!mode;by('hud').hidden=!!mode;menu.className=mode;menu.scrollTop=0;by('close').hidden=registrationMode()&&startingCharacter;by('close').blur();
+ by('overlay').hidden=!mode;by('hud').hidden=!!mode;menu.className=mode+(mode==='pause'&&pauseActionsOpen?' actions-open':'');menu.scrollTop=0;by('close').hidden=registrationMode()&&startingCharacter;by('close').blur();
  if(!mode){panel.innerHTML='';if(document.activeElement?.tagName==='BUTTON')document.activeElement.blur();return}
  let html='';
  if(mode==='carnival'){html='<h2>Sol Pier · '+dollars(save.cash)+'</h2><h1>Carnival Games</h1><p>Three free games · win in-game cash.</p>'+actions(button('Balloon Pop','fairStartballoon',true),button('Ring Toss','fairStartring'),button('Light Dash','fairStartlight'),button('Back to pier','resume'))}
@@ -4340,10 +4356,9 @@ function show(view){
     actions('<button class="primary" id="plateSave" data-do="plateSave">Drive</button>',button(startingCharacter?'Back':save.plate?'Cancel':'Skip','plateCancel'));
  }else if(mode==='pause'){
  const mapping=[['Action','Keyboard','Controller'],['Gas / brake','W / S','RT / LT'],['Burnout','W + S','LT + RT'],['Drift at speed','Space + turn','LT (L2) + turn'],['Steer / walk','W A S D','Left stick'],['Look around','Drag mouse','Right stick'],['Enter / exit','F','Y'],['Pier ride speed','W','RT (analog, 1–30×)'],['Ferris wheel view','C','L1'],['Coaster view','C','R1'],['Multiplayer (not flying)','O','D-pad left'],['Flying machine (not flying)','J','D-pad right'],['Manta vehicle lock / cycle','T','D-pad left'],['Manta opponent auto-lock (online)','T twice','D-pad left twice'],['Flip off (foot / Manta)','Z','L3'],['Manta blue smoke','K','R1'],['Manta homing missiles (hold)','G','D-pad right'],['Manta throttle / brake','W / S','RT / LT'],['Hoverbike climb / descend','Space / Shift','A / X or LS down / up'],['Hoverbike view','C','L1'],['Auto Ride Manta','U','D-pad up (flying)'],['Hoverbike 360° look','Drag mouse','Right stick'],['Hoverbike turbo (hold)','B','B'],['Use marker','E','L1 driving / R1 on foot'],['Boost / sprint','Shift','B'],['Handbrake / jump','Space','A'],['Camera','C','X'],['Horn','H','D-pad ↑'],['On-foot weapon wheel','Tab','L1 · right stick select'],['On-foot fire','G','RT'],['Look back','Q','RS click (R3)'],['Map','M','View'],['Call vehicle (pause)','Select option','Y'],['Recover car','R','D-pad ↓'],['Pause','Esc / P','Menu']];
- html='<div class="pause-header"><h2>Nocturnal’s Arcade</h2><h1>Paused</h1><div id="padGuide" hidden></div><p id="playerDisplay"></p><p>'+save.claimed.length+'/20 cash stashes &nbsp; · &nbsp; '+save.jobs.reduce((a,b)=>a+b,0)+' jobs completed</p></div><div class="pause-columns"><section class="pause-rail pause-left" aria-label="Game actions">'+
- gameActionButtons()+'</section>'+
- '<section class="pause-controls" aria-label="Controls guide" tabindex="0"><div class="guide">'+mapping.map((r,i)=>r.map(t=>i?'<span>'+t+'</span>':'<b>'+t+'</b>').join('')).join('')+'</div></section><section class="pause-rail pause-right" aria-label="Settings and tests">'+
- settingsActionButtons()+'</section></div>';
+ html='<div class="pause-header"><h2>Nocturnal’s Arcade</h2><h1>Paused</h1><div id="padGuide" hidden></div><p id="playerDisplay"></p><p>'+save.claimed.length+'/20 cash stashes &nbsp; · &nbsp; '+save.jobs.reduce((a,b)=>a+b,0)+' jobs completed</p><div class="pause-toolbar">'+(pauseActionsOpen?'':button('Resume','resume',true))+button(pauseActionsOpen?'Hide menu actions':'Show menu actions','pauseActions')+'</div></div><div class="pause-columns">'+(pauseActionsOpen?'<section class="pause-rail pause-left" aria-label="Game actions">'+gameActionButtons()+'</section>':'')+
+ '<section class="pause-controls" aria-label="Controls guide" tabindex="0"><div class="guide">'+mapping.map((r,i)=>r.map(t=>i?'<span>'+t+'</span>':'<b>'+t+'</b>').join('')).join('')+'</div></section>'+
+ (pauseActionsOpen?'<section class="pause-rail pause-right" aria-label="Settings and tests">'+settingsActionButtons()+'</section>':'')+'</div>';
  }else if(mode==='map'){
   html='<h2>Sunset Bay</h2><h1>City map</h1><div class="mapGrid"><canvas id="bigmap" width="1100" height="1100" aria-label="City map, click to set a waypoint"></canvas><div><p>'+(job?'Finish or cancel your job to change the route.':'Select a job or garage, or tap the map to mark a destination.')+'</p><div class="list">'+sites.map((s,i)=>'<button data-do="route'+i+'" '+(job?'disabled':'')+'><span style="color:'+s.color+'">'+svg(s.icon)+'</span>'+s.name+'<small>'+(s.prize?dollars(s.prize)+' · ':'')+round(dist(focus(),s))+' m</small></button>').join('')+'</div><p>Gold $ = cash stashes ('+save.claimed.length+'/20 found) · Blue cars = parked vehicles · White car = last vehicle · Red/blue P = police · Outward arrows = distant markers; numbers group nearby bearings · Bright ring = current destination</p>'+
  actions(button('Resume','resume',true),job?button('Cancel job','cancel'):waypoint?button('Clear route','clear'):'')+'</div></div>'
@@ -4464,6 +4479,7 @@ function launchHoverAtPad(quick){
  }
  function quickHover(){if(cowRide){inform('Dismount the cow first');return}if(hoverRiding){inform('Aero Manta · LS down climb · LS up descend · A/X alternate · B turbo',4);return}if(job||heat||ferrisRide||vehicleAnim||hoverMount||feet.fall||feet.splat>0){inform('Finish your job, lose police, or exit the ride first',3);return}menuAction('rideHover')}
 function menuAction(a){
+ if(a==='pauseActions'&&mode==='pause'){pauseActionsOpen=!pauseActionsOpen;show('pause');return}
  if(cowRide&&['rideHover','rideCoaster','autoManta','callHover','callCar'].includes(a)){inform('Dismount the cow first');return}
  if(a==='fairBack'){show('carnival');return}if(a.startsWith('fairStart')){if(mode==='carnival'||mode==='carnivalPlay')carnivalStart(a.slice(9));return}if(a.startsWith('fairHit')){carnivalHit(Number(a.slice(7)));return}
  if(a==='autoManta'){toggleAutoRide();return}
@@ -4501,7 +4517,7 @@ function menuAction(a){
  if(a==='weather'){weatherMode=weatherChoices[(weatherChoices.indexOf(weatherMode)+1)%weatherChoices.length];save.weather=weatherMode;persist();if(mode==='pause')show('pause');return}
  if(a==='sound'){toggleSound();if(mode==='pause')show('pause')}
  if(a==='full'){try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{show('');inform('Fullscreen unavailable in this browser')})}catch{show('');inform('Fullscreen unavailable in this browser')}}
- if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=75':'https://nocturnalkens80s-arcade.onrender.com/');return}
+ if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=76':'https://nocturnalkens80s-arcade.onrender.com/');return}
  if(a.startsWith('route')){setWay(sites[Number(a.slice(5))]);show('')}
  if(a.startsWith('mantaColor')){const c=mantaPalette[Number(a.slice(10))];if(mode==='garage'&&hoverRiding&&mantaGarage()&&!heat&&save.cash>=250&&c!==undefined&&c!==sanitizeMantaPaint(save.mantaPaint)){save.mantaPaint=c;repaintMantaModel(hover.model,c);spend(-250);show('');inform('Aero Manta repainted · $250')}return}
  if(a==='repair'){if(repairVehicle(driving))show('garage');return}
@@ -4588,7 +4604,7 @@ function controllerMenuHint(){
  const hint=by('padGuide');
  if(!hint)return;
  hint.hidden=!padMode;
- hint.textContent=mode==='character'?'LB Gender · D-pad Move · A Type · X Erase · RB Space · Y Next'+(startingCharacter?'':' · B Back'):mode==='plate'?'D-pad Move · A Type · X Erase · RB Space · LB Hyphen · Y Drive · B Back':mode==='wheel'?'Right stick Select · A / L1 Equip · B Cancel':mode==='map'&&!job?'D-pad  Select   ·   Right stick  Aim   ·   A  Mark   ·   B  Back':mode==='pause'?'D-pad / left stick Navigate · A Select · Y Call highlighted vehicle · B Back':'D-pad or left stick  Navigate   ·   A  Select   ·   B  Back';
+ hint.textContent=mode==='character'?'LB Gender · D-pad Move · A Type · X Erase · RB Space · Y Next'+(startingCharacter?'':' · B Back'):mode==='plate'?'D-pad Move · A Type · X Erase · RB Space · LB Hyphen · Y Drive · B Back':mode==='wheel'?'Right stick Select · A / L1 Equip · B Cancel':mode==='map'&&!job?'D-pad  Select   ·   Right stick  Aim   ·   A  Mark   ·   B  Back':mode==='pause'?(pauseActionsOpen?'D-pad / left stick Navigate · A Select · Y Call highlighted vehicle · B Back':'D-pad / left stick Navigate · A Select · Right stick Scroll guide · B Resume'):'D-pad or left stick  Navigate   ·   A  Select   ·   B  Back';
 }
 function padLost(){
  if(padMode){
@@ -4652,6 +4668,7 @@ function readInput(dt){
    selectButton(dir);navWait=dir===navDir?.17:.39
   }
   navDir=dir;
+  if(mode==='pause'&&abs(axis(3))>.1){const guide=panel.querySelector('.pause-controls');if(guide)guide.scrollTop+=axis(3)*dt*520}
   if(mode==='map'&&!job&&(axis(2)||axis(3)))panMarker(axis(2),axis(3),dt);
   if(mode==='wheel'){const w=weaponFromStick(axis(2),axis(3));if(w!==-1&&w!==selection){selection=w;selectButton(0)}}
   if(tap(1))show('');

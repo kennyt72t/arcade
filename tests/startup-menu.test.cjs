@@ -27,23 +27,32 @@ test('automatic quality adjustments and pending viewport changes are applied bef
  assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{#view\{transition:none\}\}/);
 });
 
-test('pause game actions and settings are separate left and right side rails with responsive controls guide',()=>{
+test('pause side rails are hidden by default but can be expanded while the guide stays visible',()=>{
  assert.match(html,/grid-template-areas:"left controls right"/);
  assert.match(html,/grid-template-areas:"left right" "controls controls"/);
  const menu=extract('}else if(mode===\'pause\'){','}else if(mode===\'map\'){');
  assert.match(menu,/pause-left[\s\S]*gameActionButtons\(\)/);
  assert.match(menu,/pause-right[\s\S]*settingsActionButtons\(\)/);
+ const branch=menu.slice(menu.indexOf('const mapping='));
+ const ctx=vm.createContext({pauseActionsOpen:false,save:{claimed:[],jobs:[0]},button:(text,act)=>'<button data-do="'+act+'">'+text+'</button>',gameActionButtons:()=>'<button>Call Car</button>',settingsActionButtons:()=>'<button>Test Tornado</button>',html:''});
+ vm.runInContext(branch,ctx);
+ assert.match(ctx.html,/Show menu actions/);assert.match(ctx.html,/Controls guide/);assert.match(ctx.html,/Resume/);
+ assert.doesNotMatch(ctx.html,/pause-rail|Call Car|Test Tornado/);
+ const expanded=vm.createContext({...ctx,pauseActionsOpen:true});vm.runInContext(branch,expanded);ctx.html=expanded.html;
+ assert.match(ctx.html,/Hide menu actions/);assert.match(ctx.html,/pause-left[\s\S]*Call Car/);assert.match(ctx.html,/pause-right[\s\S]*Test Tornado/);
+ assert.match(html,/if\(view==='pause'&&mode!=='pause'\)pauseActionsOpen=false/);
+ assert.match(html,/if\(a==='pauseActions'&&mode==='pause'\)\{pauseActionsOpen=!pauseActionsOpen;show\('pause'\)/);
  const left=extract('function gameActionButtons','function settingsActionButtons');
  const right=extract('function settingsActionButtons','let testControlsVisible');
  for(const label of ['Resume','Back to main screen','Back to Arcade','Multiplayer','City map','Call Car','Call Aero Manta','Auto Ride Manta','Recover car','Ride Vomit Comet'])assert(left.includes(label),label);
  for(const label of ['Edit character','Edit plate','Weather:','Graphics:','Test Tornado','Test Solar Eclipse','Test Lunar Eclipse','Mute','Fullscreen','Save offline copy'])assert(right.includes(label),label);
 });
 
-test('live rails share pause actions, update only on changes, and can be hidden without pausing',()=>{
+test('live rails retain menu actions, update only on changes, and can be hidden without pausing',()=>{
  const els={},calls=[],writes={};
  const by=id=>els[id]??=( {hidden:false, classList:{toggle:(...a)=>calls.push(a)},setAttribute:(...a)=>calls.push(a),set innerHTML(v){writes[id]=(writes[id]||0)+1;this.html=v}} );
  const ctx=vm.createContext({by,mode:'',button:(t,a,p,d)=>'<button '+(d?'disabled ':'')+'data-do="'+a+'">'+t+'</button>',actions:(...a)=>a.join(''),vehicleCallBlocked:()=>ctx.blocked,blocked:false,hoverAuto:false,hoverRiding:false,job:null,heat:0,ferrisRide:null,weatherLabels:{clear:'Clear',rain:'Rain'},weatherMode:'clear',graphicsLabels:{ultra:'Ultra'},graphicsMode:'ultra',testTornado:null,activeEclipseTest:()=>ctx.eclipse,eclipse:null,save:{mute:false},location:{protocol:'https:'},menuAction:a=>calls.push(a)});
- vm.runInContext(extract('function gameActionButtons','let selection=0;'),ctx);
+ vm.runInContext(extract('function gameActionButtons','let selection=0,pauseActionsOpen=false;'),ctx);
  const run=s=>vm.runInContext(s,ctx);
  run('updateTestControls();updateTestControls()');assert.deepEqual(writes,{testLeft:1,testRight:1});
  assert.match(els.testLeft.html,/data-do="hideTest"/);assert.match(els.testRight.html,/Test Solar Eclipse/);
@@ -60,4 +69,29 @@ test('in-place HUD setting changes do not enter pause',()=>{
   const line=menu.split('\n').find(l=>l.includes("if(a==='"+action+"')"));
   assert.match(line,/if\(mode==='pause'\)show\('pause'\)/);
  }
+});
+
+test('tornado debris has independent random sizes from tiny fragments to large chunks',()=>{
+ const ctx=vm.createContext({});
+ vm.runInContext(extract('function tornadoDebrisSize','function makeTornadoDebris'),ctx);
+ const attr={array:new Float32Array(1000),needsUpdate:false};
+ let i=0;ctx.attr=attr;ctx.random=()=>(i+++.5)/1000;
+ vm.runInContext('randomizeTornadoDebris(attr,random)',ctx);
+ assert(attr.needsUpdate);assert(attr.array[0]>.17&&attr.array[0]<.2);
+ assert(attr.array[999]>6.9&&attr.array[999]<=7);
+ assert.equal(attr.array.filter(v=>v<1.1).length,700);
+ assert.equal(attr.array.filter(v=>v>=1.1&&v<3.5).length,240);
+ assert.equal(attr.array.filter(v=>v>=3.5).length,60);
+ const make=extract('function makeTornadoDebris','const tornadoDebris=makeTornadoDebris');
+ assert.match(make,/g.setAttribute\('debrisSize',sizes\)/);
+ assert.match(make,/attribute float debrisSize/);
+ assert.match(make,/gl_PointSize=clamp\(debrisSize\*/);
+ // The screen-space size update is performed only when the storm ID changes.
+ const updates=[];
+ const obj={geometry:{getAttribute:()=>attr},material:{uniforms:{center:{value:{set(){}}},time:{},viewport:{},strength:{}}}};
+ Object.assign(ctx,{tornadoDebris:obj,tornadoFunnel:obj,activeTornado:{id:'storm1',x:0,z:0,t:.5},renderer:{domElement:{height:720}},sin:Math.sin,PI:Math.PI,randomizeTornadoDebris:a=>updates.push(a)});
+ vm.runInContext(extract('let tornadoDebrisEvent=null','// The wheel and gondolas'),ctx);
+ vm.runInContext('updateTornadoVisual(1);updateTornadoVisual(2)',ctx);assert.equal(updates.length,1);
+ ctx.activeTornado={id:'storm2',x:0,z:0,t:.5};vm.runInContext('updateTornadoVisual(3)',ctx);assert.equal(updates.length,2);
+ ctx.activeTornado=null;vm.runInContext('updateTornadoVisual(4)',ctx);assert.equal(obj.visible,false);
 });
