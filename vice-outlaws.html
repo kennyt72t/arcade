@@ -211,7 +211,7 @@ p{font:16px/1.5 Arial,sans-serif;color:#dfdbef;margin-bottom:18px}
   <button id="audioBtn" class="icon" aria-label="Toggle sound" title="Toggle sound (V)"><svg><use href="#speaker"/></svg></button>
   <button id="pauseBtn" class="icon" aria-label="Pause and controls" title="Pause and controls (Esc)"><svg><use href="#pause"/></svg></button>
  </div>
- <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><button id="autoMantaQuick" title="Call and board the Aero Manta for a scenic automatic flight — U or D-pad up while flying" aria-pressed="false"><svg><use href="#hover"/></svg><span>Auto Ride Manta</span></button><button id="flipQuick" title="Flip off — Z or left stick click"><span aria-hidden="true">🖕</span><span>Flip off</span></button><button id="smokeQuick" title="Blue smoke — K or R1 while flying" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M3 19h8a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h10M13 19h5a3 3 0 0 0 0-6h-3" stroke="currentColor" stroke-width="2" fill="none"/></svg><span>Blue smoke: Off</span></button><button id="cowRideQuick" title="Ride or dismount cow — Y / F" hidden><span aria-hidden="true">🐄</span><span>Ride cow</span></button><button id="cowJumpQuick" title="Jump over fence — A / Space" hidden><span aria-hidden="true">↗</span><span>Jump fence</span></button><small>v1.65</small></div>
+ <div id="quickActions"><button id="onlineQuick" title="Open multiplayer — O or D-pad left"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-4a6 6 0 0 1 12 0v4M15 14a5 5 0 0 1 7 5v2"/></svg><span>Multiplayer</span></button><button id="hoverQuick" title="Automatically board Aero Manta — J or D-pad right"><svg><use href="#hover"/></svg><span>Flying machine</span></button><button id="autoMantaQuick" title="Call and board the Aero Manta for a scenic automatic flight — U or D-pad up while flying" aria-pressed="false"><svg><use href="#hover"/></svg><span>Auto Ride Manta</span></button><button id="flipQuick" title="Flip off — Z or left stick click"><span aria-hidden="true">🖕</span><span>Flip off</span></button><button id="smokeQuick" title="Blue smoke — K or R1 while flying" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M3 19h8a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h10M13 19h5a3 3 0 0 0 0-6h-3" stroke="currentColor" stroke-width="2" fill="none"/></svg><span>Blue smoke: Off</span></button><button id="cowRideQuick" title="Ride or dismount cow — Y / F" hidden><span aria-hidden="true">🐄</span><span>Ride cow</span></button><button id="cowJumpQuick" title="Jump over fence — A / Space" hidden><span aria-hidden="true">↗</span><span>Jump fence</span></button><button id="cowReverseQuick" title="Hold to back up — LB / L" aria-pressed="false" hidden><span aria-hidden="true">↶</span><span>Hold reverse</span></button><button id="tornadoQuick" title="Start a tornado immediately in the cattle field" aria-pressed="false"><span aria-hidden="true">🌪️</span><span>Tornado Now</span></button><small>v1.68</small></div>
  <div id="gameInfo" hidden></div><aside id="mpScoreboard" hidden aria-label="Multiplayer scoreboard"></aside>
  <div id="mantaLock" hidden><span></span></div><div id="target" hidden><div><b><svg><use href="#flag"/></svg></b></div><span></span><i></i></div>
  <div id="nearby" hidden></div>
@@ -1398,12 +1398,12 @@ function toggleCowRide(){
 function farmRadius(x,z){return max(abs(x+660),abs(z-300))}
 function cowRideCanMove(c,x,z,yaw){
  const from=farmRadius(c.x,c.z),to=farmRadius(x,z);
- if(!c.mustache){if(to>42.6)return false}
+ if(!c.mustache){if(to>42.6&&to>=from)return false}
  else if(from<=44){if(to>42.6&&to>=from)return false}
  else if(to<46&&to<=from)return false;
  if(x<WEST+2||x>70||z<NORTH+2||z>SOUTH-2||footStaticBlocked(x,z,1.3))return false;
- for(const o of cows)if(o!==c&&!o.storm&&hypot(x-o.x,z-o.z)<2.75)return false;
- for(const v of cars)if(!v.wreck&&hypot(x-v.x,z-v.z)<3.4)return false;
+ for(const o of cows)if(o!==c&&!o.storm){const d=hypot(x-o.x,z-o.z);if(d<2.75&&d<=hypot(c.x-o.x,c.z-o.z))return false;}
+ for(const v of cars)if(!v.wreck){const d=hypot(x-v.x,z-v.z);if(d<3.4&&d<=hypot(c.x-v.x,c.z-v.z))return false;}
  return true;
 }
 function startCowJump(){
@@ -1447,12 +1447,15 @@ function cowRideStep(dt,input){
   if(t===1){cowRide=null;c.petUntil=clock+1;p.v=p.vy=0;refreshKeys();inform('Dismounted',1)}
  }else{
   const u=input.turn||0,v=(input.gas||0)-(input.brake||0),m=min(1,hypot(u,v)),desired=camA+atan2(u,v),reverse=!!input.cowReverse;
+  if(reverse!==!!r.reversing){r.speed=0;r.reversing=reverse;}
   if(reverse){a=wrap(a+u*dt*2.65)}else if(m>.08){a=wrap(a+wrap(desired-a)*min(1,dt*5));}
+  // Always allow steering in place, even if translation is blocked.
+  g.rotation.y=-a;
   // Analog RT adjusts the mounted cow's target speed; B/Shift remain a fallback trot.
   const throttle=clamp(input.cowThrottle||0,0,1),targetSpeed=(reverse?-1:m)*max(2.8*(1+9*throttle),input.boost?5.5:2.8);
   r.speed=mix(r.speed,targetSpeed,1-Math.exp(-dt*6));
   const nx=c.x+sin(a)*r.speed*dt,nz=c.z-cos(a)*r.speed*dt;
-  if(cowRideCanMove(c,nx,nz,-a)){c.x=nx;c.z=nz;g.rotation.y=-a}else r.speed=0;
+  if(cowRideCanMove(c,nx,nz,-a)){c.x=nx;c.z=nz}else r.speed=0;
   r.gait+=dt*r.speed*3.5;g.position.set(c.x,ground(c.x,c.z)+.007,c.z);
   c.head.rotation.x=(r.patUntil||0)>clock?-.05+.12*sin(clock*8):.04+.06*sin(r.gait);cowLegPose(c,r.gait,min(.43,abs(r.speed)*.13));
   a=-g.rotation.y;x=c.x;z=c.z;y=cowSeatHeight(c)+.035*sin(r.gait*2)*min(1,abs(r.speed));
@@ -2574,6 +2577,8 @@ function extraMantaStep(dt){
 function updateExtraButtons(){
  const jumpButton=by('cowJumpQuick');jumpButton.hidden=!cowRide?.cow.mustache;jumpButton.disabled=cowRide?.stage!=='ride';
  const rideButton=by('cowRideQuick');rideButton.hidden=!(cowRide||nearbyCow());rideButton.disabled=!!cowRide&&cowRide.stage!=='ride';rideButton.lastElementChild.textContent=cowRide?'Dismount cow':'Ride cow';
+ const rev=by('cowReverseQuick'),storm=by('tornadoQuick');rev.hidden=!cowRide;rev.disabled=cowRide?.stage!=='ride';rev.setAttribute('aria-pressed',String(!!cowRide?.reversing&&cowRide.stage==='ride'));rev.lastElementChild.textContent=cowRide?.reversing?'Reversing':'Hold reverse';
+ const stormOn=!!testTornado&&Date.now()<testTornado.end;storm.setAttribute('aria-pressed',String(stormOn));storm.lastElementChild.textContent=stormOn?'Stop Tornado':'Tornado Now';
  const flip=by('flipQuick'),smoke=by('smokeQuick');flip.hidden=!flipAllowed();smoke.hidden=!hoverRiding;
  smoke.setAttribute('aria-pressed',String(hoverRiding&&mantaSmoke));const label='Blue smoke: '+(hoverRiding&&mantaSmoke?'On':'Off');if(smoke.lastElementChild.textContent!==label)smoke.lastElementChild.textContent=label
 }
@@ -3284,7 +3289,11 @@ function stormCarTarget(v,event){
  for(let distance of [18,12,7,3])for(let sign of [dir,-dir]){let x=clamp(v.x+(along==='x'?distance*sign:0),WEST+2,8),z=clamp(v.z+(along==='z'?distance*sign:0),NORTH+2,SOUTH-2);if(!blocked(x,z,1.5))return {x,z}}
  return {x:v.x,z:v.z}
 }
-function stormStep(dt,now=Date.now()){
+function toggleTestTornado(startPoint){
+ const now=Date.now();if(testTornado&&now<testTornado.end){for(const m of trees)if(m.stormTree&&m.stormEvent===testTornado.id)m.stormTree.end=now+18000;testTornado=null;activeTornado=tornadoAt(now,weatherMode);inform('Test tornado stopped',3);return}
+ const route=makeTornadoPath(now,startPoint);testTornado={id:'test-'+now,start:now,end:now+TORNADO_DURATION_MS,route};activeTornado=tornadoAt(now,weatherMode);inform('5-minute test tornado started',4);
+}
+function stormStep(dt,now=Date.now()){ 
  const event=tornadoAt(now,weatherMode);activeTornado=event;
  if(event&&event.id!==tornadoWarningId){tornadoWarningId=event.id;inform('TORNADO WARNING · Seek shelter!',5);beep(170,.35,'sawtooth')}
  for(let v of cars){
@@ -3716,7 +3725,7 @@ by('ticks').innerHTML=tickPath.join('');
 let carLabel='',lastSpeed=-1,initialHints=true;
 function refreshKeys(){
  updateAutoRideButton();updateExtraButtons();
- let items=cowRide?(padMode?[['LS','Steer cow'],['RT','Run 1–10×'],['LB','Hold to reverse'],['B','Trot faster'],['RB','Pet / moo'],['Y','Dismount'],['RS','Look']]:[['W A S D','Steer cow'],['Shift','Trot faster'],['E','Pet / moo'],['F','Dismount'],['Drag','Look']]):hoverRiding?(padMode?[['RT / LT','Throttle / brake'],['A / X','Climb / descend'],['B','Hold turbo 3×'],['LS ← / →','Steer'],['LS ↓ / ↑','Climb / descend'],['RS','360° look'],['L1','View'],['D-pad ↑','Auto ride'],['D-pad ← / →','Lock / fire'],['Y','Exit when landed']]:[['W / S','Throttle / brake'],['Space / Shift','Climb / descend'],['B','Hold turbo 3×'],['A / D','Steer'],['Drag','360° look'],['C','View'],['U','Auto ride'],['T / G','Lock / fire'],['F','Exit when landed']]):ferrisRide?(padMode?[['Y','Exit ride'],['RT','Speed 1–30×'],['RS','Look']]:[['F','Exit ride'],['W','Speed 30×'],['Drag','Look']]):driving?(padMode?[['RT','Gas'],['LT','Brake / drift'],['X','Camera'],['B','Boost'],['Y','Exit car'],['View','Map']]:[['W A S D','Drive'],['Space','Handbrake'],['Shift','Boost'],['F','Exit car'],['M','Map']]):(padMode?[['LS','Move'],['RS','Look'],['A','Jump'],['B','Sprint'],['Y','Enter']]:[['W A S D','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['F','Enter car']]);
+ let items=cowRide?(padMode?[['LS','Steer cow'],['RT','Run 1–10×'],['LB','Hold reverse'],['B','Trot faster'],['RB','Pet / moo'],['Y','Dismount'],['RS','Look']]:[['W A S D','Steer cow'],['L','Hold reverse'],['Shift','Trot faster'],['E','Pet / moo'],['F','Dismount'],['Drag','Look']]):hoverRiding?(padMode?[['RT / LT','Throttle / brake'],['A / X','Climb / descend'],['B','Hold turbo 3×'],['LS ← / →','Steer'],['LS ↓ / ↑','Climb / descend'],['RS','360° look'],['L1','View'],['D-pad ↑','Auto ride'],['D-pad ← / →','Lock / fire'],['Y','Exit when landed']]:[['W / S','Throttle / brake'],['Space / Shift','Climb / descend'],['B','Hold turbo 3×'],['A / D','Steer'],['Drag','360° look'],['C','View'],['U','Auto ride'],['T / G','Lock / fire'],['F','Exit when landed']]):ferrisRide?(padMode?[['Y','Exit ride'],['RT','Speed 1–30×'],['RS','Look']]:[['F','Exit ride'],['W','Speed 30×'],['Drag','Look']]):driving?(padMode?[['RT','Gas'],['LT','Brake / drift'],['X','Camera'],['B','Boost'],['Y','Exit car'],['View','Map']]:[['W A S D','Drive'],['Space','Handbrake'],['Shift','Boost'],['F','Exit car'],['M','Map']]):(padMode?[['LS','Move'],['RS','Look'],['A','Jump'],['B','Sprint'],['Y','Enter']]:[['W A S D','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['F','Enter car']]);
  if(cowRide?.cow.mustache)items.push(padMode?['A','Jump fence']:['Space','Jump fence']);
  if(!driving&&!ferrisRide)items.push(padMode?['L3','Flip off']:['Z','Flip off']);if(hoverRiding){items.push(padMode?['R1','Blue smoke']:['K','Blue smoke']);items.push(padMode?['LB','Garage repaint when landed']:['E','Garage repaint when landed'])}
  if(ferrisRide)items.push(padMode?[ferrisRide.kind==='ferris'?'L1':'R1','Toggle view']:['C','Toggle view']);
@@ -4095,7 +4104,7 @@ function updatePeers(dt){
  }
 }
 function mpStatus(){const el=by('mpStatus');if(el)el.textContent=mpError||(mpBusy?'Connecting… the server may need up to 90 seconds to wake up.':mp?'Room '+mp.room+' · '+(remotePlayers.size+1)+'/8 players':'Create a room or enter a six-digit room code.');for(const b of panel.querySelectorAll('[data-do="mpCreate"],[data-do="mpJoin"]'))b.disabled=mpBusy;}
-function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=67&room='+mp.room}
+function mpInviteURL(){return 'https://nocturnalkens80s-arcade.onrender.com/vice-outlaws.html?v=68&room='+mp.room}
 function mpRoomInput(value){return String(value||'').replace(/\D/g,'').slice(0,6)}
 async function mpJoin(create){
  if(mpBusy||mp)return;mpCode=mpRoomInput(by('roomCode')?by('roomCode').value:mpCode);
@@ -4300,13 +4309,12 @@ function menuAction(a){
  if(a==='start')startJob(near);
  if(a==='clear'){setWay(null);show('')}
  if(a==='testTornado'){
-  const now=Date.now();if(testTornado&&now<testTornado.end){for(const m of trees)if(m.stormTree&&m.stormEvent===testTornado.id)m.stormTree.end=now+18000;testTornado=null;show('');inform('Test tornado stopped',3);return}
-  const p=focus(),dir=p.z<=0?1:-1,x=clamp(p.x,WEST,0),z=clamp(p.z-dir*35,-420,420);testTornado={id:'test-'+now,start:now,end:now+TORNADO_DURATION_MS,route:makeTornadoPath(now,{x,z})};show('');inform('5-minute test tornado started',4);return
+  const p=focus(),dir=p.z<=0?1:-1,x=clamp(p.x,WEST,0),z=clamp(p.z-dir*35,-420,420);show('');toggleTestTornado({x,z});return
  }
  if(a==='weather'){weatherMode=weatherChoices[(weatherChoices.indexOf(weatherMode)+1)%weatherChoices.length];save.weather=weatherMode;persist();show('pause');return}
  if(a==='sound'){toggleSound();show('pause')}
  if(a==='full'){try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{show('');inform('Fullscreen unavailable in this browser')})}catch{show('');inform('Fullscreen unavailable in this browser')}}
- if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=67':'https://nocturnalkens80s-arcade.onrender.com/');return}
+ if(a==='mainScreen'||a==='arcade'){persist();if(mp){fetch(MP_API+'/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:mp.room,token:mp.token}),keepalive:true}).catch(()=>{});mp=null}location.assign(a==='mainScreen'?location.pathname+'?v=68':'https://nocturnalkens80s-arcade.onrender.com/');return}
  if(a.startsWith('route')){setWay(sites[Number(a.slice(5))]);show('')}
  if(a.startsWith('mantaColor')){const c=[0x168e9d,...colors][Number(a.slice(10))];if(mode==='garage'&&hoverRiding&&mantaGarage()&&!heat&&save.cash>=250&&c!==undefined&&c!==sanitizeMantaPaint(save.mantaPaint)){save.mantaPaint=c;repaintMantaModel(hover.model,c);spend(-250);show('');inform('Aero Manta repainted · $250')}return}
  if(a==='repair'){if(repairVehicle(driving))show('garage');return}
@@ -4320,6 +4328,8 @@ panel.onclick=e=>{let b=e.target.closest('[data-do]');if(b&&!b.disabled)menuActi
 by('onlineQuick').onclick=()=>show('multiplayer');by('hoverQuick').onclick=quickHover;by('autoMantaQuick').onclick=toggleAutoRide;by('flipQuick').onclick=flipOff;by('smokeQuick').onclick=toggleMantaSmoke;
 by('pauseBtn').onclick=()=>show('pause');by('close').onclick=()=>mode==='character'?cancelCharacter():mode==='plate'?cancelPlate():show('');
 by('radar').onclick=()=>show('map');by('cowRideQuick').onclick=()=>toggleCowRide();by('cowJumpQuick').onclick=()=>startCowJump();by('nearby').onclick=()=>cowRide||nearbyCow()?interact():ferrisRide?toggleFerrisRide():driving||mantaGarage()||near?.clothing||near?.carnival?interact():switchCar();
+by('tornadoQuick').onclick=()=>{if(!mode)toggleTestTornado({x:-660,z:300})};
+const reverseQuick=by('cowReverseQuick');reverseQuick.onpointerdown=e=>{if(!cowRide||cowRide.stage!=='ride')return;e.preventDefault();reverseQuick.setPointerCapture(e.pointerId);keys.KeyL=true};reverseQuick.onlostpointercapture=reverseQuick.onpointerup=reverseQuick.onpointercancel=()=>{keys.KeyL=false};
 by('audioBtn').onclick=()=>toggleSound();
 by('weaponBtn').onclick=()=>{if(!cowRide&&!driving&&!vehicleAnim)show('wheel')};
 by('fireBtn').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);keys.KeyG=true};
@@ -4480,7 +4490,7 @@ function readInput(dt){
  const gas=max(+(held('KeyW')||held('ArrowUp')),driving?trigger(7):-axis(1),driving?0:-joystick[1]);
  const brake=max(+(held('KeyS')||held('ArrowDown')),driving?trigger(6):axis(1),driving?0:joystick[1]);
  if(!moved&&(gas||brake||turn)){moved=true;lastInput=clock}
- return {turn,gas,brake,cowThrottle:cowRide?btn(7):0,cowReverse:!!cowRide&&btn(4)>.5,fire:!driving&&(held('KeyG')||trigger(7)>.3),leftTrigger:driving?trigger(6):0,boost:held('ShiftLeft')||held('ShiftRight')||(!preventHeld&&btn(1)),drift:held('Space')||(!preventHeld&&btn(0)),horn:held('KeyH')||btn(12),rear:held('KeyQ')||btn(11),look:axis(2)}
+ return {turn,gas,brake,cowThrottle:cowRide?btn(7):0,cowReverse:!!cowRide&&(held('KeyL')||!!gp?.buttons[4]?.pressed||btn(4)>.05),fire:!driving&&(held('KeyG')||trigger(7)>.3),leftTrigger:driving?trigger(6):0,boost:held('ShiftLeft')||held('ShiftRight')||(!preventHeld&&btn(1)),drift:held('Space')||(!preventHeld&&btn(0)),horn:held('KeyH')||btn(12),rear:held('KeyQ')||btn(11),look:axis(2)}
 }
 // Procedural engine, road noise, horn, collision and police sound effects.
 let ac,bus,motor,submotor,horn,horn2,siren,hiss,rainAudio;
