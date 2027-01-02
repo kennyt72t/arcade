@@ -1,5 +1,5 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.Poker=api})(typeof globalThis!=='undefined'?globalThis:this,function(){'use strict';
-const START=0,MAX_DRAW=5,SUITS=['♠','♥','♦','♣'],LABELS=['High Card','Low Pair','Two Pair','Three of a Kind','Straight','Flush','Full House','Four of a Kind','Straight Flush'];
+const START=100,MAX_DRAW=5,SUITS=['♠','♥','♦','♣'],LABELS=['High Card','Low Pair','Two Pair','Three of a Kind','Straight','Flush','Full House','Four of a Kind','Straight Flush'];
 const PAY={'Royal Flush':250,'Straight Flush':50,'Four of a Kind':25,'Full House':9,'Flush':6,'Straight':4,'Three of a Kind':3,'Two Pair':2,'Jacks or Better':1};
 function rankName(r){return ({11:'J',12:'Q',13:'K',14:'A'})[r]||String(r)}
 function deck(rng=Math.random){const d=[];for(const s of SUITS)for(let r=2;r<=14;r++)d.push({r,s});for(let i=d.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}

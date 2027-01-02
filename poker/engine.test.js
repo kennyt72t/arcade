@@ -21,7 +21,7 @@ test('Video Poker 86 base point table including royal, wheel, and low pair',()=>
 test('two rounds for two to four players, all-five replacement, private hands, no duplicate live cards',()=>{
  for(let n=2;n<=4;n++)for(let trial=0;trial<30;trial++){
   const g=P.make(Array.from({length:n},(_,i)=>({name:'P'+i})));
-  assert(P.start(g));assert.equal(g.drawRound,1);
+  assert(g.players.every(p=>p.points===100));assert(P.start(g));assert.equal(g.drawRound,1);assert(g.players.every(p=>p.points===100));
   assert.equal(P.view(g,0).players[1].cards,null);
   assert(P.act(g,g.turn,{type:'fold'}));assert(P.act(g,(g.turn+1)%n,{type:'draw',indices:[]}));
   assert(P.act(g,g.turn,{type:'draw',indices:[1,1]}));
@@ -34,7 +34,7 @@ test('two rounds for two to four players, all-five replacement, private hands, n
    assert.equal(cards.length,52);assert.equal(new Set(cards.map(c=>c.r+c.s)).size,52);
   }
   assert.equal(g.phase,'end');assert.equal(g.turn,-1);
-  assert(g.players.every(p=>p.points===P.score(p.cards).points));
+  assert(g.players.every(p=>p.points===100+P.score(p.cards).points));
   assert(P.view(g,0).players[1].cards);
   const totals=g.players.map(p=>p.points);assert(P.start(g));assert.deepEqual(g.players.map(p=>p.points),totals);
  }
@@ -43,10 +43,10 @@ test('all seats earn their own points; tie and no-qualifying-hand behavior',()=>
  const g=P.make([{name:'A'},{name:'B'}]);P.start(g);
  g.players[0].cards=hand([11,11,9,3,2]);g.players[1].cards=hand([8,8,8,4,2]);
  for(let i=0;i<4;i++)assert.equal(P.act(g,g.turn,{type:'draw',indices:[]}),null);
- assert.deepEqual(g.players.map(p=>p.points),[1,3]);assert.deepEqual(g.winners,[1]);
+ assert.deepEqual(g.players.map(p=>p.points),[101,103]);assert.deepEqual(g.winners,[1]);
  P.start(g);g.players[0].cards=hand([2,4,7,9,13]);g.players[1].cards=hand([2,4,7,9,13]);
  for(let i=0;i<4;i++)P.act(g,g.turn,{type:'draw',indices:[]});
- assert.deepEqual(g.players.map(p=>p.points),[1,3]);assert.deepEqual(g.winners,[]);
+ assert.deepEqual(g.players.map(p=>p.points),[101,103]);assert.deepEqual(g.winners,[]);
 });
 test('solo bots complete hands and legal moves; kept cards survive each draw',()=>{
  const g=P.make([{name:'A'},...['Ace','Lucky','Maverick'].map(name=>({name,bot:true}))]);P.start(g);
@@ -61,5 +61,5 @@ test('equal qualifying hands share winner status and each receives full points',
  const g=P.make([{name:'A'},{name:'B'}]);P.start(g);
  g.players[0].cards=hand([11,11,9,3,2]);g.players[1].cards=hand([11,11,9,3,2],['♦','♣','♥','♠','♦']);
  for(let i=0;i<4;i++)P.act(g,g.turn,{type:'draw',indices:[]});
- assert.deepEqual(g.players.map(p=>p.points),[1,1]);assert.deepEqual(g.winners,[0,1]);
+ assert.deepEqual(g.players.map(p=>p.points),[101,101]);assert.deepEqual(g.winners,[0,1]);
 });
