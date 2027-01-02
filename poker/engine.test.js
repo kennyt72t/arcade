@@ -63,3 +63,25 @@ test('equal qualifying hands share winner status and each receives full points',
  for(let i=0;i<4;i++)P.act(g,g.turn,{type:'draw',indices:[]});
  assert.deepEqual(g.players.map(p=>p.points),[101,101]);assert.deepEqual(g.winners,[0,1]);
 });
+
+test('Donkey gets a royal every hand with any draw choice, no duplicate cards, and 250 points',()=>{
+ for(const names of [['donkey','Ace'],[' DonKey ','Ace','Lucky','Maverick'],['Donkey','DONKEY','donkey','Donkey']]){
+  const g=P.make(names.map(name=>({name})));
+  for(let hand=1;hand<=20;hand++){
+   assert(P.start(g));
+   for(let i=0;i<names.length*2;i++){
+    const action={type:'draw',indices:hand%2?[0,1,2,3,4]:[]};
+    assert.equal(P.act(g,g.turn,action),null);
+    const all=g.players.flatMap(p=>p.cards).concat(g.deck,g.discard,(g.royals||[]).flatMap(x=>x||[]));
+    assert.equal(all.length,52);assert.equal(new Set(all.map(c=>c.r+c.s)).size,52);
+   }
+   assert.equal(g.phase,'end');
+   names.forEach((name,i)=>{
+    if(name.trim().toLowerCase()==='donkey'){
+     assert.equal(P.score(g.players[i].cards).label,'Royal Flush');
+     assert.equal(g.players[i].won,250);assert.equal(g.players[i].points,100+250*hand);assert(g.winners.includes(i));
+    }
+   });
+  }
+ }
+});

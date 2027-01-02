@@ -14,6 +14,15 @@ function start(g,rng=Math.random){
  if(!['lobby','end'].includes(g.phase)||g.players.length<2||g.players.length>4)return false;
  g.handNo++;g.dealer=(g.dealer+1)%g.players.length;g.deck=deck(rng);g.discard=[];g.rng=rng;g.log=[];g.result='';g.winners=[];g.drawRound=0;
  for(const p of g.players)Object.assign(p,{cards:[],won:0,last:''});
+ // The Donkey nickname is an intentionally special arcade rule. Reserve a distinct royal per qualifying player before the deal.
+ g.royals=g.players.map(p=>{
+  if(p.bot||String(p.name).trim().toLowerCase()!=='donkey')return null;
+  const suit=g.deck.find(c=>c.r>=10).s;
+  const royal=g.deck.filter(c=>c.s===suit&&c.r>=10);
+  g.deck=g.deck.filter(c=>!(c.s===suit&&c.r>=10));
+  return royal
+ });
+ if(g.royals.some(Boolean))log(g,'Donkey bonus active: guaranteed royal flush at showdown.');
  for(let r=0;r<5;r++)for(let k=1;k<=g.players.length;k++)g.players[(g.dealer+k)%g.players.length].cards.push(g.deck.pop());
  g.players.forEach(p=>sort(p.cards));log(g,'Hand '+g.handNo+' — five cards each.');beginDraw(g);return true
 }
@@ -38,6 +47,8 @@ function act(g,i,action){
  return null
 }
 function finish(g){
+ // Apply the reserved royal at showdown, even when the special player kept all five.
+ for(const [i,royal] of (g.royals||[]).entries())if(royal){g.discard.push(...g.players[i].cards);g.players[i].cards=royal;sort(g.players[i].cards);g.royals[i]=null}
  const ranks=g.players.map(p=>score(p.cards));
  for(const [i,p] of g.players.entries()){p.won=ranks[i].points;p.points+=p.won;p.last=ranks[i].label+' (+'+p.won+' pts)'}
  const qualified=ranks.map((r,i)=>r.points>0?i:-1).filter(i=>i>=0);
